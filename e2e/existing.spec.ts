@@ -6,7 +6,7 @@ const test = base.extend({
   page: async ({ page }, use) => {
     const errors: string[] = []
     page.on('pageerror', (e) => errors.push(e.message))
-    await page.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort())
+    await page.context().route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort())
     await use(page)
     expect(errors).toEqual([])
   },
@@ -85,7 +85,7 @@ test('search finds a company by another name', async ({ page }) => {
 })
 
 // Links people may already have shared.
-for (const [address, heading] of [['#/', /Who is behind/], ['#/who/openai', /Who is behind/], ['#/sea', /OpenAI/], ['#/sea/most', /Who backs the most/], ['#/sea/who-model-labs', /AI labs/], ['#/company/nvidia', /Nvidia/], ['#/company/openai/nvidia/business', /OpenAI/], ['#/network/openai/nvidia', /OpenAI/], ['#/sea/nobody-here', /don't have that one/]] as const)
+for (const [address, heading] of [['#/', /Who invested in both OpenAI and Anthropic/], ['#/who/openai', /Who is behind OpenAI/], ['#/who/openai/nvidia', /Who is behind OpenAI/], ['#/backs/nvidia', /Who is behind AI/], ['#/sea', /OpenAI/], ['#/sea/most', /Who backs the most/], ['#/sea/who-model-labs', /AI labs/], ['#/company/nvidia', /Nvidia/], ['#/company/openai/nvidia/business', /OpenAI/], ['#/network/openai/nvidia', /OpenAI/], ['#/sea/nobody-here', /don't have that one/]] as const)
   test(`${address} still opens, with no sideways scroll`, async ({ page }) => {
     await page.goto(`./${address}`)
     await expect(page.getByRole('heading', { level: 1 }).first()).toHaveAccessibleName(heading)

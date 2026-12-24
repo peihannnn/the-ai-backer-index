@@ -3,7 +3,7 @@
   // Names are on the left. Choosing one shows its proof on the right; on a phone, under the name.
   import { onMount, tick } from 'svelte'
   import { TIES, describe, kindOf, money, neighbours, tieOf } from './lib/atlas.js'
-  import { PICKS, proofOf } from './lib/journey.js'
+  import { proofOf } from './lib/journey.js'
   import { shortName } from './lib/world.js'
   import { KINDS, creatures } from './lib/creatures.js'
   import Quote from './Quote.svelte'
@@ -95,7 +95,7 @@
 
   <section class="onward">
     <h2>Keep going</h2>
-    <p><a class="solid" href="#/sea{known.length ? `/${company.id}` : ''}">{known.length ? `See ${name} on the map` : 'Explore the map'}</a>{#if PICKS.includes(company.id)}<a href="#/who/{company.id}">See {name} on the octopus</a>{/if}{#if company.wiki}<a href={company.wiki} target="_blank" rel="noreferrer">Read about {name} on Wikipedia</a>{/if}</p>
+    <p><a class="solid" href="#/sea{known.length ? `/${company.id}` : ''}">{known.length ? `See ${name} on the map` : 'Explore the map'}</a>{#if company.wiki}<a href={company.wiki} target="_blank" rel="noreferrer">Read about {name} on Wikipedia</a>{/if}</p>
   </section>
 </main>
 

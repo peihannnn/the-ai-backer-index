@@ -15,6 +15,10 @@ button { cursor: pointer; }
 svg { display: block; }
 :focus-visible { outline: 2px solid var(--money); outline-offset: 2px; }
 .loading { padding: 32px; }
+.skip-to-main { position: fixed; z-index: 6; top: 0; left: 0; padding: 12px 18px; background: var(--ink); color: var(--paper); font-weight: 600; text-decoration: none; }
+.skip-to-main:hover { color: var(--paper); }
+.skip-to-main:not(:focus) { clip-path: inset(50%); pointer-events: none; }
+main h1 { scroll-margin-top: calc(var(--bar) + 16px); }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .eyebrow { font: 13px/1.4 ui-monospace, Menlo, monospace; letter-spacing: 0.07em; text-transform: uppercase; color: var(--red); }
 .small, .quiet { font-size: 14px; color: var(--muted); }

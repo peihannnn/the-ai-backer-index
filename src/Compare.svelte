@@ -13,6 +13,7 @@
   import { layoutNetwork, type Group } from './lib/network.ts'
   import { measure } from './lib/measure.svelte.ts'
   import { proofOf } from './lib/proof.ts'
+  import { investorsAddress } from './lib/summary.ts'
   import type { Atlas, EvidenceRecord } from './lib/types.ts'
   interface Props { atlas: Atlas; evidence: EvidenceRecord[] | null; failed: boolean; left: string; right: string; investor?: string; view?: string; records: (string | undefined)[] }
   let { atlas, evidence, failed, left, right, investor, view, records }: Props = $props()
@@ -162,6 +163,7 @@
   </div>
   {#if left === right}<p class="answer">That is {name(left)} twice. Choose a different company above.</p>
   {:else if missing.length}<p class="answer">We have no recorded investors in {missing.map(name).join(' or ')}.</p><p class="caveat">That is a gap in our sources. It doesn’t mean nobody invested. Choose another company above.</p>
+    {#if all.length}{@const known = missing.includes(left) ? right : left}<p class="instead"><a href={investorsAddress(known)}>See {name(known)}’s {all.length} recorded investor{all.length === 1 ? '' : 's'}</a></p>{/if}
   {:else}
     <p class="answer" role="status">{#if groups.shared.length}<b>{groups.shared.length}</b> of {all.length} recorded investors backed both.{:else}No shared investors found in our sources.{/if}</p>
     <InvestorFilter bind:words bind:category={() => chosenCategory, (c) => (category = c)} {categories} total={all.length} found={matches?.size ?? null} compact={!wide} onfirst={first} onreset={reset} />
@@ -192,6 +194,7 @@
   main > :global(:not(.picked)) :global(:is(a, button, input, select)), .caveat { scroll-margin-block: calc(var(--bar) + 16px) calc(var(--cover) + 16px); }
   .answer { margin: 10px 0 18px; font: 21px/30px Newsreader, Georgia, serif; } .answer b { font-weight: 650; }
   .caveat { max-width: 62ch; margin: 30px 0 48px; font-size: 14px; line-height: 21px; color: var(--muted); } .answer + .caveat { margin-top: -26px; }
+  .instead { margin: -40px 0 48px; } .instead a { display: inline-block; padding: 10px 0; font-weight: 600; }
   .picked { position: sticky; z-index: 2; bottom: 0; animation: arrive 0.18s ease-out; }
   /* A fade only. If the panel slid in, its foot would start outside the window and the browser could scroll the page after it. */
   @keyframes arrive { from { opacity: 0; } }

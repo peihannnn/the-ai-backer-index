@@ -5,7 +5,7 @@ const test = base.extend({
   page: async ({ page }, use) => {
     const errors: string[] = []
     page.on('pageerror', (e) => errors.push(e.message))
-    await page.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort())
+    await page.context().route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort())
     await use(page)
     expect(errors).toEqual([])
   },
