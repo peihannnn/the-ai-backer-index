@@ -11,17 +11,19 @@ const test = base.extend({
   },
 })
 const heading = (page: Page) => page.getByRole('heading', { level: 1 }).first()
-const action = (page: Page) => page.getByRole('main').getByRole('link', { name: /^View / })
-const names = (page: Page) => page.getByRole('list', { name: /^Investors on record for both/ }).getByRole('button')
-const said = (page: Page) => page.locator('.said')
+const action = (page: Page) => opening(page).getByRole('link', { name: /^View / })
+/** The visitor's own pair, above the guided questions. */
+const opening = (page: Page) => page.locator('.opening')
+const names = (page: Page) => opening(page).getByRole('list', { name: /^Investors on record for both/ }).getByRole('button')
+const said = (page: Page) => opening(page).locator('.said')
 const isPhone = (info: { project: { name: string } }) => info.project.name === 'phone'
 const home = async (page: Page, query = '') => { await page.goto(`./#/${query}`); await expect(page.getByRole('main').getByRole('link').first()).toBeVisible() }
 
 test('it opens with the question, real counts and one main button', async ({ page }) => {
   await home(page)
   await expect(heading(page)).toHaveAccessibleName('Who invested in both OpenAI and Anthropic?')
-  await expect(page.locator('.count b')).toHaveText('19')
-  await expect(page.locator('.count')).toContainText('of 63 on record backed both')
+  await expect(opening(page).locator('.count b')).toHaveText('19')
+  await expect(opening(page).locator('.count')).toContainText('of 63 on record backed both')
   await expect(names(page).first()).toHaveText('Nvidia')
   await action(page).click()
   await expect(page).toHaveURL(/#\/compare\/openai\/anthropic$/)
@@ -45,7 +47,7 @@ for (const [width, height] of [[1440, 900], [1280, 720], [390, 844], [320, 568],
     await page.setViewportSize({ width, height })
     for (const [query, count] of [['', /of 63/], ['?left=deepseek&right=openai', /None of the/], ['?left=nvidia&right=openai', /no investors on record for Nvidia/], ['?left=safe-superintelligence&right=thinking-machines-lab', /Named below/]] as const) {
       await home(page, query)
-      await expect(page.locator('.count')).toContainText(count)
+      await expect(opening(page).locator('.count')).toContainText(count)
       await expect(action(page)).toBeInViewport({ ratio: 1 })
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), query).toBeLessThanOrEqual(0)
       // No two names or labels touch, and nothing leaves the page.
@@ -63,7 +65,7 @@ test('fewer names on a small screen, and the page says so', async ({ page }) => 
     await page.setViewportSize({ width, height })
     await home(page)
     await expect(names(page)).toHaveCount(shown)
-    await expect(page.locator('.count')).toContainText(`${shown} of the 19 are named below`)
+    await expect(opening(page).locator('.count')).toContainText(`${shown} of the 19 are named below`)
   }
 })
 
@@ -96,14 +98,14 @@ test('a company with nothing on record can be chosen, and the page says what is 
   await page.getByRole('button', { name: 'OpenAI, change company' }).click()
   await page.keyboard.type('nvidia')
   await page.getByRole('option', { name: /^Nvidia/ }).click()
-  await expect(page.locator('.count')).toContainText('We have no investors on record for Nvidia')
+  await expect(opening(page).locator('.count')).toContainText('We have no investors on record for Nvidia')
   await expect(action(page)).toHaveText(/View Anthropic’s 54 investors/)
 })
 
 for (const [left, right] of [['nvidia', 'anthropic'], ['anthropic', 'nvidia']] as const)
   test(`${left} and ${right}: the main button leads to every investor it promises`, async ({ page }) => {
     await home(page, `?left=${left}&right=${right}`)
-    await expect(page.locator('.count')).toContainText('We have no investors on record for Nvidia')
+    await expect(opening(page).locator('.count')).toContainText('We have no investors on record for Nvidia')
     await expect(action(page)).toHaveText(/View Anthropic’s 54 investors/)
     await action(page).click()
     await expect(heading(page)).toHaveAccessibleName(/^(Who invested in Anthropic\?|Anthropic’s investors)$/)
@@ -113,7 +115,7 @@ for (const [left, right] of [['nvidia', 'anthropic'], ['anthropic', 'nvidia']] a
     await expect(rows).toHaveCount(54)
     await expect(rows.filter({ hasText: 'Google' }).first()).toBeVisible()
     await page.goBack()
-    await expect(page.locator('.count')).toContainText('We have no investors on record for Nvidia')
+    await expect(opening(page).locator('.count')).toContainText('We have no investors on record for Nvidia')
     // Compare explains the same gap, and shows the way to the same list.
     await page.goto(`./#/compare/${left}/${right}`)
     await expect(page.locator('.answer')).toHaveText('We have no recorded investors in Nvidia.')
@@ -149,7 +151,8 @@ test('pointing shows an investor, choosing keeps it, and its evidence opens on C
   await home(page)
   const nvidia = names(page).filter({ hasText: 'Nvidia' })
   if (!isPhone(info)) {
-    await nvidia.hover()
+    const at = (await nvidia.boundingBox())!
+    await page.mouse.move(at.x + 5, at.y + at.height / 2, { steps: 5 })
     await expect(said(page)).toContainText(/Nvidia: \d+ records? for OpenAI, \d+ for Anthropic/)
     await page.mouse.move(2, 300)
     await expect(said(page)).toHaveText('Choose a name or a line to see its records.')
@@ -157,8 +160,8 @@ test('pointing shows an investor, choosing keeps it, and its evidence opens on C
   await nvidia.click()
   await page.mouse.move(2, 300)
   await expect(nvidia).toHaveAttribute('aria-pressed', 'true')
-  await expect(page.getByRole('status')).toContainText('Nvidia')
-  await page.getByRole('link', { name: 'Read the evidence' }).click()
+  await expect(opening(page).getByRole('status')).toContainText('Nvidia')
+  await opening(page).getByRole('link', { name: 'Read the evidence' }).click()
   await expect(page).toHaveURL(/#\/compare\/openai\/anthropic\?investor=nvidia$/)
   await expect(page.locator('#evidence-title')).toBeFocused()
   await expect(page.locator('main [data-id="nvidia"]')).toBeInViewport()
@@ -166,7 +169,7 @@ test('pointing shows an investor, choosing keeps it, and its evidence opens on C
 
 test('the outer lines are sliders, walked with the arrow keys', async ({ page }) => {
   await home(page)
-  const slider = page.getByRole('slider', { name: 'Investors on record for OpenAI only' })
+  const slider = opening(page).getByRole('slider', { name: 'Investors on record for OpenAI only' })
   await slider.focus()
   await page.keyboard.press('ArrowRight')
   const first = (await slider.getAttribute('aria-valuetext'))!

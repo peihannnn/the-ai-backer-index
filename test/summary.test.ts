@@ -45,9 +45,15 @@ test('the address names the pair, and a broken one opens the first pair', () => 
   for (const query of [{}, { left: 'nuro' }, { left: 'nuro', right: 'nuro' }, { left: 'nuro', right: 'not-here' }]) assert.deepEqual(pairFrom(atlas, query), FIRST)
   assert.equal(compareAddress(pair, 'nvidia'), '#/compare/nuro/wayve?investor=nvidia')
 })
+test('beside a short company name the middle moves over, but only as far as it may', () => {
+  const at = (slack: number) => layoutSpread({ width: 520, words: [94, 308], slack, counts: [4, 1], names: [50, 40], row: 28, top: 94, least: 264, stacked: false, rise: 0 })
+  assert.equal(at(0).mid, 153)
+  assert.ok(at(40).mid - at(40).xl >= 112)
+  assert.equal(at(5).mid, 158)
+})
 test('every line of the drawing stays inside it, at any width and for any count', () => {
   for (const width of [280, 350, 639, 640, 800, 1376]) for (const counts of [[0, 0], [0, 1], [9, 35], [60, 1]] as [number, number][]) for (const shown of [0, 1, 8]) {
-    const stacked = width < 640, plan = layoutSpread({ width, words: [width * 0.3, width * 0.35], counts, names: Array(shown).fill(150), row: 36, top: 116, stacked, rise: stacked ? 50 : 0 }), why = JSON.stringify({ width, counts, shown })
+    const stacked = width < 640, plan = layoutSpread({ width, words: [width * 0.3, width * 0.35], slack: 20, counts, names: Array(shown).fill(150), row: 36, top: 116, least: 286, stacked, rise: stacked ? 50 : 0 }), why = JSON.stringify({ width, counts, shown })
     for (const x of [plan.xl, plan.xr, plan.mid, ...plan.sides.flatMap((s) => s.ticks.map((t) => t.x))]) assert.ok(x >= 0 && x <= width, `${why}: ${x}`)
     assert.ok(plan.xl < plan.xr && plan.shared.every((s) => s.y < plan.foot), why)
     plan.sides.forEach((s, k) => { assert.equal(s.ticks.length, counts[k]); assert.equal(new Set(s.ticks.map((t) => t.x)).size, counts[k], why) })
