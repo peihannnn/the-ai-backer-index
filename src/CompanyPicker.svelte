@@ -51,7 +51,7 @@
   .choose { width: min(520px, 100vw); height: fit-content; margin: 14vh auto auto; border: 1px solid var(--ink); }
   .choose::backdrop { background: rgb(33 29 22 / 0.3); }
   .seekbar { display: flex; border-bottom: 1px solid var(--ink); }
-  input { flex: 1; min-width: 0; height: 58px; padding: 0 20px; border: 0; background: none; font-size: 18px; outline: none; }
+  input { flex: 1; min-width: 0; height: 58px; padding: 0 20px; border: 0; background: none; font-size: 18px; outline-offset: -4px; }
   input::placeholder { color: var(--muted); opacity: 1; }
   .seekbar button { padding: 0 20px; border: 0; background: none; font-size: 15px; color: var(--muted); } .seekbar button:hover { color: var(--ink); } .seekbar button:focus-visible { outline-offset: -4px; }
   .columns { display: flex; justify-content: space-between; padding: 12px 20px 6px; font-size: 13px; color: var(--muted); }

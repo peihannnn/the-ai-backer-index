@@ -214,16 +214,16 @@ test('searching lights the matches, dims the rest and moves nothing', async ({ p
   await expect(page.locator('main .unmatched, main .match')).toHaveCount(0)
 })
 
-test('a category narrows the search, and nothing found says so', async ({ page }) => {
+test('a category narrows the search, and nothing found says so', async ({ page }, info) => {
   await page.goto(PAIR)
   const category = page.getByLabel('Category')
-  await expect(category.locator('option')).toHaveText(['All', 'Investment firms (53)', 'Big tech (4)', 'Chips (6)'])
+  await expect(category.locator('option')).toHaveText([isPhone(info) ? 'All categories' : 'All', 'Investment firms (53)', 'Big tech (4)', 'Chips (6)'])
   await category.selectOption('Big tech')
   await expect(found(page)).toHaveText('4 of 63 match')
   await field(page).fill('goog')
   await expect(found(page)).toHaveText('1 of 63 matches')
   await field(page).fill('zzz')
-  await expect(found(page)).toHaveText('No investor here matches “zzz” in this category.')
+  await expect(found(page)).toHaveText(isPhone(info) ? '0 of 63 match' : 'No investor here matches “zzz” in this category.')
   await expect(page.getByRole('button', { name: 'Go to first' })).toHaveCount(0)
   await page.getByRole('button', { name: 'Reset' }).click()
   await expect(category).toHaveValue('')
@@ -350,9 +350,16 @@ test('a compact summary, then evidence that opens', async ({ page }, info) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 })
 
+// The sections arrive with the evidence, so wait for both before opening them.
+async function openBoth(page: Page) {
+  const sections = panel(page).locator('summary')
+  await expect(sections).toHaveCount(2)
+  for (const s of await sections.all()) await s.click()
+}
+
 test('each side keeps its own record, in the address and after a swap', async ({ page }, info) => {
   await page.goto(`${PAIR}?investor=amazon`)
-  if (isPhone(info)) for (const s of await panel(page).locator('summary').all()) await s.click()
+  if (isPhone(info)) await openBoth(page)
   const records = (company: string) => panel(page).getByRole('group', { name: `${company} records, by date` }).getByRole('button')
   await expect(records('OpenAI').first()).toHaveAttribute('aria-pressed', 'true')
   await records('Anthropic').last().click()
@@ -368,7 +375,7 @@ test('each side keeps its own record, in the address and after a swap', async ({
   await page.getByRole('button', { name: 'Swap sides' }).click()
   await expect(page).toHaveURL(new RegExp(`leftRecord=${right}&rightRecord=${left}`))
   await page.reload()
-  if (isPhone(info)) for (const s of await panel(page).locator('summary').all()) await s.click()
+  if (isPhone(info)) await openBoth(page)
   await expect(records('Anthropic').last()).toHaveAttribute('aria-pressed', 'true')
 })
 
@@ -526,4 +533,194 @@ test('the heading makes no claim about the companies until the evidence is here'
   await page.reload()
   await expect(panel(page)).toContainText('The sources didn’t load.')
   await expect(title).toHaveText(/^SoftBank\s*Expand\s*Close$/)
+})
+
+// ---- Phase 3B.3: keyboard, feedback, screen readers, small screens
+const color = (page: Page, id: string) => investor(page, id).evaluate((e) => getComputedStyle(e).color)
+const RUST = 'rgb(170, 57, 30)', INK = 'rgb(33, 29, 22)'
+
+test('Back and Forward put the focus where Close and a click would have', async ({ page }) => {
+  await page.goto(PAIR)
+  await investor(page, 'microsoft').focus()
+  await page.keyboard.press('Enter')
+  await expect(page.locator('#evidence-title')).toBeFocused()
+  await page.goBack()
+  await expect(panel(page)).toHaveCount(0)
+  await expect(investor(page, 'microsoft')).toBeFocused()
+  await expect(investor(page, 'microsoft')).toBeInViewport()
+  await page.goForward()
+  await expect(page.locator('#evidence-title')).toBeFocused()
+  await page.goBack()
+  await expect(investor(page, 'microsoft')).toBeFocused()
+})
+
+test('Back does not take the focus from somewhere useful', async ({ page }) => {
+  await page.goto(PAIR)
+  await investor(page, 'amazon').click()
+  await expect(panel(page)).toBeVisible()
+  await page.getByLabel('Category').focus()
+  await page.goBack()
+  await expect(panel(page)).toHaveCount(0)
+  await expect(page.getByLabel('Category')).toBeFocused()
+})
+
+test('Shift+Tab through the page never lands behind the bar or the panel', async ({ page }) => {
+  await page.goto(`${PAIR}?investor=amazon`)
+  await expect(panel(page)).toContainText('$50B')
+  await page.locator('#evidence-title').focus()
+  let stops = 0
+  for (; stops < 90; stops++) {
+    await page.keyboard.press('Shift+Tab')
+    const at = await page.evaluate(() => {
+      const e = document.activeElement!, r = e.getBoundingClientRect(), bar = document.querySelector('header')!.getBoundingClientRect(), p = document.querySelector('.evidence-panel')!.getBoundingClientRect()
+      return { out: !e.closest('main'), clear: r.top >= bar.bottom && r.bottom <= p.top + 1, who: e.textContent!.slice(0, 30), ring: `${getComputedStyle(e).outlineStyle} ${getComputedStyle(e).outlineWidth} ${getComputedStyle(e).outlineColor}` }
+    })
+    if (at.out) break
+    expect(at.clear, at.who).toBe(true)
+    // One focus style everywhere.
+    expect(at.ring, at.who).toBe(`solid 2px ${INK}`)
+  }
+  expect(stops).toBeGreaterThan(20)
+})
+
+test('the skip link passes the network without touching the address', async ({ page }) => {
+  await page.goto(PAIR)
+  const link = page.getByRole('link', { name: 'Skip the network' }), url = page.url()
+  await page.getByLabel('Category').focus()
+  await page.keyboard.press('Tab')
+  await expect(link).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(page.locator('.caveat')).toBeFocused()
+  await expect(page.locator('.caveat')).toBeInViewport()
+  expect(page.url()).toBe(url)
+  await page.goto(`${PAIR}?investor=amazon`)
+  await expect(panel(page)).toBeVisible()
+  await link.focus()
+  await page.keyboard.press('Enter')
+  await expect(page.locator('#evidence-title')).toBeFocused()
+  expect(page.url()).toMatch(/investor=amazon$/)
+})
+
+test('the chosen investor stays rust while another is explored in ink', async ({ page }, info) => {
+  await page.goto(PAIR)
+  await investor(page, 'amazon').click()
+  await expect(page.locator('path.lit')).toHaveCount(2)
+  const both = async (id: string) => {
+    await expect(page.locator('path.active')).toHaveCount(2)
+    await expect(page.locator('path.lit')).toHaveCount(2)
+    expect(await page.locator('path.lit').first().evaluate((e) => getComputedStyle(e).stroke)).toBe(RUST)
+    expect(await page.locator('path.active').first().evaluate((e) => getComputedStyle(e).stroke)).toBe(INK)
+    await expect.poll(() => color(page, id)).toBe(INK)
+    await expect.poll(() => color(page, 'amazon')).toBe(RUST)
+  }
+  if (!isPhone(info)) { await investor(page, 'blackrock').hover(); await both('blackrock'); await page.mouse.move(2, 2); await expect(page.locator('path.active')).toHaveCount(0) }
+  await investor(page, 'amazon').focus()
+  await page.keyboard.press('ArrowDown')
+  await expect(investor(page, 'appaloosa')).toBeFocused()
+  await both('appaloosa')
+})
+
+test('names that don’t match are quieter but still readable', async ({ page }) => {
+  await page.goto(PAIR)
+  await page.getByLabel('Category').selectOption('Big tech')
+  await expect.poll(() => investor(page, 'blackrock').evaluate((e) => {
+    const c = getComputedStyle(e), light = (rgb: number[]) => rgb.map((x) => x / 255).map((x) => (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)).reduce((s, x, i) => s + x * [0.2126, 0.7152, 0.0722][i]!, 0)
+    const read = (s: string) => light(s.match(/[\d.]+/g)!.slice(0, 3).map(Number)), a = read(c.color), b = read(getComputedStyle(document.body).backgroundColor)
+    return Number(c.opacity) === 1 && c.color !== 'rgb(33, 29, 22)' && (b + 0.05) / (a + 0.05) >= 4.5
+  })).toBe(true)
+})
+
+test('names are easy to hit: 24px or more tall, and clickable beside the word', async ({ page }, info) => {
+  await page.goto(PAIR)
+  const least = await page.locator('main [data-id]').evaluateAll((all) => Math.min(...all.map((e) => e.getBoundingClientRect().height)))
+  expect(least).toBeGreaterThanOrEqual(isPhone(info) ? 44 : 24)
+  const box = (await investor(page, 'amazon').boundingBox())!
+  await page.mouse.click(isPhone(info) ? box.x + 12 : box.x - 9, box.y + box.height / 2)
+  await expect(page).toHaveURL(/investor=amazon/)
+})
+
+test('changing a record is announced in one sentence', async ({ page }, info) => {
+  await page.goto(`${PAIR}?investor=amazon`)
+  if (isPhone(info)) await panel(page).locator('summary').first().click()
+  await panel(page).getByRole('group', { name: 'OpenAI records, by date' }).getByRole('button', { name: /Feb 2026/ }).click()
+  await expect(panel(page).getByRole('status')).toHaveText('OpenAI, Feb 2026 quotation. Contribution: $50B.')
+  await panel(page).getByRole('group', { name: 'OpenAI records, by date' }).getByRole('button', { name: /Mar 2026/ }).click()
+  await expect(panel(page).getByRole('status')).toHaveText('OpenAI, Mar 2026 note. Contribution: $50B, partly conditional.')
+})
+
+test('an amount only the press reports is announced as that', async ({ page }, info) => {
+  await page.goto('./#/compare/deepseek/moonshot-ai-kimi?investor=tencent')
+  await expect(panel(page)).not.toContainText('Opening the sources…')
+  if (isPhone(info)) await panel(page).locator('summary', { hasText: 'DeepSeek evidence' }).click()
+  await panel(page).getByRole('group', { name: 'DeepSeek records, by date' }).getByRole('button', { name: /Jun 2026/ }).click()
+  await expect(panel(page).getByRole('status')).toHaveText('DeepSeek, Jun 2026 note. Contribution: CNY 10B, press report.')
+  await expect(panel(page).locator('.terms').first()).toHaveText('press report')
+})
+
+test('each list says which investors it holds', async ({ page }, info) => {
+  await page.goto(PAIR)
+  if (!isPhone(info)) { for (const name of ['9 only OpenAI', '19 both companies', '35 only Anthropic']) expect(await page.getByRole('list', { name }).count(), name).toBe(1); return }
+  await expect(page.getByRole('list', { name: 'Backed both OpenAI and Anthropic' })).toBeVisible()
+  await groupButton(page, LEFT).click()
+  await expect(page.getByRole('list', { name: 'Backed only OpenAI' })).toBeVisible()
+})
+
+test('filtering never moves the network', async ({ page }) => {
+  for (const width of [320, 375, 1440]) {
+    // A fresh load for each size, so nothing is measured while one layout gives way to the other.
+    await page.goto('about:blank')
+    await page.setViewportSize({ width, height: 800 })
+    await page.goto(PAIR)
+    const top = () => page.locator('.web, .groups').first().evaluate((e) => e.getBoundingClientRect().top + scrollY)
+    await expect(page.locator('main [data-id]').first()).toBeVisible()
+    await page.evaluate(() => document.fonts.ready)
+    const before = await top()
+    for (const words of ['capital', 'zzz']) { await page.getByLabel('Find an investor in this comparison').fill(words); await expect(found(page)).not.toBeEmpty(); expect(await top(), `${width}, ${words}`).toBe(before) }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), String(width)).toBe(true)
+    await page.getByRole('button', { name: 'Reset' }).click()
+  }
+})
+
+test('the panel keeps its size when the evidence arrives', async ({ page }) => {
+  let release = () => {}
+  const held = new Promise<void>((done) => (release = done))
+  await page.route('**/evidence.json*', async (r) => { await held; await r.continue() })
+  await page.goto(`${PAIR}?investor=amazon`)
+  await expect(panel(page)).toContainText('Opening the sources…')
+  const height = () => panel(page).evaluate((e) => (e as HTMLElement).offsetHeight), before = await height()
+  release()
+  await expect(panel(page)).toContainText('$50B')
+  expect(Math.abs(await height() - before)).toBeLessThanOrEqual(12)
+  await expect(panel(page).getByRole('status')).toHaveText('The evidence is here.')
+})
+
+test('the panel arrives gently, or at once for people who ask for less motion', async ({ page }) => {
+  await page.goto(PAIR)
+  await investor(page, 'amazon').click()
+  const motion = () => page.locator('.picked').evaluate((e) => { const c = getComputedStyle(e); return c.animationName === 'none' ? 0 : parseFloat(c.animationDuration) })
+  expect(await motion()).toBeGreaterThanOrEqual(0.15)
+  expect(await motion()).toBeLessThanOrEqual(0.2)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  expect(await motion()).toBe(0)
+})
+
+test('long names fit the smallest phones, and at 200% zoom', async ({ page }) => {
+  for (const [width, height] of [[320, 568], [640, 360], [720, 450]] as const) {
+    await page.goto('about:blank')
+    await page.setViewportSize({ width, height })
+    await page.goto('./#/compare/thinking-machines-lab/physical-intelligence')
+    await expect(h1(page)).toContainText('Physical Intelligence')
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), String(width)).toBe(true)
+    // The question mark stays on the line of the last name.
+    const apart = await h1(page).evaluate((h) => { const range = document.createRange(); range.selectNodeContents(h.lastChild!); return Math.abs(range.getBoundingClientRect().bottom - h.querySelector('button:last-of-type')!.getBoundingClientRect().bottom) })
+    expect(apart, String(width)).toBeLessThan(12)
+  }
+})
+
+test('a source can be followed the moment the panel opens, and the network stays put', async ({ page }) => {
+  await page.goto(PAIR)
+  await investor(page, 'amazon').click()
+  await panel(page).getByRole('button', { name: 'Source 2: Wikipedia, citing TechCrunch' }).first().click()
+  await expect(panel(page).locator('[data-ref="2"]')).toBeFocused()
+  await expect.poll(async () => { const n = (await investor(page, 'amazon').boundingBox())!, p = (await panel(page).boundingBox())!; return n.y > 60 && n.y + n.height <= p.y }).toBe(true)
 })

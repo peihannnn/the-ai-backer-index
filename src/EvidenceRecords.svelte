@@ -36,11 +36,10 @@
   .kind { margin-bottom: 2px; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--muted); } .kind b { margin-right: 3px; color: var(--red); }
   blockquote { margin-top: 3px; font: 18px/26px Newsreader, Georgia, serif; text-wrap: pretty; }
   /* Set in the line, so the sources stay close to the words. */
-  .quotation blockquote { display: inline; margin-right: 6px; } .more { min-height: 0; font-size: 14px; color: var(--red); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+  .quotation blockquote { display: inline; margin-right: 6px; } .more { min-height: 24px; font-size: 14px; color: var(--red); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
   .words { margin-top: 3px; font-size: 15px; line-height: 22px; }
   figcaption { display: flex; flex-wrap: wrap; gap: 2px 6px; margin-top: 4px; font-size: 14px; line-height: 22px; color: var(--muted); }
-  a { color: var(--ink); font-weight: 600; text-decoration-color: var(--red); overflow-wrap: anywhere; } a:hover { color: var(--red); }
+  a { color: var(--ink); font-weight: 600; text-decoration-color: var(--red); overflow-wrap: anywhere; padding-block: 4px; } a:hover { color: var(--red); }
   .aside-note { margin-top: 6px; font-size: 14px; line-height: 20px; color: var(--muted); }
-  button:focus-visible, a:focus-visible, figure:focus-visible { outline-color: var(--red); }
-  :global(.compact) .more { display: block; min-height: 44px; } :global(.compact) a { padding-block: 9px; } :global(.compact) figcaption { gap: 8px 6px; }
+  :global(.compact) .more { display: block; min-height: 44px; } :global(.compact) a { padding-block: 13px; } :global(.compact) figcaption { gap: 20px 6px; }
 </style>

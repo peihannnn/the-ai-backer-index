@@ -1,7 +1,7 @@
 <script lang="ts">
   // The Compare page. The address holds the whole state: #/compare/<left>/<right>?group=<left|both|right>&investor=<id>&leftRecord=<key>&rightRecord=<key>
   // The group is what a phone shows. A wide screen shows all three, so it leaves the group out.
-  import { tick } from 'svelte'
+  import { tick, untrack } from 'svelte'
   import CompanyPicker from './CompanyPicker.svelte'
   import CompareNetwork from './CompareNetwork.svelte'
   import CompareRows from './CompareRows.svelte'
@@ -129,6 +129,27 @@
     // Only a keyboard needs the page to follow the focus. A mouse or finger leaves it where it was.
     nameButton(id)?.focus({ preventScroll: !!e?.detail })
   }
+  // Back and Forward open and close the panel without going through select or clear. When that leaves the focus nowhere, it goes
+  // where those would have put it: into the panel when one opened, back to the investor when it closed. Focus that is somewhere useful stays.
+  let before = untrack(() => chosen)
+  $effect(() => {
+    const id = chosen, was = before
+    before = id
+    if (id !== was) tick().then(() => settle(id, was))
+  })
+  function settle(id?: string, was?: string) {
+    if (!id) { moved = null; expanded = false }
+    const at = document.activeElement, lost = !at || at === document.body
+    if (id && (lost || at.matches('[data-id]'))) document.getElementById('evidence-title')?.focus({ preventScroll: true })
+    // The investor's group may not be the one showing, in the compact drawing. Then its group button is the nearest place.
+    if (!id && was && lost) (nameButton(was) ?? document.querySelector<HTMLElement>('main .groups [aria-pressed=true]'))?.focus()
+  }
+  // Past every name at once. The address holds the whole page, so this moves the focus itself instead of following a #link.
+  let after = $state<HTMLElement>()
+  function skip(e: MouseEvent) {
+    e.preventDefault()
+    if (selected) document.getElementById('evidence-title')?.focus({ preventScroll: true }); else after?.focus()
+  }
   // Escape belongs to the site search or an open dialog first, if the reader is in one.
   function escape(e: KeyboardEvent) { if (e.key === 'Escape' && !e.defaultPrevented && !(e.target as Element).closest?.('header') && !document.querySelector('dialog[open], :popover-open')) clear() }
 </script>
@@ -143,12 +164,13 @@
   {:else if missing.length}<p class="answer">We have no recorded investors in {missing.map(name).join(' or ')}.</p><p class="caveat">That is a gap in our sources. It doesn’t mean nobody invested. Choose another company above.</p>
   {:else}
     <p class="answer" role="status">{#if groups.shared.length}<b>{groups.shared.length}</b> of {all.length} recorded investors backed both.{:else}No shared investors found in our sources.{/if}</p>
-    <InvestorFilter bind:words bind:category={() => chosenCategory, (c) => (category = c)} {categories} total={all.length} found={matches?.size ?? null} onfirst={first} onreset={reset} />
-    <div role="presentation" onkeydown={arrows}>
+    <InvestorFilter bind:words bind:category={() => chosenCategory, (c) => (category = c)} {categories} total={all.length} found={matches?.size ?? null} compact={!wide} onfirst={first} onreset={reset} />
+    <div class="drawing" role="presentation" onkeydown={arrows}>
+    <a class="skip" href={location.hash} onclick={skip}>Skip the network</a>
     {#if drawing}<CompareNetwork left={name(left)} right={name(right)} {groups} {drawing} {heading} {matches} selected={selected?.id ?? null} onselect={select} />
     {:else}<CompareRows left={name(left)} right={name(right)} {groups} {matches} {group} onshow={show} selected={selected?.id ?? null} onselect={select} />{/if}
     </div>
-    <p class="caveat">“Only” means we found no record for the other company, not that there is none.</p>
+    <p class="caveat" tabindex="-1" bind:this={after}>“Only” means we found no record for the other company, not that there is none.</p>
   {/if}
   {#if selected}<div class="picked" bind:this={foot}>{#key selected.id}<EvidencePanel investor={selected.name} {sides} sources={evidence ? 'ready' : failed ? 'failed' : 'loading'} compact={!wide} {room} {expanded} onexpand={() => (expanded = !expanded)} onrecord={record} onclose={clear} />{/key}</div>{/if}
 </main>
@@ -159,20 +181,24 @@
   main { max-width: 1360px; margin: 0 auto; padding: 40px 40px 0; }
   .question { display: flex; align-items: flex-end; justify-content: space-between; gap: 32px; }
   h1 { font: 430 44px/1.14 Newsreader, Georgia, serif; letter-spacing: -0.018em; }
-  h1 button { position: relative; padding: 0; border: 0; background: none; font: inherit; letter-spacing: inherit; text-decoration: underline; text-decoration-color: var(--red); text-decoration-thickness: 2px; text-underline-offset: 7px; }
+  h1 button { position: relative; padding: 0; text-align: left; border: 0; background: none; font: inherit; letter-spacing: inherit; text-decoration: underline; text-decoration-color: var(--red); text-decoration-thickness: 2px; text-underline-offset: 7px; }
   h1 button:hover { color: var(--red); }
   h1 button::after { content: ''; display: inline-block; width: 0.2em; height: 0.2em; margin: 0 0.1em 0.18em 0.22em; border: solid var(--red); border-width: 0 2px 2px 0; transform: rotate(45deg); }
   .swap { flex: none; min-height: 44px; padding: 0; border: 0; background: none; font-weight: 600; color: var(--red); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; } .swap:hover { text-decoration-thickness: 2px; }
-  main :focus-visible { outline-color: var(--red); }
+  .drawing { position: relative; }
+  .skip { position: absolute; z-index: 1; top: 0; left: 0; padding: 10px 16px; background: var(--ink); color: var(--sheet); font-weight: 600; text-decoration: none; } .skip:not(:focus) { clip-path: inset(50%); pointer-events: none; }
   /* What the browser scrolls to must clear the bar above and the panel below. Controls inside the panel are left out, or using them would move the network. */
   main.comparing { --cover: 0px; } main:has(:global(.evidence-panel)) { --cover: 64dvh; } main:has(:global(.evidence-panel.expanded)) { --cover: calc(100dvh - var(--bar) - 104px); }
-  main > :not(.picked) :global(:is(button, input, select)), .question :global(button) { scroll-margin-block: calc(var(--bar) + 16px) calc(var(--cover) + 16px); }
+  main > :global(:not(.picked)) :global(:is(a, button, input, select)), .caveat { scroll-margin-block: calc(var(--bar) + 16px) calc(var(--cover) + 16px); }
   .answer { margin: 10px 0 18px; font: 21px/30px Newsreader, Georgia, serif; } .answer b { font-weight: 650; }
   .caveat { max-width: 62ch; margin: 30px 0 48px; font-size: 14px; line-height: 21px; color: var(--muted); } .answer + .caveat { margin-top: -26px; }
-  .picked { position: sticky; z-index: 2; bottom: 0; }
+  .picked { position: sticky; z-index: 2; bottom: 0; animation: arrive 0.18s ease-out; }
+  /* A fade only. If the panel slid in, its foot would start outside the window and the browser could scroll the page after it. */
+  @keyframes arrive { from { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .picked { animation: none; } }
   .question + .answer { margin-top: 12px; }
   main.compact {
-    max-width: 720px; padding: 22px 20px 0; .question { display: block; } h1 { font-size: 31px; } h1 button { text-underline-offset: 5px; } h1 button::before { content: ''; position: absolute; inset: -5px 0; }
+    max-width: 720px; padding: 22px 20px 0; .question { display: block; } h1 { font-size: clamp(25px, 8.2vw, 31px); } h1 button { text-underline-offset: 5px; } h1 button::before { content: ''; position: absolute; inset: -5px 0; }
     .answer { margin: 0 0 16px; font-size: 19px; line-height: 27px; } .answer + .caveat { margin-top: 0; }
   }
 </style>

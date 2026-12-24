@@ -5,6 +5,8 @@
   let { left, right, groups, matches, group, selected, onselect, onshow }: Props = $props()
   const ROW = 46, BEND = 12
   let width = $state(335), names = $state<number[]>([])
+  let over = $state<string | null>(null), at = $state<string | null>(null)
+  const active = $derived(over ?? at)
   const list = $derived(groups[group]), height = $derived(list.length * ROW)
   const look = (id: string) => (matches ? (matches.has(id) ? 'match' : 'unmatched') : '')
   const count = (g: Group) => groups[g].filter((x) => matches?.has(x.id)).length
@@ -26,9 +28,10 @@
   <div class={['spines', group]} bind:clientWidth={width}>
     <svg {width} {height} aria-hidden="true">
       {#each sides as s (s)}{@const x = s === 'left' ? 1 : width - 1}<path d="M{x} {y(list.length - 1) - BEND}V5" /><path class="tip" d="M{x} -3l-4 9h8z" />{/each}
-      {#each list as x, i (x.id)}{#each sides as s (s)}<path class={[look(x.id), selected === x.id && 'lit']} d={branch(i, s) + (selected === x.id ? 'V5' : '')} />{/each}{/each}
+      {#each list as x, i (x.id)}{#each sides as s (s)}<path class={[look(x.id), active === x.id && 'active', selected === x.id && 'lit']} d={branch(i, s) + (selected === x.id ? 'V5' : '')} />{/each}{/each}
     </svg>
-    <ul>{#each list as x, i (x.id)}<li><button data-id={x.id} tabindex={matches && !matches.has(x.id) && selected !== x.id ? -1 : 0} class={[look(x.id), selected === x.id && 'lit']} aria-pressed={selected === x.id} onclick={() => onselect(x.id)}><span bind:clientWidth={() => names[i] ?? 0, (w) => (names[i] = w)}>{x.name}</span></button></li>{/each}</ul>
+    <!-- svelte-ignore a11y_no_redundant_roles -->
+    <ul role="list" aria-label={{ leftOnly: `Backed only ${left}`, shared: `Backed both ${left} and ${right}`, rightOnly: `Backed only ${right}` }[group]}>{#each list as x, i (x.id)}<li><button data-id={x.id} tabindex={matches && !matches.has(x.id) && selected !== x.id ? -1 : 0} class={[look(x.id), active === x.id && 'active', selected === x.id && 'lit']} aria-pressed={selected === x.id} onclick={() => onselect(x.id)} onpointerenter={(e) => { if (e.pointerType !== 'touch') over = x.id }} onpointerleave={() => (over = null)} onfocus={(e) => { if (e.currentTarget.matches(':focus-visible')) at = x.id }} onblur={() => (at = null)}><span bind:clientWidth={() => names[i] ?? 0, (w) => (names[i] = w)}>{x.name}</span></button></li>{/each}</ul>
   </div>
 {:else}<p class="empty">No investors in this group.</p>{/if}
 
@@ -38,14 +41,16 @@
   .groups button { display: flex; flex-direction: column; align-items: center; padding: 8px 4px 11px; border: 0; background: none; font-size: 14px; line-height: 18px; text-align: center; color: var(--muted); }
   .groups b { display: block; font: 480 26px/30px Newsreader, Georgia, serif; color: var(--ink); }
   .groups [aria-pressed='true'] { color: var(--ink); font-weight: 600; box-shadow: inset 0 -3px var(--red); } .groups [aria-pressed='true'] b { color: var(--red); }
-  .ends { display: flex; justify-content: space-between; gap: 20px; margin: 22px 0 8px; font: 480 23px/28px Newsreader, Georgia, serif; } .absent { opacity: 0.35; }
+  .ends { display: flex; justify-content: space-between; gap: 20px; margin: 22px 0 8px; font: 480 23px/28px Newsreader, Georgia, serif; } .absent { color: var(--muted); }
   .spines { position: relative; }
   svg { position: absolute; inset: 0; overflow: visible; pointer-events: none; }
-  path { fill: none; stroke: var(--ink); stroke-width: 1; } path.match { stroke-width: 1.75; } path.unmatched { opacity: 0.12; } path.lit { opacity: 1; stroke: var(--red); stroke-width: 2.5; } path.tip { fill: var(--ink); stroke: none; }
+  path { fill: none; stroke: var(--ink); stroke-width: 1; } path.match { stroke-width: 1.75; } path.unmatched { opacity: 0.12; } path.active { opacity: 1; stroke-width: 2.5; } path.lit { opacity: 1; stroke: var(--red); stroke-width: 2.5; } path.tip { fill: var(--ink); stroke: none; }
   ul button { display: flex; align-items: center; justify-content: center; width: 100%; height: 46px; padding: 0 40px; border: 0; background: none; font: 450 18px/20px Newsreader, Georgia, serif; }
   .leftOnly ul button { justify-content: flex-start; padding-right: 0; text-align: left; } .rightOnly ul button { justify-content: flex-end; padding-left: 0; text-align: right; }
   .groups small { font: 500 14px/1 'Libre Franklin', Arial, sans-serif; color: var(--muted); }
-  ul button.unmatched { opacity: 0.32; }
-  ul button.lit { opacity: 1; color: var(--red); } button:focus-visible { outline-color: var(--red); outline-offset: -2px; }
+  ul button { transition: color 0.15s; } ul button.unmatched { color: var(--muted); }
+  ul button.active { color: var(--ink); } ul button.active, ul button[aria-pressed='true'] { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 5px; }
+  ul button.lit { color: var(--red); } ul button[aria-pressed='true'] { text-decoration-thickness: 2px; } button:focus-visible { outline-offset: -2px; }
+  @media (prefers-reduced-motion: reduce) { ul button { transition: none; } }
   .empty { padding: 16px 0; color: var(--muted); }
 </style>

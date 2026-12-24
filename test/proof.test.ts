@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { buildAtlas } from '../src/lib/atlas.js'
-import { briefer, opening, proofOf } from '../src/lib/proof.ts'
+import { announcement, briefer, opening, proofOf } from '../src/lib/proof.ts'
 import type { Atlas, EvidenceRecord } from '../src/lib/types.ts'
 
 const read = (name: string) => JSON.parse(readFileSync(new URL(`../public/data/${name}.json`, import.meta.url), 'utf8'))
@@ -67,4 +67,13 @@ test('records of one round are explained, and only the evidence decides what is 
 })
 test('dates shorten only their month', () => {
   assert.deepEqual(['March 31, 2026', 'May 28, 2026', 'September 2023', '2023'].map(briefer), ['Mar 31, 2026', 'May 28, 2026', 'Sep 2023', '2023'])
+})
+test('an announced amount always carries its condition and says when only the press reports it', () => {
+  const say = (from: string, to: string, name: string, pick?: RegExp) => { const p = proof(from, to)!, r = pick && p.records.find((r) => pick.test(r.date)); return announcement(name, r ? proof(from, to, r.key)! : p) }
+  assert.equal(say('amazon', 'openai', 'OpenAI', /Mar 2026/), 'OpenAI, Mar 2026 note. Contribution: $50B, partly conditional.')
+  assert.equal(say('tencent', 'deepseek', 'DeepSeek', /Jun 2026/), 'DeepSeek, Jun 2026 note. Contribution: CNY 10B, press report.')
+  assert.equal(say('amazon', 'anthropic', 'Anthropic', /May 2026/), 'Anthropic, May 2026 note. Contribution: $5B.')
+  assert.match(say('microsoft', 'openai', 'OpenAI'), /Contribution: Amount unavailable\.$/)
+  const p = proof('amazon', 'openai')!
+  assert.match(announcement('OpenAI', { ...p, contribution: { ...p.contribution!, reported: true } }), /\$50B, partly conditional, press report\.$/)
 })

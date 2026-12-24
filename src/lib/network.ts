@@ -18,7 +18,8 @@ export interface Network {
   connections: Connection[]
 }
 
-const ROW = { leftOnly: 22, shared: 34, rightOnly: 22 }
+// 24 is the least height for something people click.
+const ROW = { leftOnly: 24, shared: 34, rightOnly: 24 }
 // A little air after every five names keeps a long list from becoming a grey block.
 const FIVES = 9, HEADING = 62, GAP = 12
 // The least width a curve needs between a list of names and a company.

@@ -44,6 +44,13 @@ export function opening(text: string, most = 120): string | null {
 }
 /** "March 31, 2026" as "Mar 31, 2026", for narrow columns. */
 export const briefer = (date: string) => date.replace(/\b(Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]+/g, '$1')
+/** What limits a contribution: its condition, and that only the press reports it. Empty when nothing does. */
+export const termsOf = (c: NonNullable<Proof['contribution']>) => [c.condition, c.reported && 'press report'].filter(Boolean).join(', ')
+/** One sentence for a screen reader after a record changes. An amount is never read out without its terms. */
+export function announcement(company: string, p: Proof): string {
+  const now = p.records.find((r) => r.key === p.now)!, amount = p.contribution ? [p.contribution.value, termsOf(p.contribution)].filter(Boolean).join(', ') : p.gap!.label
+  return `${company}, ${now.date} ${now.kind === 'note' ? 'note' : 'quotation'}. Contribution: ${amount}.`
+}
 const kindOf = (r: Read): Passage['kind'] => (r.e.quote ? 'quotation' : 'note')
 // Every quotation here is Wikipedia's own sentence, so Wikipedia comes first and the source it cites second.
 const sources = (r: Read) => { const all = sourcesOf(r.e) as Source[]; return r.e.quote ? [all.at(-1)!, ...all.slice(0, -1)] : all }

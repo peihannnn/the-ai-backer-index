@@ -1,14 +1,23 @@
 <script lang="ts">
   // The evidence for one investor, one side per company. It sits over the foot of the drawing, which stays where it was.
-  import { tick } from 'svelte'
+  import { tick, untrack } from 'svelte'
   import EvidenceRecords from './EvidenceRecords.svelte'
-  import { briefer, type Figure, type Proof } from './lib/proof.ts'
+  import { announcement, briefer, termsOf, type Figure, type Proof } from './lib/proof.ts'
   interface Side { id: string; name: string; proof: Proof | null }
-  interface Props { investor: string; sides: Side[]; sources: 'loading' | 'failed' | 'ready'; compact: boolean; room: number; expanded: boolean; onexpand: () => void; onrecord: (side: number, key: string) => void; onclose: (e: MouseEvent) => void }
+  interface Props { investor: string; sides: Side[]; sources: 'loading' | 'failed' | 'ready'; compact: boolean; room: number; expanded: boolean; onexpand: () => void; onrecord: (side: number, key: string) => Promise<void>; onclose: (e: MouseEvent) => void }
   let { investor, sides, sources, compact, room, expanded, onexpand, onrecord, onclose }: Props = $props()
   const known = $derived(sides.filter((s) => s.proof))
   // Passages are numbered through both sides, so a reference in the summary can only mean one of them.
   const firsts = $derived([1, 1 + (sides[0]?.proof?.passages.length ?? 0)])
+  // What a screen reader should hear when something changes away from where it is reading.
+  const OPENING = 'Opening the sources…'
+  let said = $state(untrack(() => sources) === 'ready' ? '' : OPENING)
+  $effect(() => { if (sources === 'failed') said = 'The sources didn’t load.'; else if (sources === 'ready' && untrack(() => said) === OPENING) said = 'The evidence is here.' })
+  async function choose(side: number, key: string) {
+    await onrecord(side, key)
+    const s = sides[side]!
+    if (s.proof) said = announcement(s.name, s.proof)
+  }
   let panel = $state<HTMLElement>(), open = $state([false, false])
   // Goes to the passage a reference stands for. Only the panel scrolls, never the page behind it.
   async function follow(side: number, n: number) {
@@ -24,19 +33,20 @@
 {#snippet unknown(company: string)}<p class="why">No source here says {investor} invested in {company}. That is a gap in our records, not proof that it didn’t.</p>{/snippet}
 {#snippet ref(side: number, passage: number, by: string)}{@const n = firsts[side]! + passage}<button class="ref" title={by} aria-label="Source {n}: {by}" onclick={() => follow(side, n)}>{n}</button>{/snippet}
 {#snippet part(p: Proof, side: number)}
-  {#if p.contribution}{@const c = p.contribution}<span class="figure"><b class="amount">{c.value}</b>{@render ref(side, c.passage, c.by)}</span>{#if c.condition || c.reported}<span class="terms">{[c.condition, c.reported && 'press report'].filter(Boolean).join(', ')}</span>{/if}
+  {#if p.contribution}{@const c = p.contribution}<span class="figure"><b class="amount">{c.value}</b>{@render ref(side, c.passage, c.by)}</span>{#if termsOf(c)}<span class="terms">{termsOf(c)}</span>{/if}
   {:else if p.gap}<span class="missing">{p.gap.label}</span>{#if !compact}<small>{p.gap.why}</small>{/if}{/if}
 {/snippet}
 {#snippet when(p: Proof)}{#if p.date}<b>{compact ? briefer(p.date) : p.date}</b>{#if p.dateNote}<small>{p.dateNote}</small>{/if}{:else}<span class="missing">Not recorded</span>{/if}{/snippet}
 {#snippet sum(f: Figure | null, side: number)}{#if f}<span class="figure"><b>{f.value}</b>{@render ref(side, f.passage, f.by)}</span>{#if f.reported}<span class="terms">press report</span>{/if}{:else}<span class="missing">Not stated</span>{/if}{/snippet}
 
-<section class={['evidence-panel', expanded && 'expanded']} bind:this={panel} style:--room="{room}px" aria-labelledby="evidence-title">
+<section class={['evidence-panel', expanded && 'expanded', sources === 'loading' && 'waiting']} bind:this={panel} style:--room="{room}px" aria-labelledby="evidence-title">
   <div class="title">
     <h2 id="evidence-title" tabindex="-1">{investor}</h2>
     {#if !compact && known.length}<p>{known.length === 2 ? 'invested in both' : `recorded only for ${known[0]?.name}`}</p>{/if}
     <button class="size" aria-expanded={expanded} onclick={onexpand}>{expanded ? 'Collapse' : 'Expand'}</button><button onclick={onclose}>Close</button>
   </div>
-  {#if sources === 'loading'}<p class="why" role="status">Opening the sources…</p>
+  <p class="sr" role="status">{said}</p>
+  {#if sources === 'loading'}<p class="why">{OPENING}</p>
   {:else if sources === 'failed'}<p class="missing">The sources didn’t load.</p><p class="why">The connections above are complete. Only the evidence is missing.</p><button class="again" onclick={() => location.reload()}>Reload the page</button>
   {:else if compact}
     <!-- The summary is a real table, so a screen reader can say which company a figure belongs to. -->
@@ -51,7 +61,7 @@
     {#each sides as s, i (s.id)}{#if s.proof}
       <details bind:open={open[i]}><summary>{s.name} evidence <span>{s.proof.records.length} {s.proof.records.length === 1 ? 'record' : 'records'}</span></summary>
         {#if s.proof.gap}<p class="why">{s.proof.gap.label}: {s.proof.gap.why}</p>{/if}
-        <EvidenceRecords proof={s.proof} company={s.name} first={firsts[i]!} onrecord={(key) => onrecord(i, key)} /></details>{/if}{/each}
+        <EvidenceRecords proof={s.proof} company={s.name} first={firsts[i]!} onrecord={(key) => choose(i, key)} /></details>{/if}{/each}
   {:else}
     <div class="sides">{#each sides as s, i (s.id)}
       <section aria-label="{investor} and {s.name}">
@@ -59,7 +69,7 @@
         {#if s.proof}
           <dl class="main-figures"><div><dt>{investor}’s contribution</dt><dd>{@render part(s.proof, i)}</dd></div><div class="date"><dt>Date</dt><dd>{@render when(s.proof)}</dd></div></dl>
           <dl><div><dt>Round size</dt><dd>{@render sum(s.proof.round, i)}</dd></div><div><dt>Valuation</dt><dd>{@render sum(s.proof.valuation, i)}</dd></div></dl>
-          <div class="records"><EvidenceRecords proof={s.proof} company={s.name} first={firsts[i]!} onrecord={(key) => onrecord(i, key)} /></div>
+          <div class="records"><EvidenceRecords proof={s.proof} company={s.name} first={firsts[i]!} onrecord={(key) => choose(i, key)} /></div>
         {:else}<div class="no-record"><p class="missing">No record found</p>{@render unknown(s.name)}</div>{/if}
       </section>{/each}</div>
   {/if}
@@ -70,7 +80,7 @@
   .evidence-panel { height: 50dvh; overflow-y: auto; overscroll-behavior: contain; margin: 0 calc((100% - var(--room)) / 2); padding: 0 calc((var(--room) - 100%) / 2) 28px; background: var(--sheet); border-top: 2px solid var(--ink); }
   .evidence-panel.expanded { height: max(50dvh, calc(100dvh - var(--bar) - 132px)); }
   .title { position: sticky; z-index: 1; top: 0; display: flex; align-items: baseline; gap: 14px; padding: 12px 0 8px; background: var(--sheet); }
-  h2 { font: 460 30px/36px Newsreader, Georgia, serif; letter-spacing: -0.01em; outline: none; } .title p { color: var(--muted); }
+  h2 { font: 460 30px/36px Newsreader, Georgia, serif; letter-spacing: -0.01em; } .title p { color: var(--muted); }
   .title .size { margin-left: auto; } .title .size + button { margin-left: 12px; }
   .title button, .again { min-height: 44px; padding: 0; border: 0; background: none; font-weight: 600; color: var(--red); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; } .title button:hover { text-decoration-thickness: 2px; }
   /* Both companies share one set of rows, so a figure always sits level with the same figure opposite. */
@@ -86,15 +96,15 @@
   .missing { font: italic 19px/26px Newsreader, Georgia, serif; color: var(--muted); } .no-record > .missing, .main-figures .missing { display: block; font-size: 25px; line-height: 42px; } dl:not(.main-figures) .missing { font-size: 17px; line-height: 24px; }
   .why { max-width: 46ch; font-size: 15px; line-height: 22px; color: var(--muted); }
   .records { padding-top: 10px; min-width: 0; }
-  :focus-visible { outline-color: var(--red); }
   :global(.compact) {
     .evidence-panel { height: auto; max-height: 64dvh; padding-bottom: calc(20px + env(safe-area-inset-bottom)); }
-    .evidence-panel.expanded { height: max(64dvh, calc(100dvh - var(--bar) - 104px)); max-height: none; } .title { gap: 10px; padding: 8px 0 6px; } .ref::after { inset: -12px -16px; } .terms { display: block; margin-left: 0; } h2 { font-size: 24px; line-height: 30px; }
+    .evidence-panel.waiting { height: min(64dvh, 440px); } .evidence-panel.expanded { height: max(64dvh, calc(100dvh - var(--bar) - 104px)); max-height: none; } .title button { min-width: 44px; } .title { gap: 10px; padding: 8px 0 6px; } .ref::after { inset: -15px -18px; } .terms { display: block; margin-left: 0; } h2 { font-size: 24px; line-height: 30px; }
   }
   table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 15px; line-height: 21px; }
   .unknown { padding: 10px 0; border-bottom: 1px solid var(--rule); } thead td { width: 90px; } th, td { padding: 10px 6px 10px 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--rule); overflow-wrap: break-word; }
   thead > tr > * { border-color: var(--ink); } thead th { font: 480 19px/24px Newsreader, Georgia, serif; } tbody th { font-size: 14px; font-weight: 400; color: var(--muted); }
   td .amount + .ref { top: -0.6em; } td .amount { font-size: 26px; line-height: 28px; } td .missing { font-size: 17px; line-height: 22px; }
+  td[rowspan] { padding-right: 16px; }
   details .why { margin-bottom: 8px; }
   details { border-bottom: 1px solid var(--rule); } summary { min-height: 48px; padding: 12px 0; font-weight: 600; cursor: pointer; } summary::marker { color: var(--red); } summary span { margin-left: 6px; font-weight: 400; color: var(--muted); }
 </style>
