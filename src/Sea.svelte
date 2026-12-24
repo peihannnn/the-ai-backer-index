@@ -217,10 +217,10 @@
       <div role="status">
         {#if !guess}
           <p>Take a guess. Choose one of these {best.length}.</p>
-          <p class="quiet">Counting companies in AI Atlas up to {asOf}, not how much money went in.</p>
+          <p class="quiet">Counting companies in this index up to {asOf}, not how much money went in.</p>
         {:else}
           <p class="answer"><b>{shortName(best[0].c)}, with {best[0].n}.</b> {guess === best[0].c.id ? 'You got it.' : `You chose ${shortName(ranked.get(guess).c)}, which backs ${ranked.get(guess).n}.`}</p>
-          <p class="quiet">The bigger the tile, the more companies in AI Atlas it has backed, up to {asOf}. Not a full list, and not how much money went in.</p>
+          <p class="quiet">The bigger the tile, the more companies in this index it has backed, up to {asOf}. Not a full list, and not how much money went in.</p>
         {/if}
       </div>
       {#if guess}

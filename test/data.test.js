@@ -34,6 +34,8 @@ test('headline numbers match the data', () => {
   assert.equal(data.stats.evidence, evidence.length)
   assert.equal(data.stats.pairs, new Set(data.links.map((l) => [l.from, l.to].sort().join())).size)
   assert.equal(data.stats.quotes, evidence.filter((e) => e.quote).length)
+  // About explains every match: rejected, repeated or kept.
+  assert.ok(data.stats.reviewed - data.stats.rejected - data.stats.kept >= 0)
   assert.equal(data.stats.linked, data.companies.filter((c) => c.degree).length)
 })
 test('known facts come out the right way round', () => {

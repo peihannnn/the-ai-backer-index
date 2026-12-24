@@ -1,1 +1,2 @@
-<svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 12 5l7 14M5 19h14" /><circle cx="12" cy="5" r="3.500" class="top" /><circle cx="5" cy="19" r="3" /><circle cx="19" cy="19" r="3" /></svg>
+<!-- The Arch: two companies at the top, one shared investor where they meet. public/favicon.svg is the same drawing. -->
+<svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 4C3.5 13 6 18.5 12 18.5S20.5 13 20.5 4" /><circle cx="12" cy="18.5" r="3.4" /></svg>
