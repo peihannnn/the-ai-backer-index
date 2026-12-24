@@ -1,8 +1,12 @@
-# AI Atlas
+# The AI Backer Index
 
-See how AI companies and their investors are connected, with the evidence behind every link.
+Who invested in both OpenAI and Anthropic? Pick two AI companies to compare their investors, then select a name to read the evidence for each investment side by side.
 
-**Live site:** https://peihannnn.github.io/ai-atlas/
+**Try Compare locally** — Follow the [setup instructions](#run-it), then open `#/compare/openai/anthropic` on your local server. Search for an investor, filter by category, or follow a numbered reference to its source.
+
+The [original AI Atlas site](https://peihannnn.github.io/ai-atlas/) runs an earlier version without Compare.
+
+## Other views
 
 - **Home:** one question, "Who is behind AI?", and an octopus holding eight well-known companies. Point at an arm to preview it, or click to hold it: the question names that company, and the other arms become its investors. Click an investor to see the quote or funding round that proves it, with links to the source. On a phone the proof opens under each investor. The opening line names the investors behind the most of the eight, counted from the data. The page plays one example, then waits. Your choice is kept in the address (`#/who/openai/microsoft`), so Back returns to it and you can share it. The headline draws before the data arrives.
 - **Company** (`#/company/<id>`): who it is tied to, in four groups: funded by, invests in, business ties, other ties. Choose a name and its proof appears beside it: the quote, the source and the date. `#/company/<id>/<other>` shares one piece of proof.
