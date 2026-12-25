@@ -4,8 +4,7 @@
   // Everything a visitor can choose is in the address: see exploreHash in lib/explore.js.
   import { tick, untrack } from 'svelte'
   import { kindOf, tieOf } from './lib/atlas.js'
-  import { FILTERS, ONE_WAY, START, VERB, along, alsoWork, claimOf, countsOf, exploreHash, firstOf, layout, pairsOf, readLink, recordKey, sample } from './lib/explore.js'
-  import { recordsOf } from './lib/journey.js'
+  import { FILTERS, NO_RECORD, ONE_WAY, START, VERB, along, alsoWork, claimOf, countsOf, exploreHash, firstOf, layout, openingRecord, pairsOf, partOf, readLink, recordKey, sample } from './lib/explore.js'
   import { KINDS, creatures } from './lib/creatures.js'
   import { shortName } from './lib/world.js'
   import Inspector from './Inspector.svelte'
@@ -50,8 +49,7 @@
     if (moved && !('filter' in change)) arrived().then(keep)
     if (instead) location.replace(next); else location.hash = next
   }
-  const first = (l) => (firstOf(readLink(atlas, evidence, l))?.e ?? recordsOf(evidence, l)[0])
-  const pick = (l) => ({ type: l.type, from: l.from, record: recordKey(first(l)) })
+  const pick = (l) => ({ type: l.type, from: l.from, record: openingRecord(atlas, evidence, l).key })
   // Another view keeps the chosen company if it has a place there, and lets go of it if not.
   function show(id) {
     const p = pairsOf(atlas, focus.id, id).find((p) => p.id === to)
@@ -188,7 +186,7 @@
             {#each rows as p (p.id)}
               <div class={['tr', p.id === to && 'hot']} role="row"><span class="who" role="cell">{@render beast(p.company, 40)}<button data-id={p.id} aria-pressed={p.id === to} aria-label="{says(p)}. Show the evidence." onclick={() => select(p)}><b>{shortName(p.company)}</b><small>{KINDS[p.company.group].label}</small></button></span>
                 <span class="round" role="cell"><b>{p.row.brief ?? 'No date recorded'}</b><small>{p.row.what}{p.chosen ? ' · the one you chose' : ''}{p.row.e.reported ? ' · press report' : ''}{p.row.brief && !p.row.dated ? ' · date of the report' : ''}</small></span>
-                <span class="sum" role="cell"><i class="only">Contribution</i> {p.row.share}</span><span class="ties" role="cell">{#if kinds(p)}<i class="only">Also:</i> {kinds(p)}{:else}<i class="none-yet">None recorded</i>{/if}</span><span class="see" role="cell">{tally(p)}</span></div>
+                <span class="sum" role="cell"><i class="only">Contribution</i> {partOf(p.row)}</span><span class="ties" role="cell">{#if kinds(p)}<i class="only">Also:</i> {kinds(p)}{:else}<i class="none-yet">None recorded</i>{/if}</span><span class="see" role="cell">{tally(p)}</span></div>
             {:else}<p class="nothing">No {kind.one} matches “{find}”.</p>{/each}
           </div>
         {:else}
@@ -206,7 +204,7 @@
         <div class="scale"><button onclick={recenter} disabled={!moved}>Recenter</button><button aria-label="Zoom out" onclick={() => zoom(1 / 1.25)}>–</button><button aria-label="Zoom in" onclick={() => zoom(1.25)}>+</button></div>
       </div>
     {/if}
-    {#if to && !pair && counts.all}<p class="lost" role="status">We have no recorded link between {name} and {atlas.byId.has(to) ? shortName(atlas.byId.get(to)) : `“${to}”`}.</p>{/if}
+    {#if to && !pair && counts.all}<p class="lost" role="status">{NO_RECORD} between {name} and {atlas.byId.has(to) ? shortName(atlas.byId.get(to)) : `“${to}”`}. That is a gap in our sources, not proof that there is no tie.</p>{/if}
   </div>
   {#if pair}
     <Inspector {atlas} {evidence} {focus} {pair} {link} {group} {preview} back={main} {phone} mapped={view === 'map' && !phone} record={query.record} onclose={close} onlook={look} onunlook={unlook} onplace={place} onrecord={(e) => go({ type: link.type, from: link.from, record: recordKey(e) }, true)} onexplore={() => { opened = null; location.hash = exploreHash({ focus: pair.id }) }} />

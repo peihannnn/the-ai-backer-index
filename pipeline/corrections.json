@@ -1,5 +1,5 @@
 {
- "_help": "Every extracted quote was read by a reviewer. rejected: removed from the site. fixed: right quote, wrong label or direction. rounds: quotes that describe the same funding round share an id, so one investment is not counted twice. stage: what the source supports, if the words of the quote alone would mislead.",
+ "_help": "Every extracted quote was read by a reviewer. rejected: removed from the site. fixed: right quote, wrong label or direction. rounds: quotes that describe the same funding round share an id, so one investment is not counted twice. stage: what the source supports, if the words of the quote alone would mislead. standings: quotes about money that was promised, proposed or partly conditional when they were written.",
  "notInvestors": {
   "y-combinator|palantir": "Y Combinator supported other companies in that sentence",
   "capital-group|x-square-robot": "Shenzhen Capital Group is a different firm"
@@ -170,5 +170,14 @@
    "id": "databricks/series-a",
    "why": "Same Gigaom report; $13.9 million is rounded to $14 million"
   }
- }
+ },
+  "standings": {
+    "79b7084": { "standing": "commitment", "contribution": { "amount": "up to $4B", "status": "committed" }, "why": "Amazon's release says it 'will invest up to $4 billion'; it gives no paid amount" },
+    "16ec651": { "standing": "commitment", "contribution": { "amount": "up to $5B", "status": "committed" }, "detail": "AMD’s own release says it has committed to invest in the future.", "why": "AMD's release: 'has committed to make a strategic equity investment of up to $5 billion in Anthropic in the future'" },
+    "7ab44b8": { "contribution": { "amount": "$500M" }, "detail": "Google also committed $1.5B more, to be invested over time.", "source": "https://www.cnbc.com/2023/10/27/google-commits-to-invest-2-billion-in-openai-competitor-anthropic.html", "source_date": "2023-10-27", "gives": "the two parts", "why": "Two things in one sentence: $500 million invested upfront and $1.5 billion promised. An Anthropic spokesperson confirmed both to CNBC" },
+    "ab8ac4a": { "standing": "term sheet", "detail": "The source says a term sheet was signed, not that the round had closed.", "why": "CNBC, January 7, 2026: 'has signed a term sheet'" },
+    "a7c8500": { "standing": "term sheet", "detail": "The source says a term sheet was signed, not that the round had closed.", "why": "CNBC, January 7, 2026: 'has signed a term sheet'" },
+    "712b0e7": { "standing": "proposed", "detail": "The report says the round was close to finishing, not that it had finished.", "why": "Pandaily: 'reportedly finalizing'; 'If completed'" },
+    "a19fdff": { "detail": "$30M came first. The other $75M depends on later acquisitions that General Catalyst approves.", "source": "https://www.verdict.co.uk/eudia-raises-upto-105m-in-series-a-round/", "source_date": "2025-02-14", "gives": "the two parts", "why": "A completed investment with a conditional part, so it keeps no other label. Verdict, citing Bloomberg" }
+  }
 }

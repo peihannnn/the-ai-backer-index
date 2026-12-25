@@ -12,12 +12,12 @@ const proof = (from: string, to: string, chosen?: string) => proofOf(atlas, evid
 
 test('no records gives no proof, so nothing can be shown as an amount', () => assert.equal(proof('softbank', 'anthropic'), null))
 test('a stated contribution names who stated it and its condition', () => {
-  assert.deepEqual(proof('amazon', 'openai')!.contribution, { value: '$50B', condition: 'partly conditional', by: 'techcrunch.com', passage: 0, reported: false })
+  assert.deepEqual(proof('amazon', 'openai')!.contribution, { value: '$50B', terms: 'committed, partly conditional', by: 'techcrunch.com', passage: 0, reported: false })
 })
 test('a quotation is credited to Wikipedia, then to the source it cites', () => {
-  const p = proof('amazon', 'openai')!
-  assert.deepEqual(p.round, { value: '$110B', by: 'Wikipedia, citing TechCrunch', passage: 1, reported: false })
-  assert.match(p.passages[1]!.sources[0]!.name, /^Wikipedia/)
+  const p = proof('nvidia', 'openai')!, october = proof('nvidia', 'openai', p.records.find((r) => r.date === 'Oct 2024')!.key)!
+  assert.deepEqual(october.round, { value: '$6.6B', by: 'Wikipedia, citing Reuters', passage: 0, reported: false, terms: null })
+  assert.match(october.passages[0]!.sources[0]!.name, /^Wikipedia/)
 })
 test('a chosen record is the one read, and an unknown key falls back to the first choice', () => {
   const p = proof('amazon', 'anthropic')!, last = p.records.at(-1)!.key
@@ -52,15 +52,17 @@ test('a shortened quotation is the exact opening and never ends inside a sum', (
 })
 test('records of one round are explained, and only the evidence decides what is a closing or an announcement', () => {
   const march = proof('amazon', 'openai')!
-  assert.equal(march.relation, 'One funding round, counted once: the Feb 2026 quotation reports it and our Mar 2026 note records its closing.')
+  assert.equal(march.relation, 'One funding round, counted once: the Feb 2026 quotation announces it and our Mar 2026 note records its closing.')
   assert.equal(march.dateNote, 'Closed')
   const february = proof('amazon', 'openai', march.records.find((r) => r.sameRound)!.key)!
-  assert.equal(february.dateNote, null)
+  // The quotation says "raised". The label rests on OpenAI's own announcement, which the passage names as a source.
+  assert.equal(february.dateNote, 'Announced')
+  assert.ok(february.passages[0]!.sources.some((s) => s.extra && s.url === 'https://openai.com/index/scaling-ai-for-everyone/'))
   assert.match(february.passages[0]!.date, /Feb 2026/)
   assert.equal(proof('amazon', 'anthropic')!.relation, null)
   for (const l of links) for (const r of proof(l.from, l.to)!.records) {
     const p = proof(l.from, l.to, r.key)!, words = p.passages[0]!.text
-    if (p.dateNote === 'Announced') assert.match(words, /announc/i)
+    if (p.dateNote === 'Announced') assert.ok(/announc/i.test(words) || p.passages[0]!.says.some((s) => s.startsWith('When announced')), words)
     if (p.dateNote === 'Closed') assert.match(words, /closed|completed/i)
     assert.equal(!!p.relation, p.passages.length > 1)
   }
@@ -70,10 +72,10 @@ test('dates shorten only their month', () => {
 })
 test('an announced amount always carries its condition and says when only the press reports it', () => {
   const say = (from: string, to: string, name: string, pick?: RegExp) => { const p = proof(from, to)!, r = pick && p.records.find((r) => pick.test(r.date)); return announcement(name, r ? proof(from, to, r.key)! : p) }
-  assert.equal(say('amazon', 'openai', 'OpenAI', /Mar 2026/), 'OpenAI, Mar 2026 note. Contribution: $50B, partly conditional.')
+  assert.equal(say('amazon', 'openai', 'OpenAI', /Mar 2026/), 'OpenAI, Mar 2026 note. Contribution: $50B, committed, partly conditional.')
   assert.equal(say('tencent', 'deepseek', 'DeepSeek', /Jun 2026/), 'DeepSeek, Jun 2026 note. Contribution: CNY 10B, press report.')
-  assert.equal(say('amazon', 'anthropic', 'Anthropic', /May 2026/), 'Anthropic, May 2026 note. Contribution: $5B.')
+  assert.equal(say('amazon', 'anthropic', 'Anthropic', /May 2026/), 'Anthropic, May 2026 note. Contribution: $5B, committed.')
   assert.match(say('microsoft', 'openai', 'OpenAI'), /Contribution: Amount unavailable\.$/)
   const p = proof('amazon', 'openai')!
-  assert.match(announcement('OpenAI', { ...p, contribution: { ...p.contribution!, reported: true } }), /\$50B, partly conditional, press report\.$/)
+  assert.match(announcement('OpenAI', { ...p, contribution: { ...p.contribution!, reported: true } }), /\$50B, committed, partly conditional, press report\.$/)
 })

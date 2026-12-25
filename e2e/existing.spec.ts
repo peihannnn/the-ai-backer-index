@@ -34,7 +34,7 @@ test('a company opens its evidence, and closing returns to it', async ({ page })
 test('a contribution, the round and the valuation stay apart', async ({ page }) => {
   await page.goto(`./${OCTOBER}`)
   await dated(page, 'Oct 2024').click()
-  await expect(page.locator('dl > div')).toHaveText([/contribution\s*Undisclosed/, /Total raised in the round\s*\$6\.6B/, /valuation\s*\$157B/])
+  await expect(page.locator('dl > div')).toHaveText([/contribution\s*Amount unavailable/, /Round size\s*\$6\.6B/, /valuation\s*\$157B/])
 })
 
 test('a copied address opens the same record', async ({ page, context }) => {

@@ -8,7 +8,7 @@ const text = (p) => fs.readFileSync(new URL(p, import.meta.url), 'utf8')
 const json = (p) => JSON.parse(text(p))
 const { companies: found, evidence: raw, sentences } = json('./cache/evidence.json')
 const { facts, labels } = json('./cache/wikidata.json')
-const { rejected, fixed, notInvestors, rounds: sameRound } = json('./corrections.json')
+const { rejected, fixed, notInvestors, rounds: sameRound, standings } = json('./corrections.json')
 const labelOf = (q) => labels[q]?.label ?? facts[q]?.label ?? null
 
 const EUROPE = new Set(['United Kingdom', 'France', 'Germany', 'Netherlands', 'Kingdom of the Netherlands', 'Sweden', 'Norway', 'Denmark', 'Finland', 'Spain', 'Italy', 'Poland', 'Switzerland', 'Belgium', 'Austria', 'Ireland', 'Estonia', 'Czech Republic', 'Ukraine', 'Portugal', 'Luxembourg', 'Romania', 'Greece'])
@@ -33,6 +33,24 @@ const byId = new Map(found.map((c) => {
   }]
 }))
 
+// What the company itself said about a round, once per stage. A round can be announced at one size and close at another.
+const host = (url) => new URL(url).hostname.replace(/^www\./, ''), citing = (url, date, gives) => ({ url, title: '', publisher: host(url), date, gives })
+const fundingRounds = {}
+for (const { id, stage, source, ...s } of csvParse(text('./manual/round_stages.csv'))) (fundingRounds[id] ??= {})[stage] = { ...s, source: citing(source, s.date, 'the round figures') }
+// What one investor put into such a round, and on what terms.
+const parts = new Map(csvParse(text('./manual/contributions.csv')).map((p) => [`${p.from}|${p.round}`, p]))
+// Adds what we know beyond the words of a record. Its own words and citations are never changed.
+function explain(e, id, stage) {
+  const round = fundingRounds[id]?.[stage], part = parts.get(`${e.from}|${id}`), support = []
+  if (round) { e.stage = stage; support.push(round.source) }
+  if (part) { e.contribution = { status: part.status, ...(part.condition && { condition: part.condition }) }; if (part.detail) e.detail = part.detail; support.push(citing(part.source, part.source_date, part.detail ? 'the condition' : 'the amount')) }
+  addSupport(e, support)
+}
+function addSupport(e, list) {
+  const known = new Set(e.cited.map((c) => c.url)), more = list.filter((c) => !known.has(c.url) && known.add(c.url))
+  if (more.length) e.support = [...(e.support ?? []), ...more]
+}
+
 // 1. Reviewed quotes.
 const evidence = [], seen = new Set()
 for (const e of raw) {
@@ -42,8 +60,12 @@ for (const e of raw) {
   const [from, to] = fix.flip ? [e.to, e.from] : [e.from, e.to]
   const cited = e.cited.filter((c) => /^https?:\/\//.test(c.url)).map((c) => ({ url: c.url, title: c.title, publisher: c.publisher, date: c.date }))
   const round = sameRound[e.key]
-  evidence.push({ type: fix.type ?? e.type, from, to, year: e.year, reported: e.reported, quote: e.quote, cited, ...(round && { roundId: round.id }), ...(round?.stage && { stage: round.stage }),
+  evidence.push({ type: fix.type ?? e.type, from, to, year: e.year, reported: e.reported, quote: e.quote, cited, ...(round && { roundId: round.id }),
     page: e.article, pageUrl: `https://en.wikipedia.org/w/index.php?title=${encodeURIComponent(e.article.replace(/ /g, '_'))}&oldid=${e.revid}` })
+  const made = evidence.at(-1), { standing, contribution, detail, source, source_date, gives } = standings[e.key] ?? {}
+  if (round?.stage) explain(made, round.id, round.stage)
+  Object.assign(made, standing && { standing }, contribution && { contribution }, detail && { detail })
+  if (source) addSupport(made, [citing(source, source_date, gives)])
 }
 const reviewed = evidence.length
 
@@ -68,6 +90,9 @@ for (const t of csvParse(text('./manual/ties.csv'))) {
   // When one report gives the amount and another says the round closed, both are kept, each with its own date.
   const cited = t.closing_source ? [{ ...cite(t.source, t.source_date), gives: 'the amount' }, { ...cite(t.closing_source, t.date), gives: 'the closing' }] : [cite(t.source, t.date)]
   evidence.push({ type: TYPE[t.type] ?? t.type, from: resolve(t.from), to, year: +t.date.slice(0, 4) || null, reported: t.status === 'reported', note: role, cited, ...(t.closing_source && { date: t.date }), ...(t.type === 'funding' && t.date && { roundId: `${to}/${t.round.toLowerCase().replace(/[^a-z0-9]+/g, '-')}` }) })
+  const made = evidence.at(-1), stage = Object.entries(fundingRounds[made.roundId] ?? {}).find(([, s]) => s.date === t.date)?.[0]
+  if (stage) explain(made, made.roundId, stage)
+  else if (t.role === 'Prior commitment' && t.amount) made.contribution = { status: 'committed' }
 }
 const manual = evidence.length - reviewed
 
@@ -78,7 +103,10 @@ const named = new Set(evidence.map((e) => `${e.from}|${e.to}|${e.quote}`))
 for (const e of evidence.slice(0, reviewed)) for (const c of investors) {
   const key = `${c.id}|${e.to}|${e.quote}`
   if (e.type !== 'investment' || c.id === e.to || named.has(key) || (articled.has(c.id) && funded.has(`${c.id}|${e.to}`)) || notInvestors[`${c.id}|${e.to}`] || !wordRegex(c.name).test(e.quote)) continue
-  named.add(key); evidence.push({ ...e, from: c.id })
+  named.add(key)
+  // The terms of one investor's money say nothing about another's.
+  const { contribution, detail, ...shared } = e
+  evidence.push({ ...shared, from: c.id })
 }
 const quotes = evidence.filter((e) => e.quote).length
 
@@ -139,13 +167,14 @@ const errors = []
 for (const e of evidence) {
   if (!byId.has(e.from) || !byId.has(e.to)) errors.push(`Unknown company: ${e.from} / ${e.to}`)
   if (!e.quote && !e.cited.length) errors.push(`No evidence: ${e.from} / ${e.to}`)
+  if (e.stage && !fundingRounds[e.roundId]?.[e.stage]) errors.push(`A stage without a source: ${e.from} / ${e.to}`)
   if (e.quote && !e.pageUrl) errors.push(`Quote without a page: ${e.quote.slice(0, 60)}`)
 }
 if (errors.length) { console.error(errors.join('\n')); process.exit(1) }
 const companies = [...byId.values()].map((c) => ({ ...c, degree: c.degree ?? 0 }))
 const stats = { companies: companies.length, linked: nodes.length, pairs: new Set(linked.map((l) => [l.from, l.to].sort().join('|'))).size, evidence: evidence.length, quotes, kept: reviewed, named: quotes - reviewed, manual: evidence.length - quotes, sentences, reviewed: raw.length, rejected: Object.keys(rejected).length, relabelled: Object.keys(fixed).length, collected: '2026-12-22' }
 const out = (f, d) => { fs.writeFileSync(new URL(`../public/data/${f}`, import.meta.url), JSON.stringify(d)); return `${f} ${(JSON.stringify(d).length / 1024).toFixed(0)} KB` }
-console.log(out('atlas.json', { stats, companies, links: linked, series, rounds }), '|', out('evidence.json', evidence))
+console.log(out('atlas.json', { stats, companies, links: linked, series, rounds, fundingRounds }), '|', out('evidence.json', evidence))
 console.log(stats)
 const by = {}; for (const l of linked) by[l.type] = (by[l.type] ?? 0) + 1; console.log(by)
 console.log('Most connected:', nodes.sort((a, b) => b.degree - a.degree).slice(0, 14).map((n) => `${n.id} ${n.degree}`).join(', '))

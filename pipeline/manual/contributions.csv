@@ -1,0 +1,4 @@
+from,round,status,condition,detail,source,source_date
+amazon,openai/funding-round-closed-march-2026,committed,partly conditional,"When announced, Amazon’s part was $15B first, then $35B when certain conditions are met.",https://openai.com/index/amazon-partnership/,2026-02-27
+nvidia,openai/funding-round-closed-march-2026,committed,,,https://openai.com/index/scaling-ai-for-everyone/,2026-02-27
+softbank,openai/funding-round-closed-march-2026,committed,,,https://openai.com/index/scaling-ai-for-everyone/,2026-02-27

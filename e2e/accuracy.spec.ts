@@ -1,0 +1,72 @@
+// The same investment says the same thing on Compare, Explore and Company.
+import { expect, test as base, type Page } from '@playwright/test'
+
+const test = base.extend({
+  page: async ({ page }, use) => {
+    const errors: string[] = []
+    page.on('pageerror', (e) => errors.push(e.message))
+    await page.context().route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort())
+    await use(page)
+    expect(errors).toEqual([])
+  },
+})
+const FEBRUARY = '1ej6piwwimdhg', PAIR = './#/compare/openai/anthropic'
+const compact = (page: Page) => (page.viewportSize()?.width ?? 0) < 600
+
+for (const [id, name, amount, terms] of [['nvidia', 'Nvidia', '$30B', 'committed'], ['thrive-capital', 'Thrive Capital', 'Amount unavailable', null]] as const)
+  test(`${name} and OpenAI: one date, one round and one amount on every page`, async ({ page }) => {
+    await page.goto(`${PAIR}?investor=${id}`)
+    const panel = page.locator('.evidence-panel')
+    for (const text of ['Closed', '$122B', 'committed capital', '$852B', 'post-money', amount, ...(terms ? [terms] : [])]) await expect(panel).toContainText(text)
+    await expect(panel).toContainText(compact(page) ? 'Mar 31, 2026' : 'March 31, 2026')
+    await expect(panel.locator('.main-figures, tbody').first()).not.toContainText('$110B')
+
+    await page.goto(`./#/sea/openai/${id}?filter=funded`)
+    await expect(page.locator('.when')).toHaveText(/March 31, 2026\s*Closed/)
+    await expect(page.locator('dl > div')).toHaveText([new RegExp(`contribution\\s*${amount.replace('$', '\\$')}${terms ? `\\s*${terms}` : ''}$`), /Round size\s*\$122B\s*committed capital/, /\$852B\s*post-money/])
+
+    await page.goto(`./#/company/openai/${id}/funded`)
+    const proof = page.locator('.tie-proof', { hasText: `${name} invested in OpenAI` })
+    await expect(proof).toContainText(`March 31, 2026. Closed. Contribution: ${terms ? `${amount} (${terms})` : amount}.`)
+    await expect(proof).toContainText('$122B in committed capital, valuing the company at $852B post-money')
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
+  })
+
+test('a shared link to the February record opens the announcement, not the closing', async ({ page }) => {
+  await page.goto(`${PAIR}?investor=nvidia&leftRecord=${FEBRUARY}`)
+  const panel = page.locator('.evidence-panel')
+  for (const text of ['Announced', '$110B', '$730B', 'pre-money']) await expect(panel).toContainText(text)
+  await expect(panel.locator('.main-figures, tbody').first()).not.toContainText('$122B')
+  await page.goto(`./#/sea/openai/nvidia?type=investment&from=nvidia&record=${FEBRUARY}&filter=funded`)
+  await expect(page.locator('.when')).toHaveText(/February 2026\s*Announced/)
+  await expect(page.locator('dl > div')).toHaveText([/\$30B\s*committed/, /\$110B\s*announced/, /\$730B\s*pre-money/])
+  await expect(page.locator('.sources')).toContainText('openai.com')
+})
+
+test('Explore’s list never calls a silent source undisclosed', async ({ page }) => {
+  await page.goto('./#/sea/openai?filter=funded&view=list')
+  await expect(page.locator('.table .sum').first()).toBeAttached()
+  await expect(page.locator('.table')).toContainText('Amount unavailable')
+  await expect(page.locator('.table')).not.toContainText('Undisclosed')
+})
+
+test('a promise and a term sheet are named as such', async ({ page }) => {
+  await page.goto('./#/sea/anthropic/amd?type=investment&from=amd&record=1970twsxq847a&filter=funded')
+  await expect(page.locator('.when')).toHaveText(/July 22, 2026\s*Commitment/)
+  await expect(page.locator('dl > div').first()).toHaveText(/up to \$5B\s*committed/)
+  await page.goto('./#/sea/anthropic/gic?type=investment&from=gic&record=3mu64u9s3y54z&filter=funded')
+  await expect(page.locator('.when')).toHaveText(/December 31, 2025\s*Term sheet/)
+})
+
+test('a company with no tie is “No record found” in all three places', async ({ page }) => {
+  await page.goto(`${PAIR}?investor=softbank`)
+  await expect(page.locator('.evidence-panel')).toContainText('No record found')
+  for (const address of ['./#/sea/openai/duolingo', './#/company/openai/duolingo']) { await page.goto(address); await expect(page.getByText('No record found between OpenAI and Duolingo')).toBeVisible() }
+})
+
+test('About puts a space between its sentences', async ({ page }) => {
+  await page.goto('./#/about')
+  const text = await page.locator('main').innerText()
+  expect(text).toContain('24 corrected. 1 more was a duplicate')
+  expect(text.match(/[a-z]\.\d|[a-z]\.[A-Z][a-z]/g)).toBeNull()
+})

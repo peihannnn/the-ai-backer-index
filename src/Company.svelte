@@ -3,6 +3,7 @@
   // Names are on the left. Choosing one shows its proof on the right; on a phone, under the name.
   import { onMount, tick } from 'svelte'
   import { TIES, describe, kindOf, money, neighbours, tieOf } from './lib/atlas.js'
+  import { NO_RECORD, openingRecord, partOf } from './lib/explore.js'
   import { proofOf } from './lib/journey.js'
   import { shortName } from './lib/world.js'
   import { KINDS, creatures } from './lib/creatures.js'
@@ -34,8 +35,10 @@
   const series = $derived(atlas.series[company.id]), value = $derived(series?.valuation?.at(-1)), round = $derived(atlas.rounds[company.id])
   const month = (d) => new Date(d).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' })
   const trends = $derived([['Valuation', series?.valuation], ['Estimated annualized revenue', series?.revenue, 'The pace at that date, scaled to a full year. Not what it earned in a calendar year.']].filter(([, p]) => p?.length > 1))
-  // "Undisclosed" mid-sentence loses its capital; "$35B" and "CNY 5B" keep theirs.
+  // "More than CNY 5B" mid-sentence loses its capital; "$35B" and "CNY 5B" keep theirs. A figure we don't have is left out, never guessed at.
   const soft = (s) => s.replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase())
+  // The address can name a company we have no tie to. Say so, rather than quietly showing another.
+  const lost = $derived(chosen && !['investors', 'backs'].includes(chosen) && !known.some((n) => n.company.id === chosen) ? (atlas.byId.has(chosen) ? shortName(atlas.byId.get(chosen)) : `“${chosen}”`) : null)
   const many = (n, one, more) => `${n} ${n === 1 ? one : more}`
 </script>
 
@@ -43,11 +46,12 @@
 
 {#snippet proof()}
   {#each other.links.toSorted((a, b) => (tieOf(b, company.id) === where) - (tieOf(a, company.id) === where)) as l (l.type + l.from)}
-    {@const p = proofOf(evidence, l)}
+    {@const r = openingRecord(atlas, evidence, l)}{@const p = proofOf(evidence, l, r.e)}
     <div class="tie-proof">
       <h3>{describe(atlas, l)}</h3>
       {#if p.quote}<blockquote>“{p.quote}”</blockquote>{:else}<p class="note">{p.note}.</p>{/if}
-      <p class="from">{p.reported ? 'Press report' : 'Source'}: {#each p.sources as s, i (s.url)}{i ? ', citing ' : ''}<a href={s.url} target="_blank" rel="noreferrer">{s.text}</a>{/each}{p.alone ? ' (no outside source given)' : ''}</p>
+      {#if l.type === 'investment'}<p class="from">{r.date ? `${r.date}${r.dated ? '' : ' (date of the report)'}` : 'Date not recorded'}{r.status ? `. ${r.status}` : ''}. Contribution: {partOf(r)}.</p>{#each r.says as line (line)}<p class="from">{line}</p>{/each}{/if}
+      <p class="from">{p.reported ? 'Press report' : 'Source'}: {#each p.sources as s, i (s.url)}{s.extra ? ', also ' : i ? (p.quote ? ', citing ' : ' and ') : ''}<a href={s.url} target="_blank" rel="noreferrer">{s.text}</a>{/each}{p.alone ? ' (no outside source given)' : ''}</p>
       {#if l.evidence.length > 1}<details><summary>All {l.evidence.length} pieces of evidence</summary>{#each l.evidence as i (i)}<Quote item={evidence[i]} companies={[company, other.company]} />{/each}</details>{/if}
     </div>
   {/each}
@@ -64,7 +68,7 @@
       {:else if known.length}<p class="answer">No investors on record, but {many(known.length, 'other tie', 'other ties')} with a source.</p>{/if}
       {#if about}<p class="about">{about}</p>{/if}
       {#if value}<p class="about">Valued at {money(value.value)} in {month(value.date)}. <a href={value.source} target="_blank" rel="noreferrer">Source</a></p>
-      {:else if round}<p class="about">{round.round}: raised {soft(round.total)}, valuation {soft(round.valuation)}. <a href={round.source} target="_blank" rel="noreferrer">Source</a></p>{/if}
+      {:else if round}<p class="about">{round.round}: {round.total ? `raised ${soft(round.total)}` : 'amount raised unavailable'}, {round.valuation ? `valuation ${soft(round.valuation)}` : 'valuation unavailable'}. <a href={round.source} target="_blank" rel="noreferrer">Source</a></p>{/if}
     </div>
     <div class="portrait" aria-hidden="true"><img src={creatures(atlas).get(company.id).src} alt="" /></div>
   </section>
@@ -74,6 +78,7 @@
   {:else}
     {#if groups.length > 1}<p class="quiet total">{known.length} connections in all. One company can be in more than one group.</p>{/if}
     <nav class="jumps" aria-label="Kinds of tie">{#each groups as g (g.id)}<a href="#tie-{g.id}" class={[g.money && 'paid']} onclick={(e) => jump(e, g.id)}>{g.name} <b>{g.list.length}</b></a>{/each}</nav>
+    {#if lost}<p class="quiet" role="status">{NO_RECORD} between {name} and {lost}. That is a gap in our sources, not proof that there is no tie.</p>{/if}
     <div class="columns">
       <div>
         {#each groups as g (g.id)}

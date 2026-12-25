@@ -126,7 +126,7 @@
       const at = points.map((p) => Date.parse(p.date)), top = Math.max(...points.map((p) => p.value)), a = at[0], z = at.at(-1)
       curve = points.map((p, i) => `${(3 + ((at[i] - a) / (z - a || 1)) * 158).toFixed(1)},${(38 - (p.value / top) * 34).toFixed(1)}`)
     }
-    return { title, points, curve, mix, worth: worth && title !== 'Valuation' ? `Valued at ${money(worth.value)}, ${month(worth.date)}` : round && round.valuation !== 'Undisclosed' ? `Valued at ${round.valuation}, ${month(round.date)}` : null,
+    return { title, points, curve, mix, worth: worth && title !== 'Valuation' ? `Valued at ${money(worth.value)}, ${month(worth.date)}` : round?.valuation ? `Valued at ${round.valuation}, ${month(round.date)}` : null,
       says, count: names.length, names: names.slice(0, few), more: names.length - few, about: points ? null : c.description && c.description[0].toUpperCase() + c.description.slice(1), place: points ? null : [!c.description?.includes(c.city ?? c.country) && (c.city ?? c.country), c.founded && !c.description?.includes(c.founded) && `since ${c.founded}`].filter(Boolean).join(', ') }
   }
 

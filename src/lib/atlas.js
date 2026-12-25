@@ -43,11 +43,11 @@ const SAYS = {
   legal: (a, b) => `${a} and ${b} have been in a legal dispute`,
 }
 
-export function buildAtlas({ stats, companies, links, series, rounds }) {
+export function buildAtlas({ stats, companies, links, series, rounds, fundingRounds = {} }) {
   const byId = new Map(companies.map((c) => [c.id, c]))
   const linksOf = new Map(companies.map((c) => [c.id, []]))
   for (const l of links) { linksOf.get(l.from).push(l); linksOf.get(l.to).push(l) }
-  return { stats, companies, links, series, rounds, byId, linksOf }
+  return { stats, companies, links, series, rounds, fundingRounds, byId, linksOf }
 }
 
 export const otherEnd = (link, id) => (link.from === id ? link.to : link.from)

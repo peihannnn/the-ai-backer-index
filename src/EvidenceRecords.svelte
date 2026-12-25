@@ -20,8 +20,9 @@
     {#if p.kind === 'quotation'}<blockquote>“{start && !opened[p.key] ? start : p.text}”</blockquote>
       {#if start}<button class="more" aria-expanded={!!opened[p.key]} onclick={() => (opened[p.key] = !opened[p.key])}>{opened[p.key] ? 'Shorten quotation' : 'Show full quotation'}</button>{/if}
     {:else}<p class="words">{p.text}.</p>{/if}
+    {#each p.says as line (line)}<p class="aside-note">{line}</p>{/each}
     {#if p.reported}<p class="aside-note">Press report, not confirmed by the companies.</p>{/if}
-    <figcaption>{#each p.sources as s, i (s.url)}<span>{i ? (p.kind === 'quotation' && i === 1 ? 'citing ' : 'and ') : p.kind === 'quotation' ? 'Quoted from ' : 'Written from '}<a href={s.url} target="_blank" rel="noreferrer">{s.name}<span class="sr"> (opens in a new tab)</span></a>{#if s.date}, {s.date}{/if}{#if s.gives}, for {s.gives}{/if}{#if p.kind === 'quotation' && !i && p.sources.length > 1},{/if}</span>{/each}{#if p.kind === 'quotation' && p.sources.length === 1}<span>Wikipedia gives no outside source for this sentence.</span>{/if}</figcaption>
+    <figcaption>{#each p.sources as s, i (s.url)}<span>{s.extra ? 'also ' : i ? (p.kind === 'quotation' && i === 1 ? 'citing ' : 'and ') : p.kind === 'quotation' ? 'Quoted from ' : 'Written from '}<a href={s.url} target="_blank" rel="noreferrer">{s.name}<span class="sr"> (opens in a new tab)</span></a>{#if s.date}, {s.date}{/if}{#if s.gives}, for {s.gives}{/if}{#if p.kind === 'quotation' && !i && p.sources[1] && !p.sources[1].extra},{/if}</span>{/each}{#if p.kind === 'quotation' && p.sources.filter((s) => !s.extra).length === 1}<span>Wikipedia gives no outside source for this sentence.</span>{/if}</figcaption>
   </figure>
 {/each}
 {#if proof.unsure.length}<p class="aside-note">This may be the same investment as the {new Intl.ListFormat('en').format(proof.unsure)} {proof.unsure.length > 1 ? 'records' : 'record'}. We haven’t confirmed it, so don’t add them up.</p>{/if}

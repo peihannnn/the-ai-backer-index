@@ -190,6 +190,8 @@ export function whenOf(e) {
 export const sourcesOf = (e) => [
   ...e.cited.filter((c, i) => e.cited.findIndex((d) => d.url === c.url) === i).map((c) => ({ name: (c.publisher || new URL(c.url).hostname).replace(/^www\./, ''), title: c.title, date: e.quote || e.date ? day(c.date) : null, url: c.url, gives: c.gives ?? null })),
   ...(e.quote ? [{ name: `Wikipedia: ${e.page}`, title: 'The version quoted here', date: null, url: e.pageUrl }] : []),
+  // Sources we added ourselves. They are never part of what a quotation cites.
+  ...(e.support ?? []).map((c) => ({ name: c.publisher, title: c.title, date: day(c.date), url: c.url, gives: c.gives, extra: true })),
 ]
 
 // Money, only where the sentence states it plainly about one round. Anything unclear is left out.
@@ -224,29 +226,50 @@ const parts = (text) => ({ y: +(text?.match(/\b(?:19|20)\d\d\b/)?.[0] ?? 0), m: 
 export const briefDate = (text) => { const { y, m } = parts(text); return y ? (m ? `${NAMES[m - 1].slice(0, 3)} ${y}` : `${y}`) : null }
 export const yearOf = (text) => parts(text).y || null
 const SUMS = new RegExp(SUM)
-// Everything the page says about one record, worked out once.
-export function readRecord(e, names) {
+// ---- What every page says about one record. Compare, Explore and Company all read it from here.
+// "Undisclosed" is a claim about the investment, so the source has to say it. A source that only leaves the amount out makes it unavailable to us.
+const SAYS_SO = /\b(?:undisclosed|unspecified) (?:amount|sum|investment|stake)\b|\bamount (?:was |is )?(?:not disclosed|undisclosed)\b/i
+const gapOf = (words, figures) => (SAYS_SO.test(words) ? { label: 'Undisclosed', why: 'The source says the amount was not made public.' }
+  : { label: 'Amount unavailable', why: figures ? 'The source names the round, not this investor’s part.' : SUMS.test(words) ? 'The source has a figure, but not clearly this investor’s part.' : 'The source mentions the investment without an amount.' })
+const STAGE = { announced: 'Announced', closed: 'Closed' }
+/** Money that was promised or proposed when the source was written, not yet invested. */
+const STANDING = { commitment: 'Commitment', 'term sheet': 'Term sheet', proposed: 'Proposed round' }
+export const NO_RECORD = 'No record found'
+// A round's own figures, in the words of the company that raised it.
+const roundSays = (s, closed) => (closed ? `At closing, the round was ${s.amount} in ${s.kind}, valuing the company at ${s.valuation} ${s.basis}. Committed money is promised, and may not all be paid yet.` : `When announced, the round was ${s.amount} of ${s.kind}, valuing the company at ${s.valuation} ${s.basis}.`)
+// rounds: atlas.fundingRounds, what a company said about a round at each stage.
+export function readRecord(e, names, rounds = {}) {
   const figures = figuresOf(e, names), when = whenOf(e), text = when.event ?? when.published, { y, m, d } = parts(text)
   const words = e.quote ?? e.note ?? ''
-  // "Closed" needs a source that says so. Otherwise the most we claim is that it was announced.
+  // "Closed" and "Announced" need a source that says so: the company's own page about that stage, or the words of the record.
+  const own = e.stage ? rounds[e.roundId]?.[e.stage] : null
   const closed = !e.stage && !e.reported && !!figures && (e.quote ? /\b(?:completed|closed) (?:a|an|its|the)\b[^;]*?(?:round|raise|funding)/i.test(words) : /\bclosed\b/i.test(words))
-  const stage = closed ? 'Closed' : e.stage === 'announced' || (e.type === 'investment' && e.quote && /\bannounced\b[^;]{0,60}?(?:rais|round|fund|invest)/i.test(words)) ? 'Announced' : null
+  const stage = own ? STAGE[e.stage] : closed ? 'Closed' : (e.type === 'investment' && e.quote && /\bannounced\b[^;]{0,60}?(?:rais|round|fund|invest)/i.test(words)) ? 'Announced' : null, standing = STANDING[e.standing] ?? null
   const round = figures?.round && !/closed/i.test(figures.round) ? figures.round : null
-  // No figure in the source, a figure we could not read safely, and a round with the part left out are three different things.
-  const share = figures?.share ?? (figures ? 'Undisclosed' : SUMS.test(words) ? 'See the passage' : 'Not stated')
-  return { e, key: recordKey(e), figures, when, date: text, dated: !!when.event, brief: briefDate(text), year: y || null, order: y * 10000 + m * 100 + d, stage, round, share,
-    what: e.type !== 'investment' ? null : [round, stage].filter(Boolean).join(', ').replace(/, A/, ', a').replace(/, C/, ', c') || (figures ? 'Funding round' : 'Investment mentioned') }
+  // One investor's part, the terms it came with, and the round it was part of are three different things.
+  const [, stated = null, condition = null] = figures?.share?.match(/^(.*?)(?: \((.*)\))?$/) ?? [], amount = e.contribution?.amount ?? stated
+  const contribution = amount && { amount, terms: [e.contribution?.status, e.contribution?.condition ?? condition].filter(Boolean).join(', ') || null }
+  const bases = [...new Set([...words.matchAll(/\b(pre|post)-money\b/g)].map((m) => m[0]))]
+  const total = own ? { value: own.amount, terms: e.stage === 'closed' ? own.kind : 'announced' } : figures?.total ? { value: figures.total, terms: null } : null
+  const valuation = own ? { value: own.valuation, terms: own.basis } : figures?.valuation ? { value: figures.valuation, terms: bases.length === 1 ? bases[0] : null } : null
+  return { e, key: recordKey(e), figures, when, date: text, dated: !!when.event, brief: briefDate(text), year: y || null, order: y * 10000 + m * 100 + d, stage, standing, status: stage ?? standing, round, contribution, gap: contribution || e.type !== 'investment' ? null : gapOf(words, figures),
+    total, valuation, by: own ? own.source.publisher : null, says: [own && roundSays(own, e.stage === 'closed'), e.detail].filter(Boolean),
+    what: e.type !== 'investment' ? null : [round, stage ?? standing].filter(Boolean).join(', ').replace(/(?<=, )[ACTP]/, (c) => c.toLowerCase()) || (figures ? 'Funding round' : 'Investment mentioned') }
 }
 export function readLink(atlas, evidence, link) {
   const c = atlas.byId.get(link.from)
-  return recordsOf(evidence, link).map((e) => readRecord(e, [c.name, ...c.names])).sort((a, b) => b.order - a.order)
+  return recordsOf(evidence, link).map((e) => readRecord(e, [c.name, ...c.names], atlas.fundingRounds)).sort((a, b) => b.order - a.order)
 }
-// What opens first: the latest round that is confirmed, then the latest confirmed record, then press reports.
+/** One investor's part in a line: "$30B (committed)", or why there is no figure. */
+export const partOf = (r) => (r.contribution ? `${r.contribution.amount}${r.contribution.terms ? ` (${r.contribution.terms})` : ''}` : r.gap.label)
+// What opens first: the latest round that is confirmed, then the latest confirmed record, then money that was only promised, then press reports.
 export function firstOf(list) {
   if (list[0]?.e.type !== 'investment') return null
-  const rank = (r) => (r.e.reported ? 0 : 4) + (r.figures ? 2 : 0) + (r.dated ? 1 : 0)
+  const rank = (r) => (r.e.reported ? 0 : 8) + (r.standing ? 0 : 4) + (r.figures ? 2 : 0) + (r.dated ? 1 : 0)
   return list.toSorted((a, b) => rank(b) - rank(a) || b.order - a.order)[0]
 }
+/** The record that opens first on every page, unless the address names another. Ties that are not investments open on their plainest quotation. */
+export function openingRecord(atlas, evidence, link) { const list = readLink(atlas, evidence, link); return firstOf(list) ?? list.find((r) => r.e === recordsOf(evidence, link)[0]) }
 // Records of one contribution are counted once. Two that only look alike are flagged, never merged and never added up.
 const sums = (r) => [r.figures?.share, r.figures?.total].filter(Boolean)
 const alike = (a, b) => a.e.cited.some((c) => c.publisher !== 'Wikidata' && b.e.cited.some((d) => d.url === c.url)) || (a.year === b.year && sums(a).some((s) => sums(b).includes(s)))

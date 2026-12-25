@@ -31,9 +31,22 @@ interface RecordBase {
   cited: Citation[]
   /** Reports of the same funding round share this id. */
   roundId?: string
+  /** Which stage of that round this record is about. The company's own page about it is in FundingRounds. */
+  stage?: 'announced' | 'closed'
+  /** Money that was promised or proposed when the source was written, not yet invested. */
+  standing?: 'commitment' | 'term sheet' | 'proposed'
+  /** This investor's part. Without an amount, only the terms of the one in the record's words. */
+  contribution?: { amount?: string; status?: 'committed'; condition?: string }
+  /** Our own sentence about the terms of the money. */
+  detail?: string
+  /** Sources we added. The record's own citations stay in `cited`. */
+  support?: Citation[]
 }
+/** What a company said about one round at one stage. Never one investor's money, and never proof of payment. */
+export interface RoundStage { date: string; amount: string; kind: string; valuation: string; basis: 'pre-money' | 'post-money'; source: Citation }
+export type FundingRounds = Record<string, Partial<Record<'announced' | 'closed', RoundStage>>>
 /** The exact words of a page. */
-export interface Quotation extends RecordBase { quote: string; page: string; pageUrl: string; stage?: string; note?: never }
+export interface Quotation extends RecordBase { quote: string; page: string; pageUrl: string; note?: never }
 /** Our own summary of a source. Never to be shown as a quotation. */
 export interface EditorialNote extends RecordBase { note: string; date?: string; quote?: never }
 export type EvidenceRecord = Quotation | EditorialNote
@@ -47,4 +60,4 @@ export interface Link { type: LinkType; from: string; to: string; evidence: numb
 export interface Stats { companies: number; linked: number; pairs: number; evidence: number; quotes: number; kept: number; named: number; manual: number; sentences: number; reviewed: number; rejected: number; relabelled: number; collected: string }
 
 /** What buildAtlas returns, as far as TypeScript files use it so far. */
-export interface Atlas { stats: Stats; companies: Company[]; links: Link[]; byId: Map<string, Company> }
+export interface Atlas { stats: Stats; companies: Company[]; links: Link[]; byId: Map<string, Company>; fundingRounds: FundingRounds }

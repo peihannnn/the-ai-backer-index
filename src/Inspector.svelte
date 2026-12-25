@@ -1,12 +1,12 @@
 <script>
   // One relationship: what this company put in, when, and how we know. Everything is in reading order; nothing is fixed over it.
   import { kindOf, tieOf } from './lib/atlas.js'
-  import { FILTERS, claimOf, firstOf, readLink, sameAs, sourcesOf } from './lib/explore.js'
+  import { FILTERS, claimOf, openingRecord, partOf, readLink, sameAs, sourcesOf } from './lib/explore.js'
   import { shortName } from './lib/world.js'
   // preview: this link belongs to another view than the one on the map. back: the link the map is still showing.
   let { atlas, evidence, focus, pair, link, record, group, preview, back, phone, mapped, onlook, onunlook, onplace, onrecord, onclose, onexplore } = $props()
   const list = $derived(readLink(atlas, evidence, link)), found = $derived(record ? list.find((r) => r.key === record) : null)
-  const now = $derived(found ?? firstOf(list) ?? list[0]), item = $derived(now.e), money = $derived(now.figures)
+  const now = $derived(found ?? list.find((r) => r.key === openingRecord(atlas, evidence, link).key)), item = $derived(now.e)
   const investor = $derived(shortName(atlas.byId.get(link.from))), other = $derived(shortName(pair.company)), cash = $derived(link.type === 'investment')
   const twins = $derived(sameAs(list, now)), sources = $derived(sourcesOf(item))
   // A long history is easier to read in years.
@@ -40,10 +40,11 @@
 
   {#if cash}
     <dl>
-      <div class="first"><dt>{investor}’s contribution</dt><dd>{now.share}</dd></div>
-      {#if money?.total}<div><dt>Total raised in the round</dt><dd>{money.total}</dd></div>{/if}
-      {#if money?.valuation}<div><dt>Company valuation</dt><dd>{money.valuation}</dd></div>{/if}
+      <div class="first"><dt>{investor}’s contribution</dt><dd>{now.contribution?.amount ?? now.gap.label}{#if now.contribution?.terms}<small>{now.contribution.terms}</small>{/if}</dd></div>
+      {#if now.total}<div><dt>Round size</dt><dd>{now.total.value}{#if now.total.terms}<small>{now.total.terms}</small>{/if}</dd></div>{/if}
+      {#if now.valuation}<div><dt>Company valuation</dt><dd>{now.valuation.value}{#if now.valuation.terms}<small>{now.valuation.terms}</small>{/if}</dd></div>{/if}
     </dl>
+    {#if now.gap}<p class="status">{now.gap.why}</p>{/if}
     {#if twins.same.length}<p class="status">The {names([now, ...twins.same])} records describe one investment, so we count it once.</p>{/if}
     {#if twins.unsure.length}<p class="notice">This may be the same investment as the {names(twins.unsure)} {twins.unsure.length > 1 ? 'records' : 'record'}: they share a source or a sum. We haven’t confirmed it, so don’t add them up.</p>{/if}
   {/if}
@@ -53,10 +54,11 @@
     {#if year}<h4>{year}</h4>{/if}
     <ul class="records">{#each some as r (r.key)}{@const s = sourcesOf(r.e)}
       <li class={[r === now && 'on']}>
-        {#if list.length > 1}<div class="pick"><button aria-pressed={r === now} onclick={() => onrecord(r.e)}><b>{r.brief ?? 'No date'}</b><span class={[!r.what && 'words']}>{r.what ?? r.e.quote ?? r.e.note}{cash && /\d/.test(r.share) ? `, ${r.share}` : ''}</span></button>
+        {#if list.length > 1}<div class="pick"><button aria-pressed={r === now} onclick={() => onrecord(r.e)}><b>{r.brief ?? 'No date'}</b><span class={[!r.what && 'words']}>{r.what ?? r.e.quote ?? r.e.note}{r.contribution ? `, ${partOf(r)}` : ''}</span></button>
           {#if r !== now}<a href={s[0].url} target="_blank" rel="noreferrer" aria-label="Open the source, {s[0].name}">{@render out()}</a>{/if}</div>{/if}
         {#if r === now}<div class="proof">
           {#if item.quote}<blockquote>“{item.quote}”</blockquote>{:else}<p class="note">{item.note}.</p>{/if}
+          {#each now.says as line (line)}<p class="status">{line}</p>{/each}
           <ul class="sources">{#each sources as x (x.url)}<li><a href={x.url} target="_blank" rel="noreferrer">{x.name}{@render out()}</a>{#if x.date}<span>Published {x.date}{x.gives ? `. Source for ${x.gives}.` : ''}</span>{/if}</li>{/each}</ul>
           {#if item.quote && !item.cited.length}<p class="status">Wikipedia gives no outside source for this sentence.</p>{/if}
         </div>{/if}
@@ -90,7 +92,7 @@
   dl { margin-top: 12px; border-top: 1px solid var(--rule); }
   dl div { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 9px 0; border-bottom: 1px solid var(--rule); }
   dt { color: var(--muted); }
-  dd { font-weight: 700; text-align: right; }
+  dd { font-weight: 700; text-align: right; } dd small { display: block; font-size: 14px; font-weight: 400; line-height: 1.3; color: var(--muted); }
   .first dt { font-weight: 600; color: var(--ink); }
   .first dd { font-size: 21px; line-height: 1.2; }
   h3 { margin-top: 24px; font: 400 21px/1.3 var(--serif); letter-spacing: 0; }

@@ -1,6 +1,7 @@
 <script lang="ts">
   // The evidence for one investor, one side per company. It sits over the foot of the drawing, which stays where it was.
   import { tick, untrack } from 'svelte'
+  import { NO_RECORD } from './lib/explore.js'
   import EvidenceRecords from './EvidenceRecords.svelte'
   import { announcement, briefer, termsOf, type Figure, type Proof } from './lib/proof.ts'
   interface Side { id: string; name: string; proof: Proof | null }
@@ -37,7 +38,7 @@
   {:else if p.gap}<span class="missing">{p.gap.label}</span>{#if !compact}<small>{p.gap.why}</small>{/if}{/if}
 {/snippet}
 {#snippet when(p: Proof)}{#if p.date}<b>{compact ? briefer(p.date) : p.date}</b>{#if p.dateNote}<small>{p.dateNote}</small>{/if}{:else}<span class="missing">Not recorded</span>{/if}{/snippet}
-{#snippet sum(f: Figure | null, side: number)}{#if f}<span class="figure"><b>{f.value}</b>{@render ref(side, f.passage, f.by)}</span>{#if f.reported}<span class="terms">press report</span>{/if}{:else}<span class="missing">Not stated</span>{/if}{/snippet}
+{#snippet sum(f: Figure | null, side: number)}{#if f}<span class="figure"><b>{f.value}</b>{@render ref(side, f.passage, f.by)}</span>{#if termsOf(f)}<span class="terms">{termsOf(f)}</span>{/if}{:else}<span class="missing">Not stated</span>{/if}{/snippet}
 
 <section class={['evidence-panel', expanded && 'expanded', sources === 'loading' && 'waiting']} bind:this={panel} style:--room="{room}px" aria-labelledby="evidence-title">
   <div class="title">
@@ -55,7 +56,7 @@
       <tbody>{#each ['Contribution', 'Date', 'Round size', 'Valuation'] as row, i (row)}
         <tr><th scope="row">{row}</th>{#each sides as s, side (s.id)}
           {#if s.proof}<td>{#if i === 0}{@render part(s.proof, side)}{:else if i === 1}{@render when(s.proof)}{:else}{@render sum(i === 2 ? s.proof.round : s.proof.valuation, side)}{/if}</td>
-          {:else if i === 0}<td rowspan="4"><span class="missing">No record found</span></td>{/if}{/each}</tr>{/each}</tbody>
+          {:else if i === 0}<td rowspan="4"><span class="missing">{NO_RECORD}</span></td>{/if}{/each}</tr>{/each}</tbody>
     </table>
     {#each sides as s (s.id)}{#if !s.proof}<div class="unknown">{@render unknown(s.name)}</div>{/if}{/each}
     {#each sides as s, i (s.id)}{#if s.proof}
@@ -70,7 +71,7 @@
           <dl class="main-figures"><div><dt>{investor}’s contribution</dt><dd>{@render part(s.proof, i)}</dd></div><div class="date"><dt>Date</dt><dd>{@render when(s.proof)}</dd></div></dl>
           <dl><div><dt>Round size</dt><dd>{@render sum(s.proof.round, i)}</dd></div><div><dt>Valuation</dt><dd>{@render sum(s.proof.valuation, i)}</dd></div></dl>
           <div class="records"><EvidenceRecords proof={s.proof} company={s.name} first={firsts[i]!} onrecord={(key) => choose(i, key)} /></div>
-        {:else}<div class="no-record"><p class="missing">No record found</p>{@render unknown(s.name)}</div>{/if}
+        {:else}<div class="no-record"><p class="missing">{NO_RECORD}</p>{@render unknown(s.name)}</div>{/if}
       </section>{/each}</div>
   {/if}
 </section>

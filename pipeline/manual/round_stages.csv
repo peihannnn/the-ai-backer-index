@@ -1,0 +1,3 @@
+id,stage,date,amount,kind,valuation,basis,source
+openai/funding-round-closed-march-2026,announced,2026-02-27,$110B,new investment,$730B,pre-money,https://openai.com/index/scaling-ai-for-everyone/
+openai/funding-round-closed-march-2026,closed,2026-03-31,$122B,committed capital,$852B,post-money,https://openai.com/index/accelerating-the-next-phase-ai/
