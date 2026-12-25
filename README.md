@@ -1,39 +1,28 @@
 # The AI Backer Index
 
-Who invested in both OpenAI and Anthropic? Pick two AI companies to compare their investors, then select a name to read the evidence for each investment side by side.
+**Who invested in both OpenAI and Anthropic?** Pick two AI companies, see who backed both, and read the source behind every investment.
 
-**Try Compare locally** — Follow the [setup instructions](#run-it), then open `#/compare/openai/anthropic` on your local server. Search for an investor, filter by category, or follow a numbered reference to its source.
+![Compare: the investors of OpenAI and Anthropic, side by side](docs/compare.png)
 
-The [original AI Atlas site](https://peihannnn.github.io/ai-atlas/) runs an earlier version without Compare.
+As of December 22, 2026 it holds 434 companies and investors, 607 connected pairs and 866 records. Every record has a source.
 
-## Other views
+## What you can do
 
-- **Home:** one question, "Who is behind AI?", and an octopus holding eight well-known companies. Point at an arm to preview it, or click to hold it: the question names that company, and the other arms become its investors. Click an investor to see the quote or funding round that proves it, with links to the source. On a phone the proof opens under each investor. The opening line names the investors behind the most of the eight, counted from the data. The page plays one example, then waits. Your choice is kept in the address (`#/who/openai/microsoft`), so Back returns to it and you can share it. The headline draws before the data arrives.
-- **Company** (`#/company/<id>`): who it is tied to, in four groups: funded by, invests in, business ties, other ties. Choose a name and its proof appears beside it: the quote, the source and the date. `#/company/<id>/<other>` shares one piece of proof.
-- **Explore** (`#/sea`): one company in the middle and its best documented connections around it. Investors are above and the companies it backs are below, so arrows show which way the money went. Choose a connection (`#/sea/openai/nvidia`) to read its evidence: the date, the round, the investor's own part if stated, and every source. Reports of the same investment share a round id (`rounds` in `pipeline/corrections.json`), so they are counted once; records that only look alike are flagged. In the investor view, a second kind of tie opens as a preview, and one button shows which investors also work with the company. A list shows all connections. The choice, the filter and the record are in the address, so any view can be shared. The logic is in `src/lib/explore.js`.
-- **Quiz and industries** (`#/sea/most`, `#/sea/who-model-labs`): an earlier wall of creatures, kept for old links.
-- **About** (`#/about`): where the links come from, and what they can't tell you.
+- **Compare** two companies: who backed both, who backed only one, and the evidence for each side.
+- **Explore** one company: its strongest documented ties to investors, partners, suppliers and rivals.
+- **Company pages:** funding history round by round, with everyone on record.
+- **Share what you see.** The choice, the filter and the record are in the address. If a shared link names a record that is no longer in the data, the page says so and never swaps in another without a word.
 
-## How the data is made
+## Rules it follows
 
-| Step | What it does |
-|---|---|
-| `npm run collect` | Downloads about 500 Wikipedia articles, their Wikidata records and Epoch AI's company tables into `pipeline/cache/` |
-| `npm run extract` | Finds sentences that name two companies, classifies the relationship, applies the review, and writes `public/data/` |
-
-The classifier (`pipeline/classify.mjs`) uses wording rules, not a language model, so the same input always gives the same result.
-
-### Accuracy
-
-The rules produced 696 matches, and an AI model then read every one. 620 (89%) were right as they were, 24 needed a different label or direction, and 52 were removed. Every decision is in `pipeline/corrections.json`. The rules were tuned on samples of the same articles, so expect lower accuracy on new text.
-
-### Limits
-
-- A missing link means no sentence was found, not that two companies are unrelated.
-- Coverage follows Wikipedia, so well-known and US companies have more links.
-- Running `collect` again fetches newer articles, so new matches need a new review.
+- **A gap is not a zero.** "No recorded investment" means we found no source, not that there was none. "Undisclosed" appears only when a source says so.
+- **Different sums stay apart.** A round's size, one investor's part and a company's valuation are never mixed. Committed money is not called paid.
+- **One round is counted once.** Reports are joined by a reviewed round id, never because their dates or amounts match.
+- **It works without a mouse,** on small phones and at 200% zoom, and doesn't rely on color alone.
 
 ## Run it
+
+Needs Node 24.
 
 ```
 npm install
@@ -42,17 +31,45 @@ npm run dev
 
 ## Checks
 
-| Command | What it proves |
+| Command | What it checks |
 |---|---|
-| `npm test` | The data and the logic: every link has a source, amounts are never invented, nothing overlaps on the map. No browser. |
-| `npm run check` | Types, and Svelte's own warnings. New `.ts` files are strict; older `.js` files are not checked yet. |
-| `npm run e2e` | The built site in Chrome, at desktop and phone size: links, Back, focus, search. Needs Chrome installed. |
-| `npm run verify` | All three. |
+| `npm test` | The data and the logic. No browser needed. |
+| `npm run check` | Types and Svelte's warnings. New `.ts` files are strict; older `.js` files are not checked. |
+| `npm run e2e` | The built site in Chrome, at desktop and phone size. Chrome must be installed. |
+| `npm run e2e:firefox`, `npm run e2e:webkit` | The same in Firefox, and in WebKit, Safari's engine. First run `npx playwright install firefox webkit`. |
 
-Pushing to `main` tests, builds and publishes the site. The tests check the data too: every link must have a source.
+GitHub runs all of them on every push to `trunk`. Publishing is a separate workflow, started by hand, and it runs the checks first.
 
-## Credits
+## How it is built
 
-The idea of jumping from one company to the next comes from [BookJumpr](https://bookjumpr.com/), which does this for books. The octopus is original and drawn by code (`src/lib/ink.js`). This project isn't connected to it.
+Svelte 5 and Vite, with no server: the site is static files and two JSON files of data.
 
-Quotes: Wikipedia contributors, CC BY-SA 4.0. Valuation and revenue: [Epoch AI](https://epoch.ai/data/ai-companies), CC BY. Company facts: Wikidata, CC0.
+| Where | What |
+|---|---|
+| `src/*.svelte` | The pages and their parts |
+| `src/lib/` | The logic, kept apart from the pages so it can be tested without a browser. `explore.js` reads one record, `profile.ts` builds a funding history, `compare.ts` compares two companies |
+| `pipeline/` | Makes the data |
+| `pipeline/manual/`, `pipeline/corrections.json` | Every record and correction made by hand, with its reason or source |
+| `test/`, `e2e/` | Tests of the logic, and of the site in a browser |
+
+## Where the data comes from
+
+1. `npm run collect` downloads Wikipedia articles, Wikidata records and Epoch AI's company tables into `pipeline/cache/`.
+2. `npm run extract` finds sentences that name two companies, sorts them by wording rules, applies the corrections and writes `public/data/`.
+
+The rules found 696 matches in 27,508 sentences. An AI model then read every one: 52 were rejected and 24 corrected. Another 210 records come from funding, ownership and other sources found by hand or listed by Wikidata.
+
+### Limits
+
+- The matches were checked by an AI model, so follow the source before relying on a record.
+- Coverage follows Wikipedia, so well-known and US companies have more records.
+- The downloads are not in this repository. Collecting again fetches newer articles, so it won't give exactly the same data, and new matches need a new review.
+- Not yet tried with a screen reader or on a real phone.
+
+## License and credits
+
+The code is under the [MIT license](LICENSE). The data is not: each source below keeps its own license.
+
+Quotations: Wikipedia contributors, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Valuation and revenue: [Epoch AI](https://epoch.ai/data/ai-companies), CC BY. Company facts: Wikidata, CC0.
+
+The idea of jumping from one company to the next comes from [BookJumpr](https://bookjumpr.com/), which does this for books. This project isn't connected to it.

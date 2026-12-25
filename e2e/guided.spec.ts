@@ -97,14 +97,21 @@ test('by keyboard: Enter opens a preview, and it is still there when you reach i
 
 test('crossing a question with the mouse does not preview it, resting does', async ({ page }, info) => {
   test.skip(isPhone(info), 'a finger does not hover')
+  await page.clock.install({ time: 0 })
   await home(page)
   await point(page, question(page, ROBOTS))
   await expect(preview(page).locator('.words')).toHaveText(/Nuro.*Wayve/s)
   const box = (await question(page, CHIPS).boundingBox())!
+  // The page's clock stands still while the mouse crosses, so a slow computer can't turn crossing into resting.
+  await page.clock.pauseAt(3_600_000)
   await page.mouse.move(box.x + 60, box.y + 30)
   await page.mouse.move(box.x + box.width + 200, box.y)
-  await page.waitForTimeout(250)
+  await page.clock.runFor(250)
   await expect(preview(page).locator('.words')).toHaveText(/Nuro.*Wayve/s)
+  // Staying on it for the same time does open it.
+  await page.mouse.move(box.x + 60, box.y + 30)
+  await page.clock.runFor(250)
+  await expect(preview(page).locator('.words')).toHaveText(/Cohere.*Thinking Machines Lab/s)
 })
 
 test.describe('mouse and keyboard together', () => {

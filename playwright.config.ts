@@ -11,6 +11,9 @@ export default defineConfig({
   fullyParallel: true,
   workers: 4,
   forbidOnly: !!process.env.CI,
+  // GitHub's computers are slower, so a test gets longer there. One that passes only the second time is reported as flaky.
+  timeout: process.env.CI ? 90_000 : 30_000,
+  retries: process.env.CI ? 1 : 0,
   reporter: 'list',
   outputDir: `test-results/${browser}`,
   use: { baseURL: `http://localhost:${PORT}`, ...(browser === 'chrome' ? { channel: 'chrome' } : { browserName: browser }), trace: 'retain-on-failure', screenshot: 'only-on-failure' },

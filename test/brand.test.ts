@@ -32,3 +32,13 @@ test('the iPhone home screen gets a square, solid picture, and the page points t
   assert.equal(png[25], 2, 'no see-through parts: an iPhone would paint them black')
   assert.match(readFileSync(new URL('../index.html', import.meta.url), 'utf8'), /<link rel="apple-touch-icon" href="\.\/apple-touch-icon\.png"/)
 })
+test('the picture for shared links is there, at the size the page says', () => {
+  const png = readFileSync(new URL('../public/preview.png', import.meta.url))
+  assert.match(html, /property="og:image" content="https:\/\/[^"]+\/preview\.png"/)
+  for (const [name, at] of [['width', 16], ['height', 20]] as const) assert.ok(html.includes(`og:image:${name}" content="${png.readUInt32BE(at)}"`), name)
+})
+test('the numbers in the README are those of the data', () => {
+  const { stats: s } = JSON.parse(read('public/data/atlas.json')), readme = read('README.md'), n = (x: number) => x.toLocaleString('en-US')
+  const day = new Date(s.collected).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
+  for (const said of [`As of ${day} it holds ${n(s.companies)} companies and investors, ${n(s.pairs)} connected pairs and ${n(s.evidence)} records`, `${n(s.reviewed)} matches in ${n(s.sentences)} sentences`, `${s.rejected} were rejected and ${s.relabelled} corrected. Another ${s.manual} records`]) assert.ok(readme.includes(said), said)
+})

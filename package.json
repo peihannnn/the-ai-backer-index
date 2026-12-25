@@ -1,6 +1,7 @@
 {
-  "name": "ai-atlas",
+  "name": "the-ai-backer-index",
   "private": true,
+  "license": "MIT",
   "version": "0.2.0",
   "type": "module",
   "scripts": {

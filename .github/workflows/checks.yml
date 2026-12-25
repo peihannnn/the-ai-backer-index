@@ -1,0 +1,43 @@
+name: Checks
+on:
+  push:
+    branches: [trunk]
+  pull_request:
+  # The publishing workflow runs these first.
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  code:
+    name: Data, logic and types
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run check
+  browsers:
+    name: Site in ${{ matrix.browser }}
+    # A Mac, because the backup fonts the layout is measured with are Mac fonts. Chrome is already on it.
+    runs-on: macos-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chrome, firefox, webkit]
+    env:
+      BROWSER: ${{ matrix.browser }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - if: matrix.browser != 'chrome'
+        run: npx playwright install ${{ matrix.browser }}
+      - run: npm run e2e
