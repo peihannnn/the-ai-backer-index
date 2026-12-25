@@ -43,6 +43,24 @@ test('a shared link to the February record opens the announcement, not the closi
   await expect(page.locator('.sources')).toContainText('openai.com')
 })
 
+test('a later payment is told on every page, apart from the terms, and Nvidia stays committed', async ({ page }) => {
+  const STATUS = 'Latest known status, as of September 30, 2026: Amazon had invested all $50B, with $15B in Q1 2026, $13.7B in Q2 2026, and $21.3B in Q3 2026.'
+  await page.goto(`${PAIR}?investor=amazon`)
+  const panel = page.locator('.evidence-panel')
+  if (compact(page)) await panel.locator('summary').first().click()
+  await expect(panel.getByText(STATUS).first()).toBeVisible()
+  await page.goto('./#/sea/openai/amazon?filter=funded')
+  await expect(page.locator('dl > div').first()).toHaveText(/\$50B\s*committed, partly conditional; since completed$/)
+  await expect(page.locator('.proof')).toContainText(STATUS)
+  await page.goto('./#/company/openai/amazon/funded')
+  await expect(page.locator('.tie-proof').first()).toContainText(STATUS)
+  await page.goto('./#/sea/openai/softbank?filter=funded')
+  await expect(page.locator('.proof')).toContainText('as of October 1, 2026: SoftBank had invested all $30B')
+  await page.goto('./#/sea/openai/nvidia?filter=funded')
+  await expect(page.locator('dl > div').first()).toHaveText(/\$30B\s*committed$/)
+  await expect(page.locator('.proof')).not.toContainText('Latest known status')
+})
+
 test('Explore’s list never calls a silent source undisclosed', async ({ page }) => {
   await page.goto('./#/sea/openai?filter=funded&view=list')
   await expect(page.locator('.table .sum').first()).toBeAttached()

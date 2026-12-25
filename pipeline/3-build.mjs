@@ -39,11 +39,23 @@ const fundingRounds = {}
 for (const { id, stage, source, ...s } of csvParse(text('./manual/round_stages.csv'))) (fundingRounds[id] ??= {})[stage] = { ...s, source: citing(source, s.date, 'the round figures') }
 // What one investor put into such a round, and on what terms.
 const parts = new Map(csvParse(text('./manual/contributions.csv')).map((p) => [`${p.from}|${p.round}`, p]))
+// What was paid since, instalment by instalment. These belong to the one investment they pay for: they are never records or rounds of their own.
+const paid = Object.groupBy(csvParse(text('./manual/instalments.csv')), (p) => `${p.from}|${p.round}`)
+const billions = (sum) => Math.round(+sum.match(/^\$([\d.]+)B$/)[1] * 1000)
+function completionOf(key, part) {
+  const list = paid[key] ?? []
+  if (!part.completed) { if (list.length) throw new Error(`Instalments without a completion: ${key}`); return null }
+  if (list.reduce((s, p) => s + billions(p.amount), 0) !== billions(part.completed)) throw new Error(`The instalments do not add up to ${part.completed}: ${key}`)
+  return { status: 'completed', amount: part.completed, date: part.completed_by, instalments: list.map(({ amount, when }) => ({ amount, when })) }
+}
 // Adds what we know beyond the words of a record. Its own words and citations are never changed.
 function explain(e, id, stage) {
   const round = fundingRounds[id]?.[stage], part = parts.get(`${e.from}|${id}`), support = []
   if (round) { e.stage = stage; support.push(round.source) }
-  if (part) { e.contribution = { status: part.status, ...(part.condition && { condition: part.condition }) }; if (part.detail) e.detail = part.detail; support.push(citing(part.source, part.source_date, part.detail ? 'the condition' : 'the amount')) }
+  if (part) { e.contribution = { status: part.status, ...(part.condition && { condition: part.condition }) }; if (part.detail) e.detail = part.detail; support.push(citing(part.source, part.source_date, part.detail ? 'the condition' : 'the amount'))
+    const latest = completionOf(`${e.from}|${id}`, part), list = paid[`${e.from}|${id}`] ?? []
+    if (latest) { e.latest = latest; support.push(...list.toReversed().map((p, i) => citing(p.source, p.source_date, i ? 'an instalment' : 'the completion'))) }
+  }
   addSupport(e, support)
 }
 function addSupport(e, list) {
@@ -105,7 +117,7 @@ for (const e of evidence.slice(0, reviewed)) for (const c of investors) {
   if (e.type !== 'investment' || c.id === e.to || named.has(key) || (articled.has(c.id) && funded.has(`${c.id}|${e.to}`)) || notInvestors[`${c.id}|${e.to}`] || !wordRegex(c.name).test(e.quote)) continue
   named.add(key)
   // The terms of one investor's money say nothing about another's.
-  const { contribution, detail, ...shared } = e
+  const { contribution, detail, latest, ...shared } = e
   evidence.push({ ...shared, from: c.id })
 }
 const quotes = evidence.filter((e) => e.quote).length

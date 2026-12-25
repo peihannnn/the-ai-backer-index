@@ -1,7 +1,7 @@
 <script>
   // One relationship: what this company put in, when, and how we know. Everything is in reading order; nothing is fixed over it.
   import { kindOf, tieOf } from './lib/atlas.js'
-  import { FILTERS, claimOf, openingRecord, partOf, readLink, sameAs, sourcesOf } from './lib/explore.js'
+  import { FILTERS, claimOf, openingRecord, partOf, readLink, sameAs, sourcesOf, termsAndSince } from './lib/explore.js'
   import { shortName } from './lib/world.js'
   // preview: this link belongs to another view than the one on the map. back: the link the map is still showing.
   let { atlas, evidence, focus, pair, link, record, group, preview, back, phone, mapped, onlook, onunlook, onplace, onrecord, onclose, onexplore } = $props()
@@ -40,7 +40,7 @@
 
   {#if cash}
     <dl>
-      <div class="first"><dt>{investor}’s contribution</dt><dd>{now.contribution?.amount ?? now.gap.label}{#if now.contribution?.terms}<small>{now.contribution.terms}</small>{/if}</dd></div>
+      <div class="first"><dt>{investor}’s contribution</dt><dd>{now.contribution?.amount ?? now.gap.label}{#if now.contribution && termsAndSince(now.contribution)}<small>{termsAndSince(now.contribution)}</small>{/if}</dd></div>
       {#if now.total}<div><dt>Round size</dt><dd>{now.total.value}{#if now.total.terms}<small>{now.total.terms}</small>{/if}</dd></div>{/if}
       {#if now.valuation}<div><dt>Company valuation</dt><dd>{now.valuation.value}{#if now.valuation.terms}<small>{now.valuation.terms}</small>{/if}</dd></div>{/if}
     </dl>

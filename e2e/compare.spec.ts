@@ -326,7 +326,7 @@ test('two aligned columns, each figure level with the same figure opposite', asy
   await page.goto(PAIR)
   await investor(page, 'amazon').click()
   await expect(side(page, 'OpenAI')).toContainText('$50B')
-  await expect(side(page, 'OpenAI')).toContainText(/\$50B\s*1\s*committed, partly conditional/)
+  await expect(side(page, 'OpenAI')).toContainText(/\$50B\s*1\s*committed, partly conditional; since completed/)
   await expect(panel(page)).not.toContainText('stated by')
   await expect(side(page, 'OpenAI')).toContainText('One funding round, counted once: the Feb 2026 quotation announces it and our Mar 2026 note records its closing.')
   await expect(side(page, 'Anthropic')).toContainText('$5B')
@@ -478,7 +478,7 @@ test('a long quotation opens in place, with its sources beside it either way', a
   if (isPhone(info)) await panel(page).locator('summary').first().click()
   const quote = panel(page).locator('figure.quotation').first()
   // The two sources the quotation has of its own come first; the ones we added are marked "also".
-  const sources = () => expect(quote.locator('figcaption > span')).toHaveText([/^Quoted from Wikipedia/, /^citing TechCrunch/, /^also openai\.com.*for the round figures$/, /^also openai\.com.*for the condition$/])
+  const sources = () => expect(quote.locator('figcaption > span')).toHaveText([/^Quoted from Wikipedia/, /^citing TechCrunch/, /^also openai\.com.*for the round figures$/, /^also openai\.com.*for the condition$/, /^also sec\.gov.*October 30, 2026.*for the completion$/])
   await expect(quote.locator('blockquote')).toHaveText(/…”$/)
   await sources()
   await quote.getByRole('button', { name: 'Show full quotation' }).click()
@@ -645,9 +645,9 @@ test('changing a record is announced in one sentence', async ({ page }, info) =>
   await page.goto(`${PAIR}?investor=amazon`)
   if (isPhone(info)) await panel(page).locator('summary').first().click()
   await panel(page).getByRole('group', { name: 'OpenAI records, by date' }).getByRole('button', { name: /Feb 2026/ }).click()
-  await expect(panel(page).getByRole('status')).toHaveText('OpenAI, Feb 2026 quotation. Contribution: $50B, committed, partly conditional.')
+  await expect(panel(page).getByRole('status')).toHaveText('OpenAI, Feb 2026 quotation. Contribution: $50B, committed, partly conditional; since completed.')
   await panel(page).getByRole('group', { name: 'OpenAI records, by date' }).getByRole('button', { name: /Mar 2026/ }).click()
-  await expect(panel(page).getByRole('status')).toHaveText('OpenAI, Mar 2026 note. Contribution: $50B, committed, partly conditional.')
+  await expect(panel(page).getByRole('status')).toHaveText('OpenAI, Mar 2026 note. Contribution: $50B, committed, partly conditional; since completed.')
 })
 
 test('an amount only the press reports is announced as that', async ({ page }, info) => {

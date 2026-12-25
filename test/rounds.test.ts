@@ -57,7 +57,7 @@ test('all 28 investors have the closing figures, from OpenAI’s closing page', 
     assert.deepEqual(p.round, { value: '$122B', terms: 'committed capital', by: 'openai.com', passage: 0, reported: false }, id)
     assert.deepEqual(p.valuation, { value: '$852B', terms: 'post-money', by: 'openai.com', passage: 0, reported: false }, id)
     assert.ok(p.passages[0]!.sources.some((s) => s.url === CLOSED), id)
-    assert.match(p.passages[0]!.says[0]!, /\$122B in committed capital, valuing the company at \$852B post-money\..*may not all be paid/, id)
+    assert.match(p.passages[0]!.says[0]!, /\$122B in committed capital, valuing the company at \$852B post-money\..*a promise, not proof of payment/, id)
   }
 })
 test('the three February records keep the announcement figures, and their quotations keep their own sources', () => {
@@ -77,6 +77,37 @@ test('one investor’s money is never the round’s, is called committed, and is
     else { assert.equal(p.contribution, null, id); assert.deepEqual(p.gap, { label: 'Amount unavailable', why: 'The source names the round, not this investor’s part.' }, id) }
   }
   assert.ok(proof(linkOf('amazon', 'openai')).passages.every((p) => p.says.some((s) => /\$15B first, then \$35B/.test(s)) && p.sources.some((s) => s.url.endsWith('/amazon-partnership/'))))
+})
+test('Amazon and SoftBank have since paid in full, which is said apart from the original terms', () => {
+  const PAID: Record<string, [string, string, [string, string][], RegExp[]]> = {
+    amazon: ['$50B', '2026-09-30', [['$15B', 'in Q1 2026'], ['$13.7B', 'in Q2 2026'], ['$21.3B', 'in Q3 2026']], [/sec\.gov\/.*amzn-20260930\.htm$/]],
+    softbank: ['$30B', '2026-10-01', [['$10B', 'on April 1, 2026'], ['$10B', 'on July 1, 2026'], ['$10B', 'on October 1, 2026']], [/press\/20260401_0$/, /press\/20260701$/, /press\/20261001$/]],
+  }
+  const billions = (s: string) => +s.match(/[\d.]+/)![0]
+  for (const [id, [amount, date, instalments, urls]] of Object.entries(PAID)) {
+    const records = evidence.filter((e) => e.from === id && e.roundId === ROUND)
+    assert.deepEqual(records.map((e) => e.stage).sort(), ['announced', 'closed'], id)
+    for (const e of records) {
+      const p = proof(linkOf(id, 'openai'), recordKey(e)), { says, sources } = p.passages[0]!
+      assert.deepEqual(e.latest, { status: 'completed', amount, date, instalments: instalments.map(([amount, when]) => ({ amount, when })) }, id)
+      assert.ok(Math.abs(instalments.reduce((s, [a]) => s + billions(a), 0) - billions(amount)) < 1e-9, id)
+      // The terms of the day stay; what happened later is a field and a sentence of its own.
+      assert.deepEqual([p.contribution!.terms, p.contribution!.since], [AMOUNTS[id]![1], 'since completed'], id)
+      assert.match(says.at(-1)!, /^Latest known status, as of .*not new rounds\.$/); assert.ok(!says[0]!.includes('Latest'))
+      for (const u of urls) assert.ok(sources.some((s) => s.extra && u.test(s.url)), `${id} ${u}`)
+      assert.ok(e.cited.every((c) => !urls.some((u) => u.test(c.url))), 'a later source is never shown as one the record cites')
+    }
+  }
+})
+test('instalments are not records or rounds, so nothing is counted twice', () => {
+  assert.equal(evidence.length, 865)
+  assert.deepEqual([linkOf('amazon', 'openai').evidence.length, linkOf('softbank', 'openai').evidence.length], [2, 5])
+  assert.deepEqual(Object.keys(atlas.fundingRounds), [ROUND]); assert.deepEqual(Object.keys(atlas.fundingRounds[ROUND]!).sort(), ['announced', 'closed'])
+})
+test('nobody else is called completed: Nvidia’s own filing names no such payment', () => {
+  assert.deepEqual([...new Set(evidence.filter((e) => e.latest).map((e) => `${e.from} > ${e.to}`))].sort(), ['amazon > openai', 'softbank > openai'])
+  const p = proof(linkOf('nvidia', 'openai'))
+  assert.deepEqual([p.contribution!.terms, p.contribution!.since], ['committed', null]); assert.ok(!p.passages.some((x) => x.says.some((s) => /Latest|completed/.test(s))))
 })
 test('no figure is borrowed from a record of another stage', () => {
   for (const l of links) for (const { key } of proof(l).records) {

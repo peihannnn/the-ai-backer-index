@@ -1,12 +1,12 @@
 // What we can say about one investment, from the records behind it. Reading a record is explore.js's job; this decides what goes beside what.
-import { openingRecord, readLink, sameAs, sourcesOf } from './explore.js'
+import { openingRecord, readLink, termsAndSince, sameAs, sourcesOf } from './explore.js'
 import type { Atlas, EvidenceRecord } from './types.ts'
 
 export interface Source { name: string; date: string | null; url: string; gives: string | null; /** Added by us; a quotation does not cite it. */ extra?: boolean }
 export interface Passage { key: string; date: string; kind: 'quotation' | 'note'; text: string; /** What we add to a record in our own words: the round's figures at that stage, or the terms of the money. */ says: string[]; reported: boolean; sources: Source[] }
 export interface RecordTab { key: string; date: string; kind: Passage['kind']; sameRound: boolean }
 /** A sum of money, who states it, and which passage says so (its place in `passages`). We report figures; we have not checked them ourselves. */
-export interface Figure { value: string; by: string; passage: number; reported: boolean; /** What kind of figure it is: committed, announced, post-money... */ terms: string | null }
+export interface Figure { value: string; by: string; passage: number; reported: boolean; /** What kind of figure it is: committed, announced, post-money... */ terms: string | null; /** What has become of the money since the record was written. */ since?: string | null }
 export interface Proof {
   records: RecordTab[]
   /** The key of the record being read. */
@@ -28,7 +28,7 @@ export interface Proof {
 }
 
 interface Sum { value: string; terms: string | null }
-interface Read { e: EvidenceRecord; key: string; date: string | null; dated: boolean; brief: string | null; order: number; stage: string | null; status: string | null; contribution: { amount: string; terms: string | null } | null; gap: { label: string; why: string } | null; total: Sum | null; valuation: Sum | null; by: string | null; says: string[] }
+interface Read { e: EvidenceRecord; key: string; date: string | null; dated: boolean; brief: string | null; order: number; stage: string | null; status: string | null; contribution: { amount: string; terms: string | null; since: string | null } | null; gap: { label: string; why: string } | null; total: Sum | null; valuation: Sum | null; by: string | null; says: string[] }
 /** The opening of a long quotation, or null if it is short enough to show whole. It never stops inside a sum: "$110…" would misstate "$110 billion". */
 export function opening(text: string, most = 120): string | null {
   if (text.length <= most * 1.35) return null
@@ -39,7 +39,7 @@ export function opening(text: string, most = 120): string | null {
 /** "March 31, 2026" as "Mar 31, 2026", for narrow columns. */
 export const briefer = (date: string) => date.replace(/\b(Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]+/g, '$1')
 /** What limits a figure: its terms, and that only the press reports it. Empty when nothing does. */
-export const termsOf = (c: Figure) => [c.terms, c.reported && 'press report'].filter(Boolean).join(', ')
+export const termsOf = (c: Figure) => [termsAndSince(c), c.reported && 'press report'].filter(Boolean).join(', ')
 /** One sentence for a screen reader after a record changes. An amount is never read out without its terms. */
 export function announcement(company: string, p: Proof): string {
   const now = p.records.find((r) => r.key === p.now)!, amount = p.contribution ? [p.contribution.value, termsOf(p.contribution)].filter(Boolean).join(', ') : p.gap!.label
@@ -75,7 +75,7 @@ export function proofOf(atlas: Atlas, evidence: EvidenceRecord[], investorId: st
     now: now.key,
     date: now.date,
     dateNote: now.status ?? (now.date && !now.dated ? 'date of the report' : null),
-    contribution: now.contribution && { value: now.contribution.amount, terms: now.contribution.terms, by: by(now), passage: 0, reported: now.e.reported },
+    contribution: now.contribution && { value: now.contribution.amount, terms: now.contribution.terms, since: now.contribution.since, by: by(now), passage: 0, reported: now.e.reported },
     gap: now.gap,
     round: figure('total'), valuation: figure('valuation'),
     relation: relationOf(together.map((r) => ({ r, label: label(r) }))),

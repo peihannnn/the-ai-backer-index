@@ -236,7 +236,9 @@ const STAGE = { announced: 'Announced', closed: 'Closed' }
 const STANDING = { commitment: 'Commitment', 'term sheet': 'Term sheet', proposed: 'Proposed round' }
 export const NO_RECORD = 'No record found'
 // A round's own figures, in the words of the company that raised it.
-const roundSays = (s, closed) => (closed ? `At closing, the round was ${s.amount} in ${s.kind}, valuing the company at ${s.valuation} ${s.basis}. Committed money is promised, and may not all be paid yet.` : `When announced, the round was ${s.amount} of ${s.kind}, valuing the company at ${s.valuation} ${s.basis}.`)
+const roundSays = (s, closed) => (closed ? `At closing, the round was ${s.amount} in ${s.kind}, valuing the company at ${s.valuation} ${s.basis}. Committed money is a promise, not proof of payment.` : `When announced, the round was ${s.amount} of ${s.kind}, valuing the company at ${s.valuation} ${s.basis}.`)
+// What happened to the money after the record was written. Said apart from the original terms, which stay true of their day.
+const latestSays = (l, name) => `Latest known status, as of ${day(l.date)}: ${name} had invested all ${l.amount}, with ${new Intl.ListFormat('en').format(l.instalments.map((p) => `${p.amount} ${p.when}`))}. These are instalments of this one investment, not new rounds.`
 // rounds: atlas.fundingRounds, what a company said about a round at each stage.
 export function readRecord(e, names, rounds = {}) {
   const figures = figuresOf(e, names), when = whenOf(e), text = when.event ?? when.published, { y, m, d } = parts(text)
@@ -248,20 +250,22 @@ export function readRecord(e, names, rounds = {}) {
   const round = figures?.round && !/closed/i.test(figures.round) ? figures.round : null
   // One investor's part, the terms it came with, and the round it was part of are three different things.
   const [, stated = null, condition = null] = figures?.share?.match(/^(.*?)(?: \((.*)\))?$/) ?? [], amount = e.contribution?.amount ?? stated
-  const contribution = amount && { amount, terms: [e.contribution?.status, e.contribution?.condition ?? condition].filter(Boolean).join(', ') || null }
+  const contribution = amount && { amount, terms: [e.contribution?.status, e.contribution?.condition ?? condition].filter(Boolean).join(', ') || null, since: e.latest ? `since ${e.latest.status}` : null }
   const bases = [...new Set([...words.matchAll(/\b(pre|post)-money\b/g)].map((m) => m[0]))]
   const total = own ? { value: own.amount, terms: e.stage === 'closed' ? own.kind : 'announced' } : figures?.total ? { value: figures.total, terms: null } : null
   const valuation = own ? { value: own.valuation, terms: own.basis } : figures?.valuation ? { value: figures.valuation, terms: bases.length === 1 ? bases[0] : null } : null
   return { e, key: recordKey(e), figures, when, date: text, dated: !!when.event, brief: briefDate(text), year: y || null, order: y * 10000 + m * 100 + d, stage, standing, status: stage ?? standing, round, contribution, gap: contribution || e.type !== 'investment' ? null : gapOf(words, figures),
-    total, valuation, by: own ? own.source.publisher : null, says: [own && roundSays(own, e.stage === 'closed'), e.detail].filter(Boolean),
+    total, valuation, by: own ? own.source.publisher : null, says: [own && roundSays(own, e.stage === 'closed'), e.detail, e.latest && latestSays(e.latest, names[0])].filter(Boolean),
     what: e.type !== 'investment' ? null : [round, stage ?? standing].filter(Boolean).join(', ').replace(/(?<=, )[ACTP]/, (c) => c.toLowerCase()) || (figures ? 'Funding round' : 'Investment mentioned') }
 }
 export function readLink(atlas, evidence, link) {
   const c = atlas.byId.get(link.from)
   return recordsOf(evidence, link).map((e) => readRecord(e, [c.name, ...c.names], atlas.fundingRounds)).sort((a, b) => b.order - a.order)
 }
+/** The terms of the money when the record was written, then what has become of it: "committed; since completed". */
+export const termsAndSince = (c) => [c.terms, c.since].filter(Boolean).join('; ')
 /** One investor's part in a line: "$30B (committed)", or why there is no figure. */
-export const partOf = (r) => (r.contribution ? `${r.contribution.amount}${r.contribution.terms ? ` (${r.contribution.terms})` : ''}` : r.gap.label)
+export const partOf = (r) => { const c = r.contribution, terms = c && termsAndSince(c); return c ? `${c.amount}${terms ? ` (${terms})` : ''}` : r.gap.label }
 // What opens first: the latest round that is confirmed, then the latest confirmed record, then money that was only promised, then press reports.
 export function firstOf(list) {
   if (list[0]?.e.type !== 'investment') return null

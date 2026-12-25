@@ -12,7 +12,7 @@ const proof = (from: string, to: string, chosen?: string) => proofOf(atlas, evid
 
 test('no records gives no proof, so nothing can be shown as an amount', () => assert.equal(proof('softbank', 'anthropic'), null))
 test('a stated contribution names who stated it and its condition', () => {
-  assert.deepEqual(proof('amazon', 'openai')!.contribution, { value: '$50B', terms: 'committed, partly conditional', by: 'techcrunch.com', passage: 0, reported: false })
+  assert.deepEqual(proof('amazon', 'openai')!.contribution, { value: '$50B', terms: 'committed, partly conditional', since: 'since completed', by: 'techcrunch.com', passage: 0, reported: false })
 })
 test('a quotation is credited to Wikipedia, then to the source it cites', () => {
   const p = proof('nvidia', 'openai')!, october = proof('nvidia', 'openai', p.records.find((r) => r.date === 'Oct 2024')!.key)!
@@ -72,10 +72,10 @@ test('dates shorten only their month', () => {
 })
 test('an announced amount always carries its condition and says when only the press reports it', () => {
   const say = (from: string, to: string, name: string, pick?: RegExp) => { const p = proof(from, to)!, r = pick && p.records.find((r) => pick.test(r.date)); return announcement(name, r ? proof(from, to, r.key)! : p) }
-  assert.equal(say('amazon', 'openai', 'OpenAI', /Mar 2026/), 'OpenAI, Mar 2026 note. Contribution: $50B, committed, partly conditional.')
+  assert.equal(say('amazon', 'openai', 'OpenAI', /Mar 2026/), 'OpenAI, Mar 2026 note. Contribution: $50B, committed, partly conditional; since completed.')
   assert.equal(say('tencent', 'deepseek', 'DeepSeek', /Jun 2026/), 'DeepSeek, Jun 2026 note. Contribution: CNY 10B, press report.')
   assert.equal(say('amazon', 'anthropic', 'Anthropic', /May 2026/), 'Anthropic, May 2026 note. Contribution: $5B, committed.')
   assert.match(say('microsoft', 'openai', 'OpenAI'), /Contribution: Amount unavailable\.$/)
   const p = proof('amazon', 'openai')!
-  assert.match(announcement('OpenAI', { ...p, contribution: { ...p.contribution!, reported: true } }), /\$50B, committed, partly conditional, press report\.$/)
+  assert.match(announcement('OpenAI', { ...p, contribution: { ...p.contribution!, reported: true } }), /\$50B, committed, partly conditional; since completed, press report\.$/)
 })

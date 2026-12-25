@@ -1,0 +1,7 @@
+from,round,amount,when,source,source_date
+amazon,openai/funding-round-closed-march-2026,$15B,in Q1 2026,https://www.sec.gov/Archives/edgar/data/1018724/000101872426000040/amzn-20260930.htm,2026-10-30
+amazon,openai/funding-round-closed-march-2026,$13.7B,in Q2 2026,https://www.sec.gov/Archives/edgar/data/1018724/000101872426000040/amzn-20260930.htm,2026-10-30
+amazon,openai/funding-round-closed-march-2026,$21.3B,in Q3 2026,https://www.sec.gov/Archives/edgar/data/1018724/000101872426000040/amzn-20260930.htm,2026-10-30
+softbank,openai/funding-round-closed-march-2026,$10B,"on April 1, 2026",https://group.softbank/en/news/press/20260401_0,2026-04-01
+softbank,openai/funding-round-closed-march-2026,$10B,"on July 1, 2026",https://group.softbank/en/news/press/20260701,2026-07-01
+softbank,openai/funding-round-closed-march-2026,$10B,"on October 1, 2026",https://group.softbank/en/news/press/20261001,2026-10-01

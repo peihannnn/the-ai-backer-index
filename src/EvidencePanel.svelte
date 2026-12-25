@@ -91,7 +91,7 @@
   .no-record { padding: 10px 0; } dt { margin-bottom: 2px; font-size: 14px; line-height: 20px; color: var(--muted); }
   .amount + .ref { top: -1em; }
   .amount { font: 460 38px/42px Newsreader, Georgia, serif; font-variant-numeric: lining-nums; letter-spacing: -0.02em; }
-  small, .terms { font-size: 14px; line-height: 20px; color: var(--muted); } small { display: block; } .figure { white-space: nowrap; } .terms { display: inline-block; margin-left: 10px; }
+  small, .terms { font-size: 14px; line-height: 20px; color: var(--muted); } small { display: block; } .figure { margin-right: 10px; white-space: nowrap; } .terms { display: inline-block; }
   .ref { position: relative; top: -0.4em; margin-left: 5px; padding: 0 1px; border: 0; background: none; font: 600 14px/1 'Libre Franklin', Arial, sans-serif; color: var(--red); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; } .ref:hover { text-decoration-thickness: 2px; } .ref::after { content: ''; position: absolute; inset: -9px -12px; }
   dl { display: grid; grid-template-columns: 1.25fr 1fr; gap: 20px; padding: 12px 0 13px; border-bottom: 1px solid var(--rule); } .date b { font: 460 24px/42px Newsreader, Georgia, serif; font-variant-numeric: lining-nums; } dd b, td b { font-weight: 600; } td b.amount { font-weight: 460; }
   .missing { font: italic 19px/26px Newsreader, Georgia, serif; color: var(--muted); } .no-record > .missing, .main-figures .missing { display: block; font-size: 25px; line-height: 42px; } dl:not(.main-figures) .missing { font-size: 17px; line-height: 24px; }

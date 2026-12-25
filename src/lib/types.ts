@@ -39,6 +39,8 @@ interface RecordBase {
   contribution?: { amount?: string; status?: 'committed'; condition?: string }
   /** Our own sentence about the terms of the money. */
   detail?: string
+  /** What is known since the record was written. The record itself, and the terms in `contribution`, stay as they were. */
+  latest?: { status: 'completed'; amount: string; date: string; instalments: { amount: string; when: string }[] }
   /** Sources we added. The record's own citations stay in `cited`. */
   support?: Citation[]
 }
