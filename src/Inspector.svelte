@@ -2,6 +2,7 @@
   // One relationship: what this company put in, when, and how we know. Everything is in reading order; nothing is fixed over it.
   import { kindOf, tieOf } from './lib/atlas.js'
   import { FILTERS, claimOf, openingRecord, partOf, readLink, sameAs, sourcesOf, termsAndSince } from './lib/explore.js'
+  import { companyHash } from './lib/profile.ts'
   import EvidenceWait from './EvidenceWait.svelte'
   import { shortName } from './lib/world.js'
   // preview: this link belongs to another view than the one on the map. back: the link the map is still showing.
@@ -75,7 +76,7 @@
 
   <div class="acts">
     <button class="go" onclick={onexplore}>Explore {other}{@render arrow()}</button>
-    <p><button class="link" onclick={copy}>{copied === 'yes' ? 'Link copied' : 'Copy relationship link'}</button><a class="link" href="#/company/{focus.id}/{pair.id}/{group}">View in profile</a></p>
+    <p><button class="link" onclick={copy}>{copied === 'yes' ? 'Link copied' : 'Copy relationship link'}</button><a class="link" href={companyHash({ id: focus.id, pair: pair.id, group, type: link.type, from: link.from, record: now?.key ?? record })}>View in profile</a></p>
     <span class="sr" role="status">{copied === 'yes' ? 'Link copied' : ''}</span>
     {#if copied === 'no'}<label class="by-hand">Copy this address<input readonly value={location.href} onfocus={(e) => e.currentTarget.select()} {@attach (el) => { el.focus() }} /></label>{/if}
   </div>

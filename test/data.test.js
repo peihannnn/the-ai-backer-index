@@ -139,10 +139,11 @@ test('the biggest backers are counted once per company, and every one has its pr
 })
 
 test('every connected company belongs to a creature family that says what it stands for', async () => {
-  const { KINDS, whoId } = await import('../src/lib/creatures.js')
+  const { KINDS } = await import('../src/lib/creatures.js'), { KINDS: LABELS, whoId } = await import('../src/lib/kinds.ts')
   const groups = new Set(JSON.parse(readFileSync(new URL('../public/data/atlas.json', import.meta.url))).companies.map((c) => c.group))
   for (const g of groups) assert.ok(KINDS[g]?.family && KINDS[g].why && KINDS[g].species.length, g)
-  assert.equal(new Set(Object.keys(KINDS).map(whoId)).size, Object.keys(KINDS).length)
+  assert.deepEqual(Object.keys(LABELS), Object.keys(KINDS)); for (const g of groups) assert.ok(LABELS[g]?.label, g)
+  assert.equal(new Set(Object.keys(LABELS).map(whoId)).size, Object.keys(LABELS).length)
 })
 
 test('a funding sentence credits the lead, every named investor, and the right fund', () => {

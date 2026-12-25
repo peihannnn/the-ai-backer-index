@@ -169,6 +169,98 @@
   "378aa26": {
    "id": "databricks/series-a",
    "why": "Same Gigaom report; $13.9 million is rounded to $14 million"
+  },
+  "e7f8939": {
+   "id": "anthropic/private-placement-november-2026",
+   "why": "One private placement, in one sentence. Anthropic counts it apart from its IPO"
+  },
+  "0e70d2e": {
+   "id": "anthropic/private-placement-november-2026",
+   "why": "One private placement, in one sentence. Anthropic counts it apart from its IPO"
+  },
+  "99675f2": {
+   "id": "anthropic/private-placement-november-2026",
+   "why": "One private placement, in one sentence. Anthropic counts it apart from its IPO"
+  },
+  "8301721": {
+   "id": "anthropic/private-placement-november-2026",
+   "why": "One private placement, in one sentence. Anthropic counts it apart from its IPO"
+  },
+  "ae54acc": {
+   "id": "anthropic/private-placement-november-2026",
+   "why": "One private placement, in one sentence. Anthropic counts it apart from its IPO"
+  },
+  "2ccb4d4": {
+   "id": "anthropic/private-placement-november-2026",
+   "why": "One private placement, in one sentence. Anthropic counts it apart from its IPO"
+  },
+  "80f0d1f": {
+   "id": "anthropic/series-e",
+   "why": "The Series E the quote names"
+  },
+  "b014885": {
+   "id": "anthropic/series-f",
+   "why": "The CNBC report it cites is about the $13B Series F"
+  },
+  "7f3780e": {
+   "id": "anthropic/series-f",
+   "why": "The CNBC report it cites is about the $13B Series F"
+  },
+  "6e70879": {
+   "id": "anthropic/series-f",
+   "why": "The CNBC report it cites is about the $13B Series F"
+  },
+  "4a7773c": {
+   "id": "anthropic/series-f",
+   "why": "The CNBC report it cites is about the $13B Series F"
+  },
+  "e8faa15": {
+   "id": "openai/october-2024",
+   "why": "One $6.6B round, in one sentence"
+  },
+  "d092d37": {
+   "id": "openai/october-2024",
+   "why": "One $6.6B round, in one sentence"
+  },
+  "e482576": {
+   "id": "openai/october-2024",
+   "why": "One $6.6B round, in one sentence"
+  },
+  "e7944e1": {
+   "id": "openai/march-2025",
+   "why": "The round in the CNBC report it cites, from March 31, 2025"
+  },
+  "0b06b2d": {
+   "id": "openai/march-2025",
+   "why": "The round in the CNBC report it cites, from March 31, 2025"
+  },
+  "af622e9": {
+   "id": "openai/march-2025",
+   "why": "The round in the CNBC report it cites, from March 31, 2025"
+  },
+  "f8d41ff": {
+   "id": "openai/march-2025",
+   "why": "The round in the CNBC report it cites, from March 31, 2025"
+  },
+  "d8b3b31": {
+   "id": "mistral-ai/seed",
+   "why": "The EUR 105M seed round of June 2023, led by Lightspeed"
+  },
+  "f278e9d": {
+   "id": "mistral-ai/microsoft-february-2024",
+   "why": "The investment Microsoft announced on February 26, 2024"
+  },
+  "a4cf535": {
+   "id": "moonshot-ai-kimi/february-2024",
+   "why": "The $1B round of February 2024, at $2.5B"
+  },
+  "c9b4aee": {
+   "id": "deepseek/second-round",
+   "why": "The second funding round, in one sentence"
+  },
+  "447b20b": {
+   "id": "deepseek/second-round",
+   "why": "The second funding round, in one sentence"
   }
  },
   "standings": {

@@ -4,7 +4,7 @@
   import { tick, untrack } from 'svelte'
   import { kindOf, tieOf } from './lib/atlas.js'
   import { FILTERS, NO_RECORD, START, alsoWork, claimOf, countsOf, exploreHash, firstOf, openingRecord, pairsOf, partOf, readLink, recordKey } from './lib/explore.js'
-  import { KINDS } from './lib/creatures.js'
+  import { KINDS } from './lib/kinds.ts'
   import { lineOf, oneWay } from './lib/ties.ts'
   import { shortName } from './lib/world.js'
   import EvidenceWait from './EvidenceWait.svelte'

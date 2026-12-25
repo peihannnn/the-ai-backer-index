@@ -1,5 +1,5 @@
 // The first homepage, the quiz and the industry pages are gone. Their addresses lead to the page that now answers the same question.
-import { KINDS, whoId } from './creatures.js'
+import { KINDS, whoId } from './kinds.ts'
 import { exploreHash, parseHash } from './explore.js'
 import { topBackers } from './journey.js'
 import type { Atlas, Company } from './types.ts'

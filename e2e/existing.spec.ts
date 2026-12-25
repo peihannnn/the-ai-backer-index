@@ -90,7 +90,7 @@ for (const [address, heading] of [['#/', /Who invested in both OpenAI and Anthro
   })
 
 test('every page sets its titles, and a source’s own words, in the site’s serif', async ({ page }) => {
-  for (const [address, parts] of [['company/openai/nvidia/business', ['h1', 'h2', '.tie-proof h3', '.tie-proof > blockquote']], ['about', ['h1', 'h2']], ['company/nobody-here', ['h1']]] as const) {
+  for (const [address, parts] of [['company/openai/nvidia/business', ['h1', 'h2', '.tie-proof h3', '.tie-proof blockquote']], ['about', ['h1', 'h2']], ['company/nobody-here', ['h1']]] as const) {
     await page.goto(`./#/${address}`)
     for (const part of parts) await expect(page.locator(`main ${part}`).first(), `${address} ${part}`).toHaveCSS('font-family', /^"?Newsreader/)
   }
@@ -158,11 +158,12 @@ test('Sinovation and WeRide: a shared link to the unconfirmed 2017 record still 
 
 test('Sinovation and WeRide: the profile shows both records apart, and Compare only the confirmed one', async ({ page }) => {
   await page.goto('#/company/weride/sinovation-ventures/funded')
-  await expect(page.locator('.answer')).toContainText('3 investors on record')
-  const proofs = page.locator('.tie-proof')
-  await expect(proofs).toHaveCount(2)
-  await expect(proofs.nth(0)).toContainText('$310 million is the whole Series B'); await expect(proofs.nth(0)).toContainText('Contribution: Amount unavailable')
-  await expect(proofs.nth(1)).toContainText('Unconfirmed investment by Sinovation Ventures in WeRide'); await expect(proofs.nth(1)).toContainText('couldn’t confirm')
+  await expect(page.locator('.facts')).toContainText(/Investors on record\s*3|3\s*Investors on record/)
+  const proof = page.locator('.tie-proof')
+  await expect(proof).toContainText('$310 million is the whole Series B'); await expect(proof.locator('dl')).toContainText(/contribution\s*Amount unavailable/)
+  await proof.getByRole('button', { name: 'Also: Unconfirmed investment by Sinovation Ventures in WeRide' }).click()
+  await expect(proof.getByRole('heading')).toHaveText('Unconfirmed investment by Sinovation Ventures in WeRide'); await expect(proof).toContainText('couldn’t confirm')
+  await expect(proof.locator('dl')).not.toContainText('contribution'); await expect(page).toHaveURL(/sinovation-ventures\/other\?type=unconfirmed&from=sinovation-ventures&record=1ou9x10izhf6r$/)
   await page.goto('#/compare/openai/weride?investor=sinovation-ventures')
   const panel = page.locator('.picked')
   await expect(panel).toContainText('$310M'); await expect(panel).toContainText('Amount unavailable')

@@ -18,8 +18,9 @@ for (const [id, name, amount, terms] of [['nvidia', 'Nvidia', '$30B', 'committed
     await expect(page.locator('dl > div')).toHaveText([new RegExp(`contribution\\s*${amount.replace('$', '\\$')}${terms ? `\\s*${terms}` : ''}$`), /Round size\s*\$122B\s*committed capital/, /\$852B\s*post-money/])
 
     await page.goto(`./#/company/openai/${id}/funded`)
-    const proof = page.locator('.tie-proof', { hasText: `${name} invested in OpenAI` })
-    await expect(proof).toContainText(`March 31, 2026. Closed. Contribution: ${terms ? `${amount} (${terms})` : amount}.`)
+    const proof = page.locator('.tie-proof', { hasText: `${name} invested in OpenAI` }), facts = proof.locator('dl > div')
+    await expect(facts).toHaveCount(4); await expect(facts.nth(0)).toHaveText(/March 31, 2026\s*Closed/); await expect(facts.nth(1)).toHaveText(new RegExp(`contribution\\s*${amount.replace('$', '\\$')}${terms ? `\\s*${terms}$` : ''}`))
+    await expect(facts.nth(2)).toHaveText(/Round size\s*\$122B\s*committed capital/); await expect(facts.nth(3)).toHaveText(/valuation\s*\$852B\s*post-money/)
     await expect(proof).toContainText('$122B in committed capital, valuing the company at $852B post-money')
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
   })

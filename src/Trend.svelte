@@ -35,7 +35,7 @@
     {/if}
   </div>
   <details><summary>All {points.length} figures</summary>
-    <table><tbody>{#each points.toReversed() as p}<tr><td>{month(p.date)}</td><td>{money(p.value)}</td>{#if points.some((q) => q.raised)}<td>{p.raised ? `raised ${money(p.raised)}` : 'raise undisclosed'}</td>{/if}<td><a href={p.source} target="_blank" rel="noreferrer">Source</a>{#if p.gives}{' '}<small>for {p.gives}</small>{/if}</td></tr>{/each}</tbody></table>
+    <table><tbody>{#each points.toReversed() as p}<tr><td>{month(p.date)}</td><td>{money(p.value)}</td>{#if points.some((q) => q.raised)}<td>{p.raised ? `raised ${money(p.raised)}` : 'no raise on record'}</td>{/if}<td><a href={p.source} target="_blank" rel="noreferrer">Source</a>{#if p.gives}{' '}<small>for {p.gives}</small>{/if}</td></tr>{/each}</tbody></table>
   </details>
   {#each leftOut as why (why)}<p class="value">{why}</p>{/each}
 </div>

@@ -35,7 +35,7 @@ test('Explore and Company open before the evidence, and fill in when it comes', 
   await expect(page.getByRole('heading', { level: 1, name: 'OpenAI' })).toBeVisible()
   await expect(page.getByRole('main').getByText('Opening the sources…')).toBeVisible()
   send()
-  await expect(page.locator('.tie-proof').first()).toContainText('Contribution: $30B (committed).')
+  await expect(page.locator('.tie-proof').first()).toContainText(/contribution\s*\$30B\s*committed/)
 })
 
 test('Explore works without the evidence, and gets it in place on a second try', async ({ page }) => {
@@ -84,10 +84,10 @@ test('Company works without the evidence, and gets it in place on a second try',
   await expect(page.getByRole('heading', { level: 1, name: 'OpenAI' })).toBeVisible()
   await expect(page.locator('#tie-funded li').first()).toBeVisible()
   await expect(page.getByText(MISSING)).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Open Nvidia' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Open Nvidia’s profile' })).toBeVisible()
   evidence.down = false
   await again(page).focus(); await page.keyboard.press('Enter')
-  await expect(page.locator('.tie-proof').first()).toContainText('Contribution: $30B (committed).')
+  await expect(page.locator('.tie-proof').first()).toContainText(/contribution\s*\$30B\s*committed/)
   await expect(page.locator('.tie-proof h3').first()).toBeFocused()
 })
 
@@ -141,14 +141,12 @@ test('Explore needs no pictures at all, on the map, in the list or beside the ev
   expect(asked).toEqual([])
 })
 
-test('the picture on a profile is sharp, and hidden where there is no room for it', async ({ page }) => {
-  await page.goto('./#/company/openai')
-  await expect(page.getByRole('heading', { level: 1, name: 'OpenAI' })).toBeVisible()
-  if (phone(page)) return expect(page.locator('.portrait')).toBeHidden()
-  const picture = page.locator('.portrait img')
-  await expect.poll(() => picture.evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0)).toBe(true)
-  const p = await picture.evaluate((i: HTMLImageElement) => { const box = i.getBoundingClientRect(); return { real: i.naturalWidth, drawn: Math.min(box.width, (box.height * i.naturalWidth) / i.naturalHeight) * devicePixelRatio } })
-  expect(p.real).toBeGreaterThanOrEqual(p.drawn * 0.9)
+test('a profile needs no pictures either', async ({ page }) => {
+  const asked: string[] = []
+  page.on('request', (r) => { if (/\.(webp|png|jpe?g|avif)/.test(r.url()) && !r.url().endsWith('/apple-touch-icon.png')) asked.push(r.url()) })
+  for (const id of ['openai', 'nvidia', 'duolingo']) { await page.goto(`./#/company/${id}`); await expect(page.locator('#tie-business, #tie-funded').first()).toBeVisible(); await expect(page.getByText('Opening the sources…')).toHaveCount(0) }
+  await expect(page.locator('main img')).toHaveCount(0)
+  expect(asked).toEqual([])
 })
 
 // ---- Evidence that arrives whole but does not belong to these companies
@@ -171,7 +169,7 @@ for (const [what, make] of WRONG)
     await clean()
     // This page also has a chart of valuations and revenue, which comes with the companies and has its own sources.
     await page.goto('./#/company/openai/amazon/funded')
-    await clean('.tie-proof')
+    await clean('.tie-proof'); await expect(page.locator('[data-round]')).toHaveCount(0)
     await page.goto('./#/sea/openai?filter=funded&view=list')
     await clean()
     await page.goto('./#/sea/openai/nvidia?filter=funded')
@@ -223,6 +221,6 @@ test('each data file is asked for once, in every browser', async ({ page }) => {
   const asked: string[] = []
   page.on('request', (r) => { if (/\.json/.test(r.url())) asked.push(new URL(r.url()).pathname.split('/').pop()!) })
   await page.goto('./#/company/openai/nvidia/funded')
-  await expect(page.locator('.tie-proof blockquote, .tie-proof .note').first()).toBeVisible()
+  await expect(page.locator('.tie-proof blockquote, .tie-proof .ours').first()).toBeVisible()
   expect(asked.sort()).toEqual(['atlas.json', 'evidence.json'])
 })

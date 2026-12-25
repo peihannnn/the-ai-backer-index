@@ -121,7 +121,7 @@ test('with both companies on record, the main button leads to that many investor
 test('no company page links to the octopus', async ({ page }) => {
   for (const id of ['openai', 'anthropic', 'mistral-ai', 'nvidia']) {
     await page.goto(`./#/company/${id}`)
-    await expect(page.getByRole('link', { name: /on the map/ })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'See on Explore', exact: true })).toBeVisible()
     await expect(page.locator('a[href*="#/who"], a[href*="#/backs"]')).toHaveCount(0)
     await expect(page.getByRole('main')).not.toContainText(/octopus/i)
   }
