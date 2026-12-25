@@ -1,15 +1,7 @@
 // The same investment says the same thing on Compare, Explore and Company.
-import { expect, test as base, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { expect, test } from './base.ts'
 
-const test = base.extend({
-  page: async ({ page }, use) => {
-    const errors: string[] = []
-    page.on('pageerror', (e) => errors.push(e.message))
-    await page.context().route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort())
-    await use(page)
-    expect(errors).toEqual([])
-  },
-})
 const FEBRUARY = '1ej6piwwimdhg', PAIR = './#/compare/openai/anthropic'
 const compact = (page: Page) => (page.viewportSize()?.width ?? 0) < 600
 

@@ -11,7 +11,11 @@
     <meta property="og:title" content="The AI Backer Index: who is behind the AI companies?" />
     <meta property="og:description" content="Compare two AI companies, see who backed both, and check the source behind every investment." />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-    <link rel="preload" href="./data/atlas.json" as="fetch" crossorigin="anonymous" />
+    <!-- The iPhone home screen. Made from favicon.svg by tools/make-icon.mjs, with room around the mark for the rounded corners. -->
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-title" content="Backer Index" />
+    <!-- Asks for the companies before the page's code is here. A preload link would make Safari fetch them twice. -->
+    <script>window.companies = fetch('./data/atlas.json'); window.companies.catch(() => {})</script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <!-- The page draws without waiting for the fonts. app.css has backups of the same width, so nothing moves when they arrive. -->

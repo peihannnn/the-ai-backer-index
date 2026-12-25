@@ -1,16 +1,8 @@
 // What a visitor sees while the data is on its way, when it does not come, and when they ask for it again.
 import { readFileSync } from 'node:fs'
-import { expect, test as base, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { expect, test } from './base.ts'
 
-const test = base.extend({
-  page: async ({ page }, use) => {
-    const errors: string[] = []
-    page.on('pageerror', (e) => errors.push(e.message))
-    await page.context().route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort())
-    await use(page)
-    expect(errors).toEqual([])
-  },
-})
 const phone = (page: Page) => (page.viewportSize()?.width ?? 0) < 600
 const heading = (page: Page) => page.locator('main h1')
 const again = (page: Page) => page.getByRole('main').getByRole('button', { name: 'Try again' })
@@ -232,4 +224,12 @@ for (const width of [320, 360]) test(`nothing is wider than a ${width}px screen,
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), to).toBe(0)
     if (/^sea\/.*\//.test(to)) await expect(page.getByRole('button', { name: 'Close this relationship' })).toBeInViewport({ ratio: 1 })
   }
+})
+
+test('each data file is asked for once, in every browser', async ({ page }) => {
+  const asked: string[] = []
+  page.on('request', (r) => { if (/\.json/.test(r.url())) asked.push(new URL(r.url()).pathname.split('/').pop()!) })
+  await page.goto('./#/company/openai/nvidia/funded')
+  await expect(page.locator('.tie-proof blockquote, .tie-proof .note').first()).toBeVisible()
+  expect(asked.sort()).toEqual(['atlas.json', 'evidence.json'])
 })

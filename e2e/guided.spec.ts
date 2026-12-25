@@ -1,16 +1,8 @@
 // The five guided questions and the coverage section, below the visitor's own pair.
 import { readFileSync } from 'node:fs'
-import { expect, test as base, type Locator, type Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
+import { expect, tab, test } from './base.ts'
 
-const test = base.extend({
-  page: async ({ page }, use) => {
-    const errors: string[] = []
-    page.on('pageerror', (e) => errors.push(e.message))
-    await page.context().route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort())
-    await use(page)
-    expect(errors).toEqual([])
-  },
-})
 const isPhone = (info: { project: { name: string } }) => info.project.name === 'phone'
 const guided = (page: Page) => page.getByRole('region', { name: 'Five questions for the index' })
 const question = (page: Page, name: RegExp) => guided(page).getByRole('button', { name })
@@ -44,7 +36,7 @@ test('a preview never changes the headline, the address or a chosen investor', a
   await home(page, '?left=openai&right=mistral-ai')
   const address = page.url(), opening = page.locator('.opening')
   await opening.locator('.name').first().click()
-  const chosen = await opening.locator('.said').innerText(), steps = await page.evaluate(() => history.length)
+  const chosen = (await opening.locator('.said').textContent())!, steps = await page.evaluate(() => history.length)
   for (const [name, pair] of [[RIVALS, /Moonshot AI.*MiniMax/s], [CHIPS, /Cohere.*Thinking Machines Lab/s], [ROBOTS, /Nuro.*Wayve/s]] as const) {
     if (isPhone(info)) await question(page, name).tap(); else await point(page, question(page, name))
     await expect(preview(page).locator('.words')).toHaveText(pair)
@@ -96,7 +88,7 @@ test('by keyboard: Enter opens a preview, and it is still there when you reach i
   await expect(question(page, RIVALS)).toHaveAttribute(isPhone(info) ? 'aria-expanded' : 'aria-pressed', 'true')
   await expect(guided(page).getByRole('status').last()).toHaveText('Preview: 5 of 21 investors on record backed both Moonshot AI and MiniMax.')
   // On a wide screen the other questions come first. Passing them must not replace the preview.
-  for (let i = 0; i < 25 && !(await use(page).evaluate((e) => e === document.activeElement)); i++) await page.keyboard.press('Tab')
+  for (let i = 0; i < 25 && !(await use(page).evaluate((e) => e === document.activeElement)); i++) await tab(page)
   await expect(use(page)).toBeFocused()
   await expect(preview(page).locator('.words')).toHaveText(/Moonshot AI.*MiniMax/s)
   await page.keyboard.press('Enter')
@@ -143,7 +135,7 @@ test.describe('mouse and keyboard together', () => {
     await page.mouse.move(300, Y, { steps: 5 })
     await question(page, RIVALS).focus()
     await page.keyboard.press('Enter')
-    for (let i = 0; i < 25 && !(await use(page).evaluate((e) => e === document.activeElement)); i++) await page.keyboard.press('Tab')
+    for (let i = 0; i < 25 && !(await use(page).evaluate((e) => e === document.activeElement)); i++) await tab(page)
     await expect(use(page)).toBeFocused()
     await slide(page, question(page, ROBOTS), Y)
     await expect(use(page)).toBeFocused()
@@ -178,7 +170,7 @@ test.describe('mouse and keyboard together', () => {
       await page.mouse.move(300, 300, { steps: 3 })
       await names.first().focus()
       await page.keyboard.press('Enter')
-      for (let i = 0; i < 25 && !(await link.evaluate((e) => e === document.activeElement)); i++) await page.keyboard.press('Tab')
+      for (let i = 0; i < 25 && !(await link.evaluate((e) => e === document.activeElement)); i++) await tab(page)
       const chosen = await names.first().innerText(), href = (await link.getAttribute('href'))!
       const stays = async () => { await expect(link).toBeFocused(); await expect(link).toHaveAttribute('href', href); await expect(page.locator(`${where} .said`)).toContainText(chosen) }
       const other = names.nth(2), x = await other.evaluate((e) => { const b = e.getBoundingClientRect(); return b.left + b.width / 2 })

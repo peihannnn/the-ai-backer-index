@@ -158,7 +158,7 @@
 <svelte:window onkeydown={escape} onresize={() => (room = document.documentElement.clientWidth)} />
 <main class={['comparing', !wide && 'compact']}>
   <div class="question">
-    <h1>Who invested in both <button aria-haspopup="dialog" onclick={() => pickLeft?.show()}>{name(left)}</button> and <button aria-haspopup="dialog" onclick={() => pickRight?.show()}>{name(right)}</button>?</h1>
+    <h1>Who invested in both <button aria-haspopup="dialog" onclick={() => pickLeft?.show()}>{name(left)}</button> and <span class="last"><button aria-haspopup="dialog" onclick={() => pickRight?.show()}>{name(right)}</button>?</span></h1>
     {#if left !== right}<button class="swap" onclick={swap}>Swap sides</button>{/if}
   </div>
   {#if left === right}<p class="answer">That is {name(left)} twice. Choose a different company above.</p>
@@ -186,6 +186,8 @@
   h1 button { position: relative; padding: 0; text-align: left; border: 0; background: none; font: inherit; letter-spacing: inherit; text-decoration: underline; text-decoration-color: var(--red); text-decoration-thickness: 2px; text-underline-offset: 7px; }
   h1 button:hover { color: var(--red); }
   h1 button::after { content: ''; display: inline-block; width: 0.2em; height: 0.2em; margin: 0 0.1em 0.18em 0.22em; border: solid var(--red); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+  /* The question mark never starts a line of its own. */
+  .last { white-space: nowrap; } .last button { white-space: normal; }
   .swap { flex: none; min-height: 44px; padding: 0; border: 0; background: none; font-weight: 600; color: var(--red); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; } .swap:hover { text-decoration-thickness: 2px; }
   .drawing { position: relative; }
   .skip { position: absolute; z-index: 1; top: 0; left: 0; padding: 10px 16px; background: var(--ink); color: var(--sheet); font-weight: 600; text-decoration: none; } .skip:not(:focus) { clip-path: inset(50%); pointer-events: none; }

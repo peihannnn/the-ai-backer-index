@@ -1,15 +1,7 @@
 // The Compare page, with the real data.
-import { expect, test as base, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { expect, tab, test } from './base.ts'
 
-const test = base.extend({
-  page: async ({ page }, use) => {
-    const errors: string[] = []
-    page.on('pageerror', (e) => errors.push(e.message))
-    await page.context().route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort())
-    await use(page)
-    expect(errors).toEqual([])
-  },
-})
 const PAIR = './#/compare/openai/anthropic'
 const h1 = (page: Page) => page.getByRole('heading', { level: 1 })
 const investor = (page: Page, id: string) => page.locator(`main [data-id="${id}"]`)
@@ -433,7 +425,7 @@ test('tabbing to a control never leaves it under the panel', async ({ page }) =>
   await expect(panel(page)).toContainText('No record found')
   await page.getByLabel('Category').focus()
   for (let i = 0; i < 8; i++) {
-    await page.keyboard.press('Tab')
+    await tab(page)
     const clear = await page.evaluate(() => { const r = document.activeElement!.getBoundingClientRect(), p = document.querySelector('.evidence-panel')!.getBoundingClientRect(), h = document.querySelector('header')!.getBoundingClientRect(); return r.top >= h.bottom && r.bottom <= p.top })
     expect(clear, `stop ${i + 1}`).toBe(true)
   }
@@ -493,10 +485,10 @@ test('moving through the panel with the keyboard never moves the network', async
   await expect(page.locator('#evidence-title')).toBeFocused()
   const y = await page.evaluate(() => scrollY)
   for (let i = 0; i < 14; i++) {
-    await page.keyboard.press('Tab')
+    await tab(page)
     if (await page.evaluate(() => !!document.activeElement?.closest('details:not([open])'))) await page.keyboard.press('Enter')
     if (!await page.evaluate(() => !!document.activeElement?.closest('.evidence-panel'))) break
-    expect(await page.evaluate(() => scrollY), `stop ${i + 1}`).toBe(y)
+    await expect.poll(() => page.evaluate(() => scrollY), `stop ${i + 1}`).toBe(y)
   }
 })
 
@@ -572,12 +564,15 @@ test('Shift+Tab through the page never lands behind the bar or the panel', async
   await page.locator('#evidence-title').focus()
   let stops = 0
   for (; stops < 90; stops++) {
-    await page.keyboard.press('Shift+Tab')
-    const at = await page.evaluate(() => {
+    await tab(page, true)
+    const at = await page.evaluate(async () => {
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r))))
       const e = document.activeElement!, r = e.getBoundingClientRect(), bar = document.querySelector('header')!.getBoundingClientRect(), p = document.querySelector('.evidence-panel')!.getBoundingClientRect()
-      return { out: !e.closest('main'), clear: r.top >= bar.bottom && r.bottom <= p.top + 1, who: e.textContent!.slice(0, 30), ring: `${getComputedStyle(e).outlineStyle} ${getComputedStyle(e).outlineWidth} ${getComputedStyle(e).outlineColor}` }
+      return { out: !e.closest('main'), inside: !!e.closest('.evidence-panel'), clear: r.top >= bar.bottom && r.bottom <= p.top + 1, who: e.textContent!.slice(0, 30), ring: `${getComputedStyle(e).outlineStyle} ${getComputedStyle(e).outlineWidth} ${getComputedStyle(e).outlineColor}` }
     })
     if (at.out) break
+    // Firefox also stops at a box that scrolls, which the panel is.
+    if (at.inside) continue
     expect(at.clear, at.who).toBe(true)
     // One focus style everywhere.
     expect(at.ring, at.who).toBe(`solid 2px ${INK}`)
@@ -589,7 +584,7 @@ test('the skip link passes the network without touching the address', async ({ p
   await page.goto(PAIR)
   const link = page.getByRole('link', { name: 'Skip the network' }), url = page.url()
   await page.getByLabel('Category').focus()
-  await page.keyboard.press('Tab')
+  await tab(page)
   await expect(link).toBeFocused()
   await page.keyboard.press('Enter')
   await expect(page.locator('.caveat')).toBeFocused()
@@ -610,8 +605,8 @@ test('the chosen investor stays rust while another is explored in ink', async ({
   const both = async (id: string) => {
     await expect(page.locator('path.active')).toHaveCount(2)
     await expect(page.locator('path.lit')).toHaveCount(2)
-    expect(await page.locator('path.lit').first().evaluate((e) => getComputedStyle(e).stroke)).toBe(RUST)
-    expect(await page.locator('path.active').first().evaluate((e) => getComputedStyle(e).stroke)).toBe(INK)
+    await expect(page.locator('path.lit').first()).toHaveCSS('stroke', RUST)
+    await expect(page.locator('path.active').first()).toHaveCSS('stroke', INK)
     await expect.poll(() => color(page, id)).toBe(INK)
     await expect.poll(() => color(page, 'amazon')).toBe(RUST)
   }
@@ -714,7 +709,7 @@ test('long names fit the smallest phones, and at 200% zoom', async ({ page }) =>
     await expect(h1(page)).toContainText('Physical Intelligence')
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), String(width)).toBe(true)
     // The question mark stays on the line of the last name.
-    const apart = await h1(page).evaluate((h) => { const range = document.createRange(); range.selectNodeContents(h.lastChild!); return Math.abs(range.getBoundingClientRect().bottom - h.querySelector('button:last-of-type')!.getBoundingClientRect().bottom) })
+    const apart = await h1(page).evaluate((h) => { const range = document.createRange(); range.selectNodeContents(h.lastElementChild!.lastChild!); return Math.abs(range.getBoundingClientRect().bottom - h.querySelector('.last button')!.getBoundingClientRect().bottom) })
     expect(apart, String(width)).toBeLessThan(12)
   }
 })

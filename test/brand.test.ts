@@ -24,3 +24,11 @@ test('the logo and the browser icon are the same drawing', () => {
   const arch = (svg: string) => svg.match(/ d="([^"]+)"/)![1]
   assert.equal(arch(read('public/favicon.svg')), arch(read('src/Logo.svelte')))
 })
+
+test('the iPhone home screen gets a square, solid picture, and the page points to it', () => {
+  const png = readFileSync(new URL('../public/apple-touch-icon.png', import.meta.url))
+  assert.equal(png.toString('latin1', 1, 4), 'PNG')
+  assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [180, 180])
+  assert.equal(png[25], 2, 'no see-through parts: an iPhone would paint them black')
+  assert.match(readFileSync(new URL('../index.html', import.meta.url), 'utf8'), /<link rel="apple-touch-icon" href="\.\/apple-touch-icon\.png"/)
+})

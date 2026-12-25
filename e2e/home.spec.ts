@@ -1,15 +1,7 @@
 // The homepage: a question you can edit, and the drawing of its answer. Then the skip link and the focus between pages.
-import { expect, test as base, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { expect, tab, test } from './base.ts'
 
-const test = base.extend({
-  page: async ({ page }, use) => {
-    const errors: string[] = []
-    page.on('pageerror', (e) => errors.push(e.message))
-    await page.context().route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort())
-    await use(page)
-    expect(errors).toEqual([])
-  },
-})
 const heading = (page: Page) => page.getByRole('heading', { level: 1 }).first()
 const action = (page: Page) => opening(page).getByRole('link', { name: /^View / })
 /** The visitor's own pair, above the guided questions. */
@@ -192,14 +184,14 @@ for (const address of ['#/', '#/compare', '#/sea', '#/about', '#/company/nvidia'
     await page.goto(`./${address}`)
     await expect(heading(page)).toBeVisible()
     const skip = page.getByRole('link', { name: 'Skip to main content' })
-    await page.keyboard.press('Tab')
+    await tab(page)
     await expect(skip).toBeFocused()
     await expect(skip).toBeInViewport({ ratio: 1 })
     const url = page.url()
     await page.keyboard.press('Enter')
     await expect(heading(page)).toBeFocused()
     expect(page.url().replace(/#\/$/, '')).toBe(url.replace(/#\/$/, ''))
-    await page.keyboard.press('Tab')
+    await tab(page)
     expect(await page.evaluate(() => !!document.activeElement!.closest('main'))).toBe(true)
   })
 

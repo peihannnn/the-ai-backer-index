@@ -25,13 +25,14 @@
   const loads = $state({ atlas: 'loading', evidence: 'loading', start: 'loading' })
   const fail = (name) => (error) => { console.error(error); loads[name] = 'failed' }
   // A second try goes past the browser's cache, in case what is stored there is the broken part.
-  async function load(name, cache = 'default') {
+  async function load(name, cache = 'default', asked = null) {
     try {
-      const r = await fetch(`./data/${name}.json`, { cache }); if (!r.ok) throw new Error(`${name}.json: ${r.status}`)
+      const r = await (asked ?? fetch(`./data/${name}.json`, { cache })); if (!r.ok) throw new Error(`${name}.json: ${r.status}`)
       await FILES[name](await r.text()); loads[name] = 'ready'
     } catch (error) { fail(name)(error) }
   }
-  companies = load('atlas')
+  // index.html has already asked for the companies.
+  companies = load('atlas', 'default', window.companies)
   async function retry() {
     // A browser may remember that a page's own code failed to load, so that needs a fresh start.
     if (loads.start === 'failed') return location.reload()
@@ -86,11 +87,29 @@
   })
   function heading() { const h = document.querySelector('main h1') ?? document.querySelector('main'); if (h) h.tabIndex = -1; return h }
   // The address holds the page, so this moves the focus itself instead of following a #link.
+  // Safari doesn't give the focus to a button that is clicked, so closing what it opened would leave the focus nowhere.
+  function hold(e) { const b = e.target.closest?.('button'); if (b && document.activeElement !== b) b.focus({ preventScroll: true }) }
+  // Tab can land on a control that is under the header, or behind the panel on Compare: not every browser scrolls it clear.
+  // Inside that panel Safari does the opposite, and scrolls the page until the panel is gone. Checked again after the browser's own scroll.
+  let tabbedAt = null
+  function uncover({ target: at }) {
+    const y = tabbedAt
+    tabbedAt = null
+    if (y === null || !at.closest('main') || at.closest('.inspector')) return
+    const settle = () => {
+      if (document.activeElement !== at) return
+      if (at.closest('.picked')) { if (scrollY !== y) scrollTo(0, y); return }
+      const r = at.getBoundingClientRect(), top = document.querySelector('header').getBoundingClientRect().bottom, foot = document.querySelector('.picked')?.getBoundingClientRect().top ?? innerHeight
+      if (r.top < top) scrollBy(0, r.top - top - 8); else if (r.bottom > foot && r.height < foot - top) scrollBy(0, r.bottom - foot + 8)
+    }
+    settle()
+    requestAnimationFrame(() => requestAnimationFrame(settle))
+  }
   function skip(e) { e.preventDefault(); heading()?.focus() }
 </script>
 
 <svelte:head><title>{title}</title></svelte:head>
-<svelte:window onhashchange={moved} />
+<svelte:window onhashchange={moved} onclickcapture={hold} onfocusin={uncover} onkeydowncapture={(e) => (tabbedAt = e.key === 'Tab' ? scrollY : null)} />
 
 <a class="skip-to-main" href={hash || '#/'} onclick={skip}>Skip to main content</a>
 <Header bind:this={header} {atlas} {page} onpick={open} />

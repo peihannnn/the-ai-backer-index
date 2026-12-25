@@ -1,15 +1,7 @@
 // The header, the menu and the name of the site, which every page shares.
-import { expect, test as base, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { expect, tab, test } from './base.ts'
 
-const test = base.extend({
-  page: async ({ page }, use) => {
-    const errors: string[] = []
-    page.on('pageerror', (e) => errors.push(e.message))
-    await page.context().route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort())
-    await use(page)
-    expect(errors).toEqual([])
-  },
-})
 const NAME = 'The AI Backer Index', FIND = 'Find a company or investor'
 const PAGES = [['#/', null, /^The AI Backer Index: who is behind/], ['#/compare', 'Compare', /^Who invested in both OpenAI and Anthropic\? \| The AI Backer Index$/], ['#/sea', 'Explore', /\| The AI Backer Index$/], ['#/about', 'About', /^About \| The AI Backer Index$/], ['#/company/nvidia', null, /^Nvidia \| The AI Backer Index$/], ['#/sea/nobody-here', null, /^Not found \| The AI Backer Index$/]] as const
 const isPhone = (info: { project: { name: string } }) => info.project.name === 'phone'
@@ -92,7 +84,7 @@ test('the menu opens by keyboard, closes with Escape or a tap outside, and gives
   await menu(page).focus()
   await page.keyboard.press('Enter')
   await expect(menu(page)).toHaveAttribute('aria-expanded', 'true')
-  await page.keyboard.press('Tab')
+  await tab(page)
   await expect(main(page).getByRole('link', { name: 'Compare' })).toBeFocused()
   await page.keyboard.press('Escape')
   await expect(main(page)).toBeHidden()

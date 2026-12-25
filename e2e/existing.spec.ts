@@ -1,16 +1,7 @@
 // What works today and must still work after the redesign. Written before any redesign change.
-import { expect, test as base, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { expect, test } from './base.ts'
 
-// Every test also fails if the page throws. The web font is blocked so results don't depend on the network.
-const test = base.extend({
-  page: async ({ page }, use) => {
-    const errors: string[] = []
-    page.on('pageerror', (e) => errors.push(e.message))
-    await page.context().route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort())
-    await use(page)
-    expect(errors).toEqual([])
-  },
-})
 const claim = (page: Page) => page.locator('#claim')
 const dated = (page: Page, date: string) => page.locator('.pick button', { hasText: date })
 const OCTOBER = '#/sea/openai/nvidia?filter=funded'
@@ -91,3 +82,17 @@ for (const [address, heading] of [['#/', /Who invested in both OpenAI and Anthro
     await expect(page.getByRole('heading', { level: 1 }).first()).toHaveAccessibleName(heading)
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
   })
+
+test('every page sets its titles, and a source’s own words, in the site’s serif', async ({ page }) => {
+  for (const [address, parts] of [['company/openai/nvidia/business', ['h1', 'h2', '.tie-proof h3', '.tie-proof > blockquote']], ['about', ['h1', 'h2']], ['company/nobody-here', ['h1']]] as const) {
+    await page.goto(`./#/${address}`)
+    for (const part of parts) await expect(page.locator(`main ${part}`).first(), `${address} ${part}`).toHaveCSS('font-family', /^"?Newsreader/)
+  }
+})
+
+test('a button that is clicked has the focus, in Safari too', async ({ page }) => {
+  await page.goto('./#/compare/openai/anthropic')
+  const swap = page.getByRole('button', { name: /Swap/ })
+  await swap.click()
+  await expect(swap).toBeFocused()
+})

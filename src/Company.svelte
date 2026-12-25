@@ -114,9 +114,9 @@
   .portrait { display: grid; place-items: center; padding: 24px 0; }
   .portrait img { max-width: 78%; max-height: 330px; }
   .top-line > div:first-child { padding: 44px 0 36px; }
-  h1 { margin: 10px 0 16px -0.04em; font-size: clamp(44px, calc(58vw / var(--letters)), 112px); font-weight: 900; line-height: 0.95; letter-spacing: -0.04em; }
+  h1 { margin: 16px 0 16px -0.04em; font: 460 clamp(44px, calc(58vw / var(--letters)), 112px)/0.98 Newsreader, 'Newsreader Backup', Georgia, serif; letter-spacing: -0.03em; }
   .answer { font-size: 20px; line-height: 1.4; }
-  .answer strong { margin-right: 0.25em; font-size: 1.35em; font-weight: 650; letter-spacing: -0.025em; color: var(--money); }
+  .answer strong { margin-right: 0.25em; font: 460 1.5em/1.1 Newsreader, 'Newsreader Backup', Georgia, serif; letter-spacing: -0.015em; color: var(--money); }
   .about { max-width: 52ch; margin-top: 8px; color: var(--muted); }
 
   .total { margin-bottom: 12px; }
@@ -127,7 +127,7 @@
 
   .columns { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 64px; align-items: start; }
   .ties { padding-top: 40px; scroll-margin-top: calc(var(--bar) + 40px); outline: none; }
-  h2 { font-size: 28px; font-weight: 800; letter-spacing: -0.03em; }
+  h2 { font: 460 34px/1.15 Newsreader, 'Newsreader Backup', Georgia, serif; letter-spacing: -0.02em; }
   .ties ul { display: grid; grid-template-columns: 1fr 1fr; column-gap: 24px; margin-top: 14px; border-top: 1px solid var(--rule); }
   .ties li { min-width: 0; border-bottom: 1px solid var(--rule); }
   .ties li button { display: block; width: 100%; padding: 9px 10px 10px; border: 0; background: none; text-align: left; line-height: 1.3; }
@@ -143,8 +143,10 @@
 
   .beside { position: sticky; top: calc(var(--bar) + 56px); max-height: calc(100vh - var(--bar) - 72px); margin-top: 40px; overflow-y: auto; }
   .tie-proof + .tie-proof { margin-top: 26px; padding-top: 24px; border-top: 1px solid var(--rule); }
-  .tie-proof h3 { font-size: 20px; }
-  .tie-proof > blockquote, .tie-proof > .note { margin-top: 10px; font-size: 22px; line-height: 1.4; letter-spacing: -0.01em; text-wrap: pretty; }
+  .tie-proof h3 { font: 500 23px/1.25 Newsreader, 'Newsreader Backup', Georgia, serif; letter-spacing: -0.01em; }
+  .tie-proof > :is(blockquote, .note) { margin-top: 10px; font-size: 19px; line-height: 1.45; text-wrap: pretty; }
+  /* As on Compare: the serif is for a source's own words. Our notes are set like the rest of the page. */
+  .tie-proof > blockquote { font: 420 22px/1.42 Newsreader, 'Newsreader Backup', Georgia, serif; }
   .from { margin-top: 12px; font-size: 14px; color: var(--muted); }
   .from a { color: var(--ink); }
   details { margin-top: 10px; color: var(--muted); }
@@ -167,6 +169,6 @@
     .ties { padding-top: 32px; scroll-margin-top: 110px; }
     .ties ul { grid-template-columns: 1fr; }
     .under { --wait: 100dvh; padding: 16px 10px 22px; }
-    .tie-proof > blockquote, .tie-proof > .note { font-size: 18px; }
+    .tie-proof > blockquote { font-size: 20px; } .tie-proof > .note { font-size: 17px; }
     }
 </style>
