@@ -188,6 +188,8 @@ summary { cursor: pointer; padding: 4px 0; font-size: 14px; }
 h3 { font-size: 17px; }
 
 .trend .value { font-size: 14px; color: var(--muted); }
+/* Tall enough to hit, without moving anything around it. */
+.trend a { display: inline-block; padding: 4px 0; margin-block: -4px; } @media (max-width: 899px) { .trend .value a { padding-block: 14px; margin-block: -14px; } }
 .trend h3 { font: 500 23px/1.25 Newsreader, 'Newsreader Backup', Georgia, serif; letter-spacing: -0.01em; }
 .trend .value strong { font: 460 34px/1.2 Newsreader, 'Newsreader Backup', Georgia, serif; font-variant-numeric: lining-nums; letter-spacing: -0.015em; color: var(--ink); margin-right: 6px; }
 .trend polyline { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; }

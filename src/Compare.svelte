@@ -13,6 +13,7 @@
   import { layoutNetwork, type Group } from './lib/network.ts'
   import { measure } from './lib/measure.svelte.ts'
   import { proofOf } from './lib/proof.ts'
+  import { checkRecord, goneNotice } from './lib/shared.ts'
   import { investorsAddress } from './lib/summary.ts'
   import type { Atlas, EvidenceRecord, EvidenceState } from './lib/types.ts'
   interface Props { atlas: Atlas; evidence: EvidenceRecord[] | null; evidenceState: EvidenceState; onretry: () => Promise<void>; left: string; right: string; investor?: string; view?: string; records: (string | undefined)[] }
@@ -24,14 +25,17 @@
   const groups = $derived({ leftOnly: named(result.leftOnly), shared: named(result.shared), rightOnly: named(result.rightOnly) })
   const all = $derived([...groups.leftOnly, ...groups.shared, ...groups.rightOnly])
   const missing = $derived([left, right].filter((id, i) => !all.some((x) => (i ? x.rightEvidence : x.leftEvidence).length)))
-  // An investor in the address that belongs to neither company is ignored.
   const selected = $derived(all.find((x) => x.id === investor) ?? null)
+  // An investor in the address that belongs to neither company opens nothing, and the page says why.
+  const stranger = $derived(!investor || selected ? null : atlas.byId.has(investor) ? `We have no recorded investment by ${name(investor)} in ${name(left)} or ${name(right)}. That is a gap in our sources, not proof that there was none.` : 'The investor in this link is not in our data, so none is selected.')
   const VIEWS: Record<Group, string> = { leftOnly: 'left', shared: 'both', rightOnly: 'right' }, ORDER = Object.keys(VIEWS) as Group[]
   // A chosen investor decides the group, so the two can never disagree. Without one, it is the group in the address.
   const group = $derived(ORDER.find((g) => groups[g].some((x) => x.id === selected?.id)) ?? ORDER.find((g) => VIEWS[g] === view) ?? (groups.shared.length ? 'shared' : groups.leftOnly.length >= groups.rightOnly.length ? 'leftOnly' : 'rightOnly'))
   const sides = $derived([left, right].map((id, i) => {
     const positions = (i ? selected?.rightEvidence : selected?.leftEvidence) ?? []
-    return { id, name: name(id), proof: selected && evidence ? proofOf(atlas, evidence, selected.id, id, positions, records[i]) : null }
+    const proof = selected && evidence ? proofOf(atlas, evidence, selected.id, id, positions, records[i]) : null
+    const gone = !!selected && !!evidence && checkRecord(proof?.records ?? [], records[i]) === 'gone'
+    return { id, name: name(id), proof, notice: gone ? goneNotice(name(id), !!proof) : null }
   }))
 
   // What the reader is looking for. Everything below follows from these two and the comparison.
@@ -91,7 +95,8 @@
     keys.forEach((key, i) => { if (key) query.set(i ? 'rightRecord' : 'leftRecord', key) })
     return `#/compare/${a}/${b}${query.size ? `?${query}` : ''}`
   }
-  const change = (a: string, b: string) => { reset(); location.hash = address(a, b, selected?.id) }
+  // The chosen investor comes along if the new pair has it.
+  const change = (a: string, b: string) => { const next = compareInvestors(a, b, atlas.links), stays = [...next.leftOnly, ...next.shared, ...next.rightOnly].some((x) => x.id === selected?.id); reset(); location.hash = address(a, b, stays ? selected?.id : undefined) }
   const swap = () => { location.hash = address(right, left, selected?.id, group === 'leftOnly' ? 'rightOnly' : group === 'rightOnly' ? 'leftOnly' : 'shared', records.toReversed()) }
   // No investor is in two groups, so showing another group also lets go of the chosen one.
   const show = (g: Group) => { if (g !== group) location.hash = address(left, right, undefined, g) }
@@ -161,6 +166,7 @@
     <h1>Who invested in both <button aria-haspopup="dialog" onclick={() => pickLeft?.show()}>{name(left)}</button> and <span class="last"><button aria-haspopup="dialog" onclick={() => pickRight?.show()}>{name(right)}</button>?</span></h1>
     {#if left !== right}<button class="swap" onclick={swap}>Swap sides</button>{/if}
   </div>
+  {#if stranger && left !== right}<p class="notice" role="status">{stranger}</p>{/if}
   {#if left === right}<p class="answer">That is {name(left)} twice. Choose a different company above.</p>
   {:else if missing.length}<p class="answer">We have no recorded investors in {missing.map(name).join(' or ')}.</p><p class="caveat">That is a gap in our sources. It doesn’t mean nobody invested. Choose another company above.</p>
     {#if all.length}{@const known = missing.includes(left) ? right : left}<p class="instead"><a href={investorsAddress(known)}>See {name(known)}’s {all.length} recorded investor{all.length === 1 ? '' : 's'}</a></p>{/if}
@@ -196,6 +202,7 @@
   main > :global(:not(.picked)) :global(:is(a, button, input, select)), .caveat { scroll-margin-block: calc(var(--bar) + 16px) calc(var(--cover) + 16px); }
   .answer { margin: 10px 0 18px; font: 21px/30px Newsreader, 'Newsreader Backup', Georgia, serif; } .answer b { font-weight: 650; }
   .caveat { max-width: 62ch; margin: 30px 0 48px; font-size: 14px; line-height: 21px; color: var(--muted); } .answer + .caveat { margin-top: -26px; }
+  .notice { max-width: 72ch; margin-top: 14px; padding: 10px 14px; border-left: 3px solid var(--red); background: var(--sheet); font-size: 15px; line-height: 22px; }
   .instead { margin: -40px 0 48px; } .instead a { display: inline-block; padding: 10px 0; font-weight: 600; }
   .picked { position: sticky; z-index: 2; bottom: 0; animation: arrive 0.18s ease-out; }
   /* A fade only. If the panel slid in, its foot would start outside the window and the browser could scroll the page after it. */
@@ -204,6 +211,6 @@
   .question + .answer { margin-top: 12px; }
   main.compact {
     max-width: 720px; padding: 22px 20px 0; .question { display: block; } h1 { font-size: clamp(25px, 8.2vw, 31px); } h1 button { text-underline-offset: 5px; } h1 button::before { content: ''; position: absolute; inset: -5px 0; }
-    .answer { margin: 0 0 16px; font-size: 19px; line-height: 27px; } .answer + .caveat { margin-top: 0; }
+    .notice { margin: 0 0 14px; } .answer { margin: 0 0 16px; font-size: 19px; line-height: 27px; } .answer + .caveat { margin-top: 0; }
   }
 </style>

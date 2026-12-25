@@ -3,7 +3,7 @@
   // Everything a visitor can choose is in the address: see companyHash in lib/profile.ts. #/company/nvidia/backs opens one whole list.
   import { onMount, tick, untrack } from 'svelte'
   import { money, tieOf } from './lib/atlas.js'
-  import { NO_RECORD, claimOf, openingRecord } from './lib/explore.js'
+  import { NO_RECORD, openingRecord } from './lib/explore.js'
   import { KINDS } from './lib/kinds.ts'
   import { companyHash, historyOf, inRound, linkAt, roundAt, sectionsOf } from './lib/profile.ts'
   import { shortName } from './lib/world.js'
@@ -135,7 +135,7 @@
       <div class="side"><h2 id="name-{s.id}"><b>{s.list.length}</b> {s.name}</h2><p>{s.note}</p>{#if lit}<p class="now">{rows.filter((n) => n.hit).length} of {s.list.length} {round.who.length === 1 ? 'is' : 'are'} on record in the {round.brief} round, listed first.</p>{/if}</div>
       <div class="body">
         <ul class="list">{#each some as n (n.id)}{@const on = listed && row.id === n.id && group === s.id}
-          <li class={[lit && (n.hit ? 'in' : 'out')]}><button data-id={n.id} aria-expanded={on} class={[on && 'on']} aria-label="{claimOf(atlas, n.link)}{lit ? (n.hit ? `, in the ${round.brief} round` : '') : ''}. Evidence" onclick={() => pick(n, s.id)}>
+          <li class={[lit && (n.hit ? 'in' : 'out')]}><button data-id={n.id} aria-expanded={on} class={[on && 'on']} onclick={() => pick(n, s.id)}>
               <span class="name"><i>{n.name}</i></span>{#if !s.cash}<span class="role">{n.role}</span>
               {:else if lit}<span>{n.hit ? [round.brief, round.name ?? round.status].filter(Boolean).join(', ') : 'Not on record in this round'}</span><span class="own">{n.hit ? n.hit.part ?? 'Amount unavailable' : ''}</span>
               {:else}<span>{n.last ? [n.last.brief ?? 'No date', n.last.what].filter(Boolean).join(', ') : ''}</span><span class="own">{n.part ?? ''}</span>{/if}</button>
@@ -153,10 +153,11 @@
   button { padding: 0; border: 0; background: none; text-align: left; }
   .head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 32px; padding: 28px 0 24px; }
   .place { font-size: 15px; color: var(--muted); }
-  .acts { display: flex; gap: 26px; font-size: 15px; } .acts a { font-weight: 600; color: var(--red); text-decoration: none; } .acts a:hover { text-decoration: underline; text-underline-offset: 4px; }
+  .acts { display: flex; gap: 26px; font-size: 15px; } .acts a { padding-block: 1px; font-weight: 600; color: var(--red); text-decoration: none; } .acts a:hover { text-decoration: underline; text-underline-offset: 4px; }
   h1, .about, .facts { grid-column: 1 / -1; }
   h1 { margin: 6px 0 10px -0.04em; font: 460 clamp(48px, calc(56vw / var(--letters)), 86px)/1 Newsreader, 'Newsreader Backup', Georgia, serif; letter-spacing: -0.03em; }
   .about { font: 420 22px/1.35 Newsreader, 'Newsreader Backup', Georgia, serif; text-wrap: pretty; }
+  dd a { display: inline-block; padding: 5px 0; margin-block: -5px; }
   .facts { display: flex; flex-wrap: wrap; gap: 12px 64px; margin-top: 20px; } .facts:empty { display: none; } .facts div { display: flex; flex-direction: column-reverse; justify-content: flex-end; }
   dt { font-size: 14px; color: var(--muted); } dd { font: 460 34px/1.15 Newsreader, 'Newsreader Backup', Georgia, serif; font-variant-numeric: lining-nums; letter-spacing: -0.015em; }
   dd a { margin-left: 10px; font: 500 14px/1 'Libre Franklin', 'Franklin Backup', Arial, sans-serif; letter-spacing: 0; color: var(--muted); }
@@ -178,18 +179,18 @@
   .in i { background: var(--mark); box-shadow: -4px 0 var(--mark), 4px 0 var(--mark); } .out .name { color: var(--muted); }
   button:hover i, .on i { text-decoration: underline; text-underline-offset: 5px; } .on i { color: var(--red); text-decoration-thickness: 2px; }
   .steps { display: flex; flex-wrap: wrap; align-items: center; gap: 0 22px; border-top: 1px solid var(--rule); font-size: 14px; color: var(--muted); } .steps button { min-height: 44px; font-size: 15px; font-weight: 600; color: var(--ink); } .steps button:hover { text-decoration: underline; text-underline-offset: 4px; }
-  .onward { padding-top: 24px; font-weight: 600; }
+  .onward { padding-top: 24px; font-weight: 600; } .onward a { display: inline-block; padding: 3px 0; margin-block: -3px; }
 
   @media (max-width: 1080px) { .part { grid-template-columns: minmax(0, 1fr); padding: 26px 0 32px; } .side { position: static; } }
   @media (max-width: 899px) {
     .company { padding: 0 20px 40px; } .lit { padding-bottom: 100px; }
     .head { display: flex; flex-direction: column; padding: 18px 0 14px; } .acts { order: 1; gap: 28px; margin-top: 6px; line-height: 44px; }
-    h1 { font-size: clamp(38px, calc(146vw / var(--letters)), 66px); text-wrap: balance; } .about { font-size: 20px; } .facts { gap: 10px 34px; margin-top: 14px; } dd { font-size: 28px; }
+    h1 { font-size: clamp(38px, calc(146vw / var(--letters)), 66px); text-wrap: balance; } .about { font-size: 20px; } .facts { gap: 10px 34px; margin-top: 14px; } dd { font-size: 28px; } dd a { padding-block: 15px; margin-block: -15px; }
     .jumps { margin: 0 -20px; padding: 0 20px; } .jumps nav { gap: 24px; }
     .lamp:not(.strip) { position: absolute; }
     /* On a phone the way out of a highlight stays at the thumb. */
     .strip { position: fixed; z-index: 4; inset: auto 0 0; justify-content: space-between; padding: 2px 20px calc(2px + env(safe-area-inset-bottom)); border-top: 1px solid var(--ink); background: var(--paper); }
     .list > li > button { grid-template-columns: minmax(0, 1fr); min-height: 60px; } .role { grid-column: 1; }
-    .onward a { display: inline-block; line-height: 44px; }
+    .onward a { padding: 0; margin: 0; line-height: 44px; }
   }
 </style>

@@ -141,6 +141,15 @@ test('everything can be reached and closed with the keyboard, and nothing focuse
   await page.keyboard.press('Escape'); await expect(claim(page)).toHaveCount(0); await expect(page).toHaveURL(/#\/company\/duolingo$/)
 })
 
+test('a screen reader hears a whole row: the name, the date, the round and the amount', async ({ page }) => {
+  await at(page, 'openai')
+  await expect(page.locator('#tie-funded [data-id="softbank"]')).toHaveAccessibleName(/^SoftBank Mar 2026, Closed \$30B \(committed; since completed\)$/)
+  await expect(page.locator('#tie-funded [data-id="microsoft"]')).toHaveAccessibleName(/^Microsoft Mar 2026, Closed Amount unavailable$/)
+  await row(page, 'Oct 2024').locator('.light').click()
+  await expect(page.locator('#tie-funded [data-id="microsoft"]')).toHaveAccessibleName(/^Microsoft Oct 2024/)
+  await expect(page.locator('#tie-funded .out button').first()).toHaveAccessibleName(/Not on record in this round$/)
+})
+
 test('moving to a section does not animate when motion is reduced', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await at(page, 'openai')
@@ -184,6 +193,7 @@ for (const [width, height] of [[320, 568], [375, 667], [768, 1024], [1000, 700],
           const cells = [...line.querySelectorAll('h1, h3, b, i, small, .size span, .valued span, .own, .role, .acts a, .place, .light, .lamp p, .lamp button, .lid button')].filter((e) => shown(e) && !e.closest('.jumps nav') && !(line.matches('[data-round]') && e.closest('.under')) && e.textContent!.trim()).map((e) => { const r = document.createRange(); r.selectNodeContents(e.querySelector('.sr') ? e.firstChild! : e); return { e, r: r.getBoundingClientRect() } })
           cells.forEach((a, i) => cells.slice(i + 1).forEach((b) => { if (!a.e.contains(b.e) && !b.e.contains(a.e) && a.r.left < b.r.right - 1 && b.r.left < a.r.right - 1 && a.r.top < b.r.bottom - 5 && b.r.top < a.r.bottom - 5) out.push(`${a.e.textContent!.slice(0, 20)} on ${b.e.textContent!.slice(0, 20)}`) }))
         }
+        for (const e of document.querySelectorAll('main a')) if (shown(e) && e.getBoundingClientRect().height < (small && e.matches('.took a, .facts a, .value a') ? 43.5 : 23.5)) out.push(`small link: ${e.textContent!.slice(0, 30)} ${e.getBoundingClientRect().height}`)
         if (small) for (const e of document.querySelectorAll('main button, .jumps a, .acts a, .onward a, .sources a')) if (shown(e) && e.getBoundingClientRect().height < 43.5) out.push(`tap: ${e.textContent!.slice(0, 30)} ${e.getBoundingClientRect().height}`)
         return out
       }, width < 900)

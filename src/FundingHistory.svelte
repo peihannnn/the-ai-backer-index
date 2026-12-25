@@ -54,6 +54,8 @@
   .hit i { background: var(--mark); box-shadow: -4px 0 var(--mark), 4px 0 var(--mark); }
   .on { color: var(--red); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; }
   .doubt { margin-top: 6px; } .doubt button { min-height: 24px; font-size: 14px; font-weight: 600; color: var(--ink); text-decoration: underline dashed; text-underline-offset: 4px; } .doubt .on { color: var(--red); }
+  /* Tall enough to hit, without moving anything around it. */
+  .took a { display: inline-block; padding: 2px 0; margin: -2px 0; }
   .under { grid-column: 1 / -1; min-width: 0; margin: 12px 0 0 20px; }
   @media (max-width: 1240px) { ol > li { grid-template-columns: repeat(3, minmax(0, 1fr)); } .took { grid-column: 1 / -1; } }
   @media (max-width: 899px) {
@@ -61,6 +63,7 @@
     .when { grid-column: 1 / -1; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0 12px; } .light { min-height: 44px; }
     .size b, .valued b { font-size: 28px; } .size span, .valued span { line-height: 24px; }
     ul li { width: 100%; justify-content: space-between; } ul button, .more, .doubt button { min-height: 44px; } ul small { text-align: right; }
+    .took a { padding: 4px 0 20px; margin: -4px 0 -20px; }
     .chosen { box-shadow: -11px 0 var(--paper), -14px 0 var(--red); } .under { margin-left: 0; }
   }
   @media (max-width: 420px) { .when { grid-template-columns: minmax(0, 1fr) auto; } .when p { grid-column: 1; grid-row: 2; } .light { grid-column: 2; grid-row: 1 / 3; } }

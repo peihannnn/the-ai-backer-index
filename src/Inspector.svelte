@@ -4,6 +4,7 @@
   import { FILTERS, claimOf, openingRecord, partOf, readLink, sameAs, sourcesOf, termsAndSince } from './lib/explore.js'
   import { companyHash } from './lib/profile.ts'
   import EvidenceWait from './EvidenceWait.svelte'
+  import { checkRecord, goneNotice } from './lib/shared.ts'
   import { shortName } from './lib/world.js'
   // preview: this link belongs to another view than the one on the map. back: the link the map is still showing.
   let { atlas, evidence, evidenceState, onretry, focus, pair, link, record, group, preview, back, phone, mapped, onlook, onunlook, onplace, onrecord, onclose, onexplore } = $props()
@@ -36,7 +37,7 @@
   {/if}
   <h2 id="claim" tabindex="-1">{claimOf(atlas, link)}</h2>
   {#if !evidence}<EvidenceWait {evidenceState} home="#claim" {onretry} />{:else}
-  {#if record && !found}<p class="notice" role="status">The record in this link is no longer in our data. This is the latest one we have for the same relationship.</p>{/if}
+  {#if checkRecord(list, record) === 'gone'}<p class="notice" role="status">{goneNotice(null, true)}</p>{/if}
   <p class="when"><b>{now.date ?? 'Date not recorded'}</b><span>{now.what ?? `${kindOf(link)} record`}</span></p>
   {#if !now.dated && now.date}<p class="status">This is the date of the report. It doesn’t say when it happened.</p>{/if}
   {#if item.reported}<p class="status">Press report, not confirmed by the companies.</p>{/if}

@@ -6,7 +6,7 @@
   import EvidenceRecords from './EvidenceRecords.svelte'
   import { announcement, briefer, termsOf, type Figure, type Proof } from './lib/proof.ts'
   import type { EvidenceState } from './lib/types.ts'
-  interface Side { id: string; name: string; proof: Proof | null }
+  interface Side { id: string; name: string; proof: Proof | null; /** What to say when the record the address names is gone. */ notice: string | null }
   interface Props { investor: string; sides: Side[]; sources: EvidenceState; onretry: () => Promise<void>; compact: boolean; room: number; expanded: boolean; onexpand: () => void; onrecord: (side: number, key: string) => Promise<void>; onclose: (e: MouseEvent) => void }
   let { investor, sides, sources, onretry, compact, room, expanded, onexpand, onrecord, onclose }: Props = $props()
   const known = $derived(sides.filter((s) => s.proof))
@@ -51,7 +51,9 @@
   </div>
   <p class="sr" role="status">{said}</p>
   {#if sources !== 'ready'}<EvidenceWait evidenceState={sources} home="#evidence-title" {onretry} />
-  {:else if compact}
+  {:else}
+  {#each sides as s (s.id)}{#if s.notice}<p class="notice" role="status">{s.notice}</p>{/if}{/each}
+  {#if compact}
     <!-- The summary is a real table, so a screen reader can say which company a figure belongs to. -->
     <table>
       <thead><tr><td></td>{#each sides as s (s.id)}<th scope="col">{s.name}</th>{/each}</tr></thead>
@@ -75,7 +77,7 @@
           <div class="records"><EvidenceRecords proof={s.proof} company={s.name} first={firsts[i]!} onrecord={(key) => choose(i, key)} /></div>
         {:else}<div class="no-record"><p class="missing">{NO_RECORD}</p>{@render unknown(s.name)}</div>{/if}
       </section>{/each}</div>
-  {/if}
+  {/if}{/if}
 </section>
 
 <style>
@@ -98,6 +100,7 @@
   dl { display: grid; grid-template-columns: 1.25fr 1fr; gap: 20px; padding: 12px 0 13px; border-bottom: 1px solid var(--rule); } .date b { font: 460 24px/42px Newsreader, 'Newsreader Backup', Georgia, serif; font-variant-numeric: lining-nums; } dd b, td b { font-weight: 600; } td b.amount { font-weight: 460; }
   .missing { font: italic 19px/26px Newsreader, 'Newsreader Backup', Georgia, serif; color: var(--muted); } .no-record > .missing, .main-figures .missing { display: block; font-size: 25px; line-height: 42px; } dl:not(.main-figures) .missing { font-size: 17px; line-height: 24px; }
   .why { max-width: 46ch; font-size: 15px; line-height: 22px; color: var(--muted); }
+  .notice { max-width: 110ch; margin: 2px 0 10px; padding: 8px 14px; border-left: 3px solid var(--red); background: var(--paper); font-size: 15px; line-height: 22px; }
   .records { padding-top: 10px; min-width: 0; }
   :global(.compact) {
     .evidence-panel { height: auto; max-height: 64dvh; padding-bottom: calc(20px + env(safe-area-inset-bottom)); }

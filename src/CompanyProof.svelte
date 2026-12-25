@@ -3,6 +3,7 @@
   // What each record says about money comes from lib/explore.js, as on Explore and Compare.
   import { claimOf, openingRecord, partOf, readLink, sameAs, sourcesOf, termsAndSince } from './lib/explore.js'
   import { doubtsIn, onExplore } from './lib/profile.ts'
+  import { checkRecord, goneNotice } from './lib/shared.ts'
   import { across, lineOf, oneWay } from './lib/ties.ts'
   import { shortName } from './lib/world.js'
   import EvidenceWait from './EvidenceWait.svelte'
@@ -27,7 +28,7 @@
 <section class="tie-proof" aria-labelledby="claim">
   <div class="lid"><TieGlyph kind={lineOf(link)} arrow={oneWay(link)} lit /><h3 id="claim" tabindex="-1">{claimOf(atlas, link)}</h3><button onclick={onclose}>Close{' '}<span class="sr">the evidence</span></button></div>
   {#if !now}<EvidenceWait {evidenceState} home="#claim" {onretry} />{:else}
-    {#if record && !found}<p class="notice" role="status">The record in this link is no longer in our data. This is the latest one we have for the same relationship.</p>{/if}
+    {#if checkRecord(list, record) === 'gone'}<p class="notice" role="status">{goneNotice(null, true)}</p>{/if}
     <!-- Above what it changes, so that on a phone the change is seen. -->
     {#if list.length > 1}<div class="others" role="group" aria-label="Records of this relationship, by date"><span>{list.length} records</span>{#each list as r (r.key)}<button aria-pressed={r === now} title={[r.what, r.contribution && partOf(r)].filter(Boolean).join(', ') || undefined} onclick={() => onrecord(r.key)}>{r.brief ?? 'No date'}</button>{/each}</div>{/if}
     <div class="read">

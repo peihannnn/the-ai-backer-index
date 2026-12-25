@@ -721,3 +721,33 @@ test('a source can be followed the moment the panel opens, and the network stays
   await expect(panel(page).locator('[data-ref="1"]')).toBeFocused()
   await expect.poll(async () => { const n = (await investor(page, 'amazon').boundingBox())!, p = (await panel(page).boundingBox())!; return n.y > 60 && n.y + n.height <= p.y }).toBe(true)
 })
+
+test('a record that is gone is said to be gone, on its own side, until another is chosen', async ({ page }) => {
+  const notice = panel(page).locator('.notice')
+  await page.goto(`${PAIR}?investor=microsoft&leftRecord=gone`)
+  await expect(notice).toHaveText('The OpenAI record in this link is no longer in our data. This is another one we have for the same relationship.')
+  const evidence = panel(page).getByText('OpenAI evidence')
+  if (await evidence.isVisible()) await evidence.click()
+  await panel(page).getByRole('button', { name: /^Oct 2024/ }).click()
+  await expect(notice).toHaveCount(0)
+  // SoftBank has no Anthropic record at all, so nothing stands in for the missing one.
+  await page.goto(`${PAIR}?investor=softbank&rightRecord=gone`)
+  await expect(notice).toHaveText('The Anthropic record in this link is no longer in our data.')
+  await page.goto(`${PAIR}?investor=microsoft&leftRecord=gone&rightRecord=gone`); await expect(notice).toHaveCount(2)
+  await page.goto(`${PAIR}?investor=microsoft`); await expect(panel(page)).toContainText('$122B'); await expect(notice).toHaveCount(0)
+})
+
+test('an investor that is unknown, or that backed neither company, is explained and opens nothing', async ({ page }) => {
+  const notice = page.locator('main > .notice')
+  await page.goto(`${PAIR}?investor=nobody-here`)
+  await expect(notice).toHaveText('The investor in this link is not in our data, so none is selected.'); await expect(panel(page)).toHaveCount(0)
+  await page.goto(`${PAIR}?investor=mihoyo`)
+  await expect(notice).toContainText('We have no recorded investment by'); await expect(notice).toContainText('in OpenAI or Anthropic. That is a gap in our sources, not proof that there was none.')
+  await page.locator('main [data-id]').first().click()
+  await expect(notice).toHaveCount(0); await expect(panel(page)).toBeVisible()
+  // Changing a company is not a broken link: an investor the new pair lacks is let go without a word.
+  await page.goto(`${PAIR}?investor=whale-rock-capital`); await expect(panel(page)).toBeVisible()
+  await page.getByRole('heading', { level: 1 }).getByRole('button', { name: 'Anthropic' }).click()
+  await pick(page).getByRole('combobox').fill('Duolingo'); await page.keyboard.press('Enter')
+  await expect(h1(page)).toContainText('Duolingo'); await expect(notice).toHaveCount(0); await expect(page).not.toHaveURL(/investor=/)
+})
