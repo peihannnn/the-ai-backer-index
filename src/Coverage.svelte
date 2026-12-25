@@ -21,15 +21,15 @@
 
 <style>
   section { margin: 112px 0 88px; padding-top: 24px; border-top: 1px solid var(--ink); }
-  h2 { max-width: 17em; font: 460 38px/1.1 Newsreader, Georgia, serif; letter-spacing: -0.02em; text-wrap: balance; } h3 { font: 500 22px/28px Newsreader, Georgia, serif; letter-spacing: 0; }
+  h2 { max-width: 17em; font: 460 38px/1.1 Newsreader, 'Newsreader Backup', Georgia, serif; letter-spacing: -0.02em; text-wrap: balance; } h3 { font: 500 22px/28px Newsreader, 'Newsreader Backup', Georgia, serif; letter-spacing: 0; }
   dl { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 32px; border-block: 1px solid var(--rule); }
   dl div { display: flex; flex-direction: column-reverse; justify-content: flex-end; padding: 18px 24px 18px 0; } dl div + div { padding-left: 24px; border-left: 1px solid var(--rule); }
-  dd { font: 460 62px/1 Newsreader, Georgia, serif; letter-spacing: -0.02em; font-variant-numeric: lining-nums; } dt { margin-top: 6px; font-size: 15px; line-height: 21px; color: var(--muted); }
+  dd { font: 460 62px/1 Newsreader, 'Newsreader Backup', Georgia, serif; letter-spacing: -0.02em; font-variant-numeric: lining-nums; } dt { margin-top: 6px; font-size: 15px; line-height: 21px; color: var(--muted); }
   .halves { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 520px); gap: 88px; margin-top: 36px; }
   .reading { font-size: 14px; color: var(--muted); }
   ul { margin-top: 12px; } li { display: grid; grid-template-columns: 92px 1fr 32px; align-items: center; min-height: 34px; border-bottom: 1px solid var(--rule); font-size: 15px; } li b { font-weight: 550; text-align: right; font-variant-numeric: tabular-nums; }
   .marks { display: flex; gap: min(7px, 1.1%); } i { width: 1.5px; height: 15px; background: var(--ink); }
-  .method p { margin-top: 10px; font: 420 18px/27px Newsreader, Georgia, serif; } a { text-decoration-thickness: 1px; text-underline-offset: 4px; } a:hover { text-decoration-thickness: 2px; }
+  .method p { margin-top: 10px; font: 420 18px/27px Newsreader, 'Newsreader Backup', Georgia, serif; } a { text-decoration-thickness: 1px; text-underline-offset: 4px; } a:hover { text-decoration-thickness: 2px; }
   @media (max-width: 1180px) { .halves { gap: 48px; } }
   @media (max-width: 899px) {
     section { margin: 72px 0 56px; } h2 { font-size: 28px; } .marks { gap: 3px; } i { width: 1px; } .halves { display: block; } .method { margin-top: 36px; } .method a { display: inline-block; padding: 9px 0; }

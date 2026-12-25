@@ -7,10 +7,12 @@
   import { FILTERS, NO_RECORD, ONE_WAY, START, VERB, along, alsoWork, claimOf, countsOf, exploreHash, firstOf, layout, openingRecord, pairsOf, partOf, readLink, recordKey, sample } from './lib/explore.js'
   import { KINDS, creatures } from './lib/creatures.js'
   import { shortName } from './lib/world.js'
+  import EvidenceWait from './EvidenceWait.svelte'
   import Inspector from './Inspector.svelte'
-  let { atlas, evidence, id = null, to = null, query = {}, onsearch } = $props()
+  let { atlas, evidence, evidenceState, onretry, id = null, to = null, query = {}, onsearch } = $props()
 
   const focus = $derived(atlas.byId.get(id ?? START)), name = $derived(shortName(focus)), looks = $derived(creatures(atlas))
+  const centre = $derived(focus.id)
   const filter = $derived(FILTERS.some((f) => f.id === query.filter) ? query.filter : 'all')
   const kind = $derived(FILTERS.find((f) => f.id === filter)), cash = $derived(filter === 'funded' || filter === 'backs')
   const counts = $derived(countsOf(atlas, focus.id)), every = $derived(pairsOf(atlas, focus.id, filter))
@@ -30,8 +32,9 @@
   // On its side, a phone is too low for the map.
   const view = $derived(flat ? 'list' : query.view === 'list' ? 'list' : 'map')
   const pen = document.createElement('canvas').getContext('2d')
-  const measure = (text, size) => { pen.font = size > 24 ? `700 ${size}px Baskerville, Georgia, serif` : `700 ${size}px 'Libre Franklin', Arial, sans-serif`; return pen.measureText(text).width }
-  document.fonts?.ready.then(() => ready++)
+  const measure = (text, size) => { pen.font = size > 24 ? `700 ${size}px Baskerville, Georgia, serif` : `700 ${size}px 'Libre Franklin', 'Franklin Backup', Arial, sans-serif`; return pen.measureText(text).width }
+  document.fonts.ready.then(() => ready++)
+  $effect(() => { const again = () => ready++; document.fonts.addEventListener('loadingdone', again); return () => document.fonts.removeEventListener('loadingdone', again) })
 
   // Beside the evidence panel, a small screen has room for the phone's map only.
   const tight = $derived(wide < (pair ? 1366 : 980))
@@ -49,7 +52,7 @@
     if (moved && !('filter' in change)) arrived().then(keep)
     if (instead) location.replace(next); else location.hash = next
   }
-  const pick = (l) => ({ type: l.type, from: l.from, record: openingRecord(atlas, evidence, l).key })
+  const pick = (l) => ({ type: l.type, from: l.from, record: evidence ? openingRecord(atlas, evidence, l).key : null })
   // Another view keeps the chosen company if it has a place there, and lets go of it if not.
   function show(id) {
     const p = pairsOf(atlas, focus.id, id).find((p) => p.id === to)
@@ -81,7 +84,7 @@
   // ---- Panning and zooming, remembered for this step of the browser's history.
   let cam = $state({ x: 0, y: 0, k: 1 }), drag = $state(null), dragged = false
   const moved = $derived(cam.x || cam.y || cam.k !== 1)
-  $effect(() => { void focus.id; void filter; untrack(() => { const was = history.state?.cam; cam = was && was.w === wide ? { x: was.x, y: was.y, k: was.k } : { x: 0, y: 0, k: 1 } }) })
+  $effect(() => { void centre; void filter; untrack(() => { const was = history.state?.cam; cam = was && was.w === wide ? { x: was.x, y: was.y, k: was.k } : { x: 0, y: 0, k: 1 } }) })
   const keep = () => history.replaceState({ ...history.state, cam: { ...cam, w: wide } }, '')
   const hold = (c) => ({ k: c.k, x: Math.max(-w * c.k * 0.6, Math.min(w * c.k * 0.6, c.x)), y: Math.max(-h * c.k * 0.6, Math.min(h * c.k * 0.6, c.y)) })
   function zoom(by) { const k = Math.max(0.6, Math.min(2.2, cam.k * by)); cam = hold({ k, x: (cam.x * k) / cam.k, y: (cam.y * k) / cam.k }); keep() }
@@ -92,11 +95,11 @@
   function wheel(e) { if (!e.ctrlKey && !e.metaKey) return; e.preventDefault(); zoom(Math.exp(-e.deltaY * 0.004)) }
 
   let over = $state(null), find = $state(''), order = $state('records')
-  $effect(() => { void focus.id; void filter; find = '' })
+  $effect(() => { void centre; void filter; find = '' })
   const plain = (s) => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')
   // What the table says about each company: the latest confirmed round, or the record chosen for it.
   const table = $derived(view !== 'list' ? [] : pairs.map((p) => {
-    const read = cash ? readLink(atlas, evidence, p.link) : [], mine = cash && p.id === to && !preview ? read.find((x) => x.key === query.record) : null
+    const read = cash && evidence ? readLink(atlas, evidence, p.link) : [], mine = cash && p.id === to && !preview ? read.find((x) => x.key === query.record) : null
     return { ...p, row: mine ?? firstOf(read), chosen: !!mine && mine !== firstOf(read), n: p.links.reduce((s, l) => s + l.evidence.length, 0) }
   }))
   const rows = $derived(table.filter((p) => !plain(find) || [p.company.name, ...p.company.names].some((n) => plain(n).includes(plain(find))))
@@ -110,7 +113,7 @@
 
 <svelte:window bind:innerHeight={high} bind:innerWidth={wide} onkeydown={key} onpointermove={move} onpointerup={up} onpointercancel={up} />
 
-{#snippet beast(c, size)}<img src={looks.get(c.id).src} alt="" draggable="false" style:width="{size * 1.25}px" style:height="{size}px" />{/snippet}
+{#snippet beast(c, size, lazy = false, first = false)}<img loading={lazy ? 'lazy' : 'eager'} fetchpriority={first ? 'high' : 'auto'} sizes={looks.get(c.id).sizes(size * 1.25, size)} srcset={looks.get(c.id).srcset} src={looks.get(c.id).src} alt="" draggable="false" style:width="{size * 1.25}px" style:height="{size}px" />{/snippet}
 
 <main class={['explore', pair && 'open', flat && 'flat']}>
   <div class="main">
@@ -163,7 +166,7 @@
                 <path class="touch" d={line} onpointerenter={() => (over = e.id)} onpointerleave={() => (over = null)} onclick={() => !dragged && select(n)} />
               {/each}
             </svg>
-            <div class="centre" style:left="{map.focus.x}px" style:top="{map.focus.y}px">{@render beast(focus, map.focus.art)}<b style:font-size="{map.focus.size}px">{#each map.focus.lines as l (l)}<span>{l}</span>{/each}</b>{#if !tight}<small>{KINDS[focus.group].label}</small>{/if}</div>
+            <div class="centre" style:left="{map.focus.x}px" style:top="{map.focus.y}px">{@render beast(focus, map.focus.art, false, true)}<b style:font-size="{map.focus.size}px">{#each map.focus.lines as l (l)}<span>{l}</span>{/each}</b>{#if !tight}<small>{KINDS[focus.group].label}</small>{/if}</div>
             {#each map.nodes as n (n.id)}
               <button class={['beast', n.id === to && 'hot', over === n.id && 'near']} data-id={n.id} aria-pressed={n.id === to} aria-label="{says(n)}. {KINDS[n.company.group].label}. Show the evidence." style:left="{n.x}px" style:top="{n.y}px" style:width="{n.wide}px"
                 onpointerenter={() => (over = n.id)} onpointerleave={() => (over = null)} onfocus={() => (over = n.id)} onblur={() => (over = null)} onclick={() => select(n)}>
@@ -180,18 +183,19 @@
       <div class="list">
         <div class="tools"><input type="search" aria-label="Find in this list" placeholder={filter === 'funded' ? 'Find an investor' : 'Find a company'} bind:value={find} />
           <label>Sort by <select bind:value={order}><option value="records">Most records</option><option value="name">Name</option>{#if cash}<option value="date">Latest date</option>{/if}</select></label></div>
-        {#if cash}
+        {#if cash && !evidence && !pair}<EvidenceWait {evidenceState} home=".tools input" {onretry} />{/if}
+        {#if cash && evidenceState !== 'loading'}
           <div class="table" role="table" aria-label={kind.ask(name)}>
             <div class="tr th" role="row"><span role="columnheader">{filter === 'funded' ? 'Investor' : 'Company'}</span><span role="columnheader">Latest recorded round</span><span role="columnheader">{filter === 'funded' ? 'Investor’s contribution' : `${name}’s contribution`}</span><span role="columnheader">Other ties</span><span role="columnheader">Evidence</span></div>
             {#each rows as p (p.id)}
-              <div class={['tr', p.id === to && 'hot']} role="row"><span class="who" role="cell">{@render beast(p.company, 40)}<button data-id={p.id} aria-pressed={p.id === to} aria-label="{says(p)}. Show the evidence." onclick={() => select(p)}><b>{shortName(p.company)}</b><small>{KINDS[p.company.group].label}</small></button></span>
-                <span class="round" role="cell"><b>{p.row.brief ?? 'No date recorded'}</b><small>{p.row.what}{p.chosen ? ' · the one you chose' : ''}{p.row.e.reported ? ' · press report' : ''}{p.row.brief && !p.row.dated ? ' · date of the report' : ''}</small></span>
-                <span class="sum" role="cell"><i class="only">Contribution</i> {partOf(p.row)}</span><span class="ties" role="cell">{#if kinds(p)}<i class="only">Also:</i> {kinds(p)}{:else}<i class="none-yet">None recorded</i>{/if}</span><span class="see" role="cell">{tally(p)}</span></div>
+              <div class={['tr', p.id === to && 'hot']} role="row"><span class="who" role="cell">{@render beast(p.company, 40, true)}<button data-id={p.id} aria-pressed={p.id === to} aria-label="{says(p)}. Show the evidence." onclick={() => select(p)}><b>{shortName(p.company)}</b><small>{KINDS[p.company.group].label}</small></button></span>
+                {#if p.row}<span class="round" role="cell"><b>{p.row.brief ?? 'No date recorded'}</b><small>{p.row.what}{p.chosen ? ' · the one you chose' : ''}{p.row.e.reported ? ' · press report' : ''}{p.row.brief && !p.row.dated ? ' · date of the report' : ''}</small></span>
+                <span class="sum" role="cell"><i class="only">Contribution</i> {partOf(p.row)}</span>{:else}<span class="round unread" role="cell">Round not loaded</span><span class="sum unread" role="cell">Amount not loaded</span>{/if}<span class="ties" role="cell">{#if kinds(p)}<i class="only">Also:</i> {kinds(p)}{:else}<i class="none-yet">None recorded</i>{/if}</span><span class="see" role="cell">{tally(p)}</span></div>
             {:else}<p class="nothing">No {kind.one} matches “{find}”.</p>{/each}
           </div>
-        {:else}
+        {:else if !cash}
           <ul>{#each rows as p (p.id)}
-            <li><button class={[p.id === to && 'hot']} data-id={p.id} aria-pressed={p.id === to} onclick={() => select(p)}>{@render beast(p.company, 40)}<span><b>{shortName(p.company)}</b><small>{KINDS[p.company.group].label}</small></span><span class="claim">{says(p)}{#if p.links.length > 1}<small>Also: {[...new Set(p.links.slice(1).map(kindOf))].join(', ')}</small>{/if}</span><span class="see">{many(p.n, 'record', 'records')}</span></button></li>
+            <li><button class={[p.id === to && 'hot']} data-id={p.id} aria-pressed={p.id === to} onclick={() => select(p)}>{@render beast(p.company, 40, true)}<span><b>{shortName(p.company)}</b><small>{KINDS[p.company.group].label}</small></span><span class="claim">{says(p)}{#if p.links.length > 1}<small>Also: {[...new Set(p.links.slice(1).map(kindOf))].join(', ')}</small>{/if}</span><span class="see">{many(p.n, 'record', 'records')}</span></button></li>
           {:else}<li class="nothing">No connection of {name} matches “{find}”.</li>{/each}</ul>
         {/if}
       </div>
@@ -207,7 +211,7 @@
     {#if to && !pair && counts.all}<p class="lost" role="status">{NO_RECORD} between {name} and {atlas.byId.has(to) ? shortName(atlas.byId.get(to)) : `“${to}”`}. That is a gap in our sources, not proof that there is no tie.</p>{/if}
   </div>
   {#if pair}
-    <Inspector {atlas} {evidence} {focus} {pair} {link} {group} {preview} back={main} {phone} mapped={view === 'map' && !phone} record={query.record} onclose={close} onlook={look} onunlook={unlook} onplace={place} onrecord={(e) => go({ type: link.type, from: link.from, record: recordKey(e) }, true)} onexplore={() => { opened = null; location.hash = exploreHash({ focus: pair.id }) }} />
+    <Inspector {atlas} {evidence} {evidenceState} {onretry} {focus} {pair} {link} {group} {preview} back={main} {phone} mapped={view === 'map' && !phone} record={query.record} onclose={close} onlook={look} onunlook={unlook} onplace={place} onrecord={(e) => go({ type: link.type, from: link.from, record: recordKey(e) }, true)} onexplore={() => { opened = null; location.hash = exploreHash({ focus: pair.id }) }} />
   {/if}
 </main>
 
@@ -266,7 +270,7 @@
   .centre { pointer-events: none; }
   .centre b { margin-top: 4px; font-family: var(--serif); line-height: 1.1; letter-spacing: -0.01em; }
   .centre small { font: 13px/20px ui-monospace, Menlo, monospace; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
-  .verb { position: absolute; padding: 0 6px; border: 0; background: var(--paper); font: 500 14px/20px 'Libre Franklin', Arial, sans-serif; color: var(--ink); white-space: nowrap; transform: translate(-50%, -50%); }
+  .verb { position: absolute; padding: 0 6px; border: 0; background: var(--paper); font: 500 14px/20px 'Libre Franklin', 'Franklin Backup', Arial, sans-serif; color: var(--ink); white-space: nowrap; transform: translate(-50%, -50%); }
   .sentence { position: absolute; z-index: 1; padding: 3px 12px; border: 1px solid var(--red); border-radius: 4px; background: var(--sheet); color: var(--red); font-size: 15px; font-weight: 600; white-space: nowrap; pointer-events: none; transform: translate(-50%, -50%); }
   .tight .verb { padding: 0 4px; }
   .verb.beside { transform: translate(8px, -50%); background: none; }
@@ -307,6 +311,7 @@
   .ties, .tr .see { font-size: 15px; white-space: normal; }
   i { font-style: normal; }
   .none-yet { color: var(--muted); }
+  .unread { font-weight: 400; color: var(--muted); }
   .only { display: none; }
   .list ul { margin-top: 10px; }
   .list li { border-bottom: 1px solid var(--rule); }
@@ -347,7 +352,7 @@
     /* The pair stays on top, small. Its evidence scrolls with the page. */
     .open .main { display: contents; }
     .explore.open > :global(.inspector) { border-left: 0; }
-    .duo { position: sticky; z-index: 2; top: var(--bar); display: grid; grid-template-columns: auto minmax(26px, 1fr) auto 44px; align-items: center; gap: 10px; padding: 6px 8px 6px 14px; border-bottom: 1px solid var(--ink); background: var(--paper); }
+    .duo { position: sticky; z-index: 2; top: var(--bar); display: grid; grid-template-columns: minmax(0, auto) minmax(26px, 1fr) minmax(0, auto) 44px; align-items: center; gap: 10px; padding: 6px 8px 6px 14px; border-bottom: 1px solid var(--ink); background: var(--paper); }
     .shut { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; }
     .duo .shut svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; }
     .duo .shut path { stroke: currentColor; stroke-width: 2; }
@@ -361,12 +366,18 @@
     .round b { display: inline; }
     .only { display: inline; font-weight: 400; color: var(--muted); }
     .ties:has(.none-yet) { display: none; }
-    .duo > span { display: flex; align-items: center; gap: 6px; max-width: 150px; font-size: 15px; line-height: 1.15; }
-    .duo > span :global(img) { width: 48px !important; }
+    /* Two long names can need more room than a phone has. The names wrap first, then the pictures give way. */
+    .duo > span { display: flex; align-items: center; gap: 6px; min-width: 0; max-width: 150px; font-size: 15px; line-height: 1.15; }
+    .duo > span :global(img) { flex: 0 1 48px; width: 48px !important; min-width: 0; }
+    .duo b { flex: 0 1000 auto; min-width: min-content; }
     .duo .on { color: var(--red); }
     .duo .between { max-width: none; color: var(--red); }
     .duo svg { width: 100%; height: 14px; }
     .duo path { fill: none; stroke: var(--red); stroke-width: 3; }
     .duo path.tip { fill: var(--red); stroke: none; }
+  }
+  @media (max-width: 374px) {
+    .duo { grid-template-columns: minmax(0, auto) minmax(18px, 1fr) minmax(0, auto) 44px; gap: 4px; padding: 6px 2px 6px 10px; }
+    .duo > span { gap: 4px; font-size: 14px; }
   }
 </style>

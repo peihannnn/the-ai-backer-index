@@ -1,10 +1,14 @@
+/* Fonts already on the device, resized to take the room of the web fonts until those arrive. */
+@font-face { font-family: 'Newsreader Backup'; src: local('Georgia'); font-weight: 400 700; size-adjust: 95.5%; ascent-override: 77.5%; descent-override: 27.2%; line-gap-override: 0%; }
+@font-face { font-family: 'Franklin Backup'; src: local('Arial'); font-weight: 400 500; size-adjust: 105%; ascent-override: 92.4%; descent-override: 23.8%; line-gap-override: 0%; }
+@font-face { font-family: 'Franklin Backup'; src: local('Arial Bold'), local('Arial-BoldMT'); font-weight: 600 900; size-adjust: 99.5%; ascent-override: 97.5%; descent-override: 25.1%; line-gap-override: 0%; }
 :root {
   /* Black ink on paper, on every page. */
   --paper: #f6f0e3; --sheet: #fdfaf2; --soft: #ebe2cf; --ink: #211d16; --muted: #665e50; --rule: #cdc2ab; --edge: #211d16; --red: #aa391e;
   --money: #211d16; --deal: #211d16; --mark: #e6d5b0; --bar: 68px; --serif: Baskerville, Georgia, serif; color-scheme: light;
 }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.5 'Libre Franklin', 'Franklin Gothic Medium', Arial, sans-serif; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.5 'Libre Franklin', 'Franklin Backup', 'Franklin Gothic Medium', Arial, sans-serif; }
 h1, h2, h3, p, ul, ol, dl, dd, figure, blockquote { margin: 0; padding: 0; }
 ul, ol { list-style: none; }
 h1, h2, h3 { font-weight: 650; line-height: 1.15; letter-spacing: -0.02em; text-wrap: balance; }
@@ -26,7 +30,7 @@ main h1 { scroll-margin-top: calc(var(--bar) + 16px); }
 .row { display: flex; justify-content: space-between; gap: 12px; }
 .dot { display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 50%; }
 
-.brand { display: flex; align-items: center; gap: 12px; font: 560 23px/1 Newsreader, Georgia, serif; letter-spacing: -0.01em; text-decoration: none; white-space: nowrap; }
+.brand { display: flex; align-items: center; gap: 12px; font: 560 23px/1 Newsreader, 'Newsreader Backup', Georgia, serif; letter-spacing: -0.01em; text-decoration: none; white-space: nowrap; }
 .logo { flex: none; width: 30px; }
 .logo path { fill: none; stroke: currentColor; stroke-width: 2; }
 .logo circle { fill: var(--red); }
@@ -40,14 +44,14 @@ header nav a[aria-current]::after { content: ''; position: absolute; inset: auto
 .find > svg { position: absolute; z-index: 1; left: 15px; top: 12px; width: 19px; pointer-events: none; }
 .find > svg, .icon svg { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; }
 .find .picker input { height: 44px; padding: 0 58px 0 46px; border-color: var(--muted); border-radius: 0; text-overflow: ellipsis; }
-.find kbd { position: absolute; right: 14px; top: 12px; font: 600 14px/20px 'Libre Franklin', Arial, sans-serif; color: var(--muted); pointer-events: none; }
+.find kbd { position: absolute; right: 14px; top: 12px; font: 600 14px/20px 'Libre Franklin', 'Franklin Backup', Arial, sans-serif; color: var(--muted); pointer-events: none; }
 .icon { display: grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border: 0; background: none; }
 .icon svg { width: 22px; }
 .icon:hover { color: var(--red); }
 /* The menu hangs from the header, as wide as the window. */
 #menu:not(:popover-open) { display: none; }
 #menu { position: fixed; inset: var(--bar) 0 auto; display: block; width: auto; margin: 0; padding: 0; border: 0; border-bottom: 1px solid var(--ink); background: var(--paper); color: var(--ink); }
-#menu a { display: flex; place-content: initial; align-items: center; min-height: 52px; padding: 0 20px; font: 460 21px/26px Newsreader, Georgia, serif; color: var(--ink); }
+#menu a { display: flex; place-content: initial; align-items: center; min-height: 52px; padding: 0 20px; font: 460 21px/26px Newsreader, 'Newsreader Backup', Georgia, serif; color: var(--ink); }
 #menu a + a { border-top: 1px solid var(--rule); }
 #menu a:hover { background: var(--soft); }
 #menu a[aria-current]::after { inset: 0 auto 0 0; width: 4px; height: auto; }
@@ -275,4 +279,5 @@ td { padding: 4px 0; border-bottom: 1px solid var(--rule); }
   /* On a phone the evidence slides up from the bottom, next to the finger. */
   .home aside:has(.who) { position: fixed; z-index: 6; top: auto; left: 0; right: 0; bottom: 0; max-height: 44vh; padding: 16px; background: var(--paper); border-top: 1px solid var(--edge); box-shadow: 0 -8px 24px rgb(0 0 0 / 0.5); }
 }
+.page button.solid { min-height: 44px; margin-top: 22px; padding: 10px 18px; border: 0; font-size: 16px; }
 .page .intro { font-size: 20px; line-height: 1.45; }

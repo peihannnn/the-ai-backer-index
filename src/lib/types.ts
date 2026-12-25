@@ -62,4 +62,7 @@ export interface Link { type: LinkType; from: string; to: string; evidence: numb
 export interface Stats { companies: number; linked: number; pairs: number; evidence: number; quotes: number; kept: number; named: number; manual: number; sentences: number; reviewed: number; rejected: number; relabelled: number; collected: string }
 
 /** What buildAtlas returns, as far as TypeScript files use it so far. */
-export interface Atlas { stats: Stats; companies: Company[]; links: Link[]; byId: Map<string, Company>; fundingRounds: FundingRounds }
+export interface Atlas { stats: Stats; companies: Company[]; links: Link[]; byId: Map<string, Company>; fundingRounds: FundingRounds; evidenceVersion: string }
+
+/** Where the evidence file is. It arrives after the companies, and every page works without it. */
+export type EvidenceState = 'loading' | 'failed' | 'retrying' | 'ready'

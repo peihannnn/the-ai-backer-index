@@ -1,3 +1,5 @@
+import DRAWINGS from './drawings.json' with { type: 'json' }
+
 // Which sea creature stands for a company, and how it is posed, so that few tiles look alike.
 // To add a species, put its picture in public/sea and its name in the list for its type.
 // The family stands for the type of company, and why says how. Which member of the family a company gets is only for variety.
@@ -17,13 +19,22 @@ export const whoId = (group) => `who-${group.toLowerCase().replace(/[^a-z]+/g, '
 // Never larger than its frame: enlarged or cut off, the fine lines look coarse.
 const POSES = [[1, 0, 0, 0], [0.86, -10, 0, 0], [0.94, 7, 0, 0], [0.8, 16, 0, 0], [0.97, -5, 0, 0], [0.84, 10, 0, 0], [0.9, -15, 0, 0]]
 
+// What an <img> needs to load the smallest file that is still sharp. The widths are the files' own, listed by tools/shrink-creatures.py.
+const full = (files) => files.at(-1)
+export function picture(species) {
+  const files = DRAWINGS[species], { width, height } = full(files)
+  return { src: `./sea/${full(files).file}`, srcset: files.map((f) => `./sea/${f.file} ${f.width}w`).join(', '),
+    // How wide the drawing itself is, in CSS pixels, when it is shown whole in a box of this size.
+    sizes: (w, h) => `${Math.ceil(Math.min(w, (h * width) / height))}px` }
+}
+
 // Neighbours in rank get different species first, then different poses.
 export function creatures(atlas) {
   const out = new Map()
   for (const [group, { species }] of Object.entries(KINDS)) {
     atlas.companies.filter((c) => c.group === group).sort((a, b) => b.degree - a.degree).forEach((c, i) => {
       const turn = Math.floor(i / species.length), [size, tilt, x, y] = POSES[(turn * 3 + (i % species.length)) % POSES.length], flip = (turn + (i % species.length)) % 2
-      out.set(c.id, { src: `./sea/${species[i % species.length]}.webp`, pose: `translate(${(flip ? -x : x) * 100}%, ${y * 100}%) rotate(${flip ? -tilt : tilt}deg) scale(${flip ? -size : size}, ${size})` })
+      out.set(c.id, { ...picture(species[i % species.length]), pose: `translate(${(flip ? -x : x) * 100}%, ${y * 100}%) rotate(${flip ? -tilt : tilt}deg) scale(${flip ? -size : size}, ${size})` })
     })
   }
   return out

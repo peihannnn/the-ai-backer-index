@@ -14,9 +14,9 @@
   import { measure } from './lib/measure.svelte.ts'
   import { proofOf } from './lib/proof.ts'
   import { investorsAddress } from './lib/summary.ts'
-  import type { Atlas, EvidenceRecord } from './lib/types.ts'
-  interface Props { atlas: Atlas; evidence: EvidenceRecord[] | null; failed: boolean; left: string; right: string; investor?: string; view?: string; records: (string | undefined)[] }
-  let { atlas, evidence, failed, left, right, investor, view, records }: Props = $props()
+  import type { Atlas, EvidenceRecord, EvidenceState } from './lib/types.ts'
+  interface Props { atlas: Atlas; evidence: EvidenceRecord[] | null; evidenceState: EvidenceState; onretry: () => Promise<void>; left: string; right: string; investor?: string; view?: string; records: (string | undefined)[] }
+  let { atlas, evidence, evidenceState, onretry, left, right, investor, view, records }: Props = $props()
 
   const name = (id: string): string => shortName(atlas.byId.get(id)!)
   const named = (list: ComparedInvestor[]) => list.map((x) => ({ ...x, name: name(x.id) })).sort((a, b) => a.name.localeCompare(b.name, 'en'))
@@ -71,7 +71,7 @@
   let pickLeft = $state<ReturnType<typeof CompanyPicker>>(), pickRight = $state<ReturnType<typeof CompanyPicker>>(), room = $state(document.documentElement.clientWidth)
   const EDGE = 40, WIDEST = 1360
   // The backup fonts must match the stylesheet's, or names are measured in one font and drawn in another when the web fonts don't load.
-  const SANS = "'Libre Franklin', Arial, sans-serif", SERIF = 'Newsreader, Georgia, serif'
+  const SANS = "'Libre Franklin', 'Franklin Backup', Arial, sans-serif", SERIF = "Newsreader, 'Newsreader Backup', Georgia, serif"
   // Pixel sizes for names. A narrower window gets the smaller set before it gives up the wide drawing.
   const SIZES = [{ outer: 15, shared: 20, company: 34 }, { outer: 14, shared: 18, company: 30 }]
   const heading = $derived({ leftOnly: `only ${name(left)}`, shared: 'both companies', rightOnly: `only ${name(right)}` })
@@ -114,7 +114,7 @@
   }
   // Runs for a click, a shared link, Back and a change of layout alike, and again when the sources arrive and the panel grows.
   const chosen = $derived(selected?.id)
-  $effect(() => { const id = chosen; void wide; void evidence; void failed; void expanded; if (id) tick().then(() => reveal(id)) })
+  $effect(() => { const id = chosen; void wide; void evidence; void evidenceState; void expanded; if (id) tick().then(() => reveal(id)) })
   // Opening an investor is one step Back can undo. Moving between investors is not a step each.
   async function select(id: string) {
     if (selected?.id === id) return clear()
@@ -174,7 +174,7 @@
     </div>
     <p class="caveat" tabindex="-1" bind:this={after}>“Only” means we found no record for the other company, not that there is none.</p>
   {/if}
-  {#if selected}<div class="picked" bind:this={foot}>{#key selected.id}<EvidencePanel investor={selected.name} {sides} sources={evidence ? 'ready' : failed ? 'failed' : 'loading'} compact={!wide} {room} {expanded} onexpand={() => (expanded = !expanded)} onrecord={record} onclose={clear} />{/key}</div>{/if}
+  {#if selected}<div class="picked" bind:this={foot}>{#key selected.id}<EvidencePanel investor={selected.name} {sides} sources={evidenceState} {onretry} compact={!wide} {room} {expanded} onexpand={() => (expanded = !expanded)} onrecord={record} onclose={clear} />{/key}</div>{/if}
 </main>
 <CompanyPicker bind:this={pickLeft} {atlas} other={right} onpick={(id) => change(id, right)} />
 <CompanyPicker bind:this={pickRight} {atlas} other={left} onpick={(id) => change(left, id)} />
@@ -182,7 +182,7 @@
 <style>
   main { max-width: 1360px; margin: 0 auto; padding: 40px 40px 0; }
   .question { display: flex; align-items: flex-end; justify-content: space-between; gap: 32px; }
-  h1 { font: 430 44px/1.14 Newsreader, Georgia, serif; letter-spacing: -0.018em; }
+  h1 { font: 430 44px/1.14 Newsreader, 'Newsreader Backup', Georgia, serif; letter-spacing: -0.018em; }
   h1 button { position: relative; padding: 0; text-align: left; border: 0; background: none; font: inherit; letter-spacing: inherit; text-decoration: underline; text-decoration-color: var(--red); text-decoration-thickness: 2px; text-underline-offset: 7px; }
   h1 button:hover { color: var(--red); }
   h1 button::after { content: ''; display: inline-block; width: 0.2em; height: 0.2em; margin: 0 0.1em 0.18em 0.22em; border: solid var(--red); border-width: 0 2px 2px 0; transform: rotate(45deg); }
@@ -192,7 +192,7 @@
   /* What the browser scrolls to must clear the bar above and the panel below. Controls inside the panel are left out, or using them would move the network. */
   main.comparing { --cover: 0px; } main:has(:global(.evidence-panel)) { --cover: 64dvh; } main:has(:global(.evidence-panel.expanded)) { --cover: calc(100dvh - var(--bar) - 104px); }
   main > :global(:not(.picked)) :global(:is(a, button, input, select)), .caveat { scroll-margin-block: calc(var(--bar) + 16px) calc(var(--cover) + 16px); }
-  .answer { margin: 10px 0 18px; font: 21px/30px Newsreader, Georgia, serif; } .answer b { font-weight: 650; }
+  .answer { margin: 10px 0 18px; font: 21px/30px Newsreader, 'Newsreader Backup', Georgia, serif; } .answer b { font-weight: 650; }
   .caveat { max-width: 62ch; margin: 30px 0 48px; font-size: 14px; line-height: 21px; color: var(--muted); } .answer + .caveat { margin-top: -26px; }
   .instead { margin: -40px 0 48px; } .instead a { display: inline-block; padding: 10px 0; font-weight: 600; }
   .picked { position: sticky; z-index: 2; bottom: 0; animation: arrive 0.18s ease-out; }

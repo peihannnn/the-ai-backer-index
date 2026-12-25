@@ -224,11 +224,11 @@ test('a new page starts at its heading, also with Back', async ({ page }, info) 
 test('opening the site does not take the focus, and a page that had to load gets it', async ({ page }, info) => {
   await home(page)
   expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true)
-  // The evidence is late, so Explore has to wait for it.
+  // The list of companies is late, and every page has to wait for that.
   let send = () => {}
-  await page.route('**/evidence.json', async (r) => { await new Promise<void>((go) => (send = go)); await r.continue() })
+  await page.route('**/atlas.json', async (r) => { await new Promise<void>((go) => (send = go)); await r.continue() })
   await page.reload()
-  await expect(action(page)).toBeVisible()
+  await expect(page.getByText('Loading the company data')).toBeVisible()
   if (isPhone(info)) await page.getByRole('button', { name: 'Menu' }).click()
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Explore' }).click()
   await expect(page.getByText('Loading the company data')).toBeVisible()

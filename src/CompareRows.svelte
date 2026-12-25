@@ -39,15 +39,15 @@
   /* Three equal columns in the same order as the drawing: left company, both, right company. */
   .groups { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-block: 1px solid var(--ink); }
   .groups button { display: flex; flex-direction: column; align-items: center; padding: 8px 4px 11px; border: 0; background: none; font-size: 14px; line-height: 18px; text-align: center; color: var(--muted); }
-  .groups b { display: block; font: 480 26px/30px Newsreader, Georgia, serif; color: var(--ink); }
+  .groups b { display: block; font: 480 26px/30px Newsreader, 'Newsreader Backup', Georgia, serif; color: var(--ink); }
   .groups [aria-pressed='true'] { color: var(--ink); font-weight: 600; box-shadow: inset 0 -3px var(--red); } .groups [aria-pressed='true'] b { color: var(--red); }
-  .ends { display: flex; justify-content: space-between; gap: 20px; margin: 22px 0 8px; font: 480 23px/28px Newsreader, Georgia, serif; } .absent { color: var(--muted); }
+  .ends { display: flex; justify-content: space-between; gap: 20px; margin: 22px 0 8px; font: 480 23px/28px Newsreader, 'Newsreader Backup', Georgia, serif; } .absent { color: var(--muted); }
   .spines { position: relative; }
   svg { position: absolute; inset: 0; overflow: visible; pointer-events: none; }
   path { fill: none; stroke: var(--ink); stroke-width: 1; } path.match { stroke-width: 1.75; } path.unmatched { opacity: 0.12; } path.active { opacity: 1; stroke-width: 2.5; } path.lit { opacity: 1; stroke: var(--red); stroke-width: 2.5; } path.tip { fill: var(--ink); stroke: none; }
-  ul button { display: flex; align-items: center; justify-content: center; width: 100%; height: 46px; padding: 0 40px; border: 0; background: none; font: 450 18px/20px Newsreader, Georgia, serif; }
+  ul button { display: flex; align-items: center; justify-content: center; width: 100%; height: 46px; padding: 0 40px; border: 0; background: none; font: 450 18px/20px Newsreader, 'Newsreader Backup', Georgia, serif; }
   .leftOnly ul button { justify-content: flex-start; padding-right: 0; text-align: left; } .rightOnly ul button { justify-content: flex-end; padding-left: 0; text-align: right; }
-  .groups small { font: 500 14px/1 'Libre Franklin', Arial, sans-serif; color: var(--muted); }
+  .groups small { font: 500 14px/1 'Libre Franklin', 'Franklin Backup', Arial, sans-serif; color: var(--muted); }
   ul button { transition: color 0.15s; } ul button.unmatched { color: var(--muted); }
   ul button.active { color: var(--ink); } ul button.active, ul button[aria-pressed='true'] { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 5px; }
   ul button.lit { color: var(--red); } ul button[aria-pressed='true'] { text-decoration-thickness: 2px; } button:focus-visible { outline-offset: -2px; }

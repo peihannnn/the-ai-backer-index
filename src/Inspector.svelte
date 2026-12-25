@@ -2,11 +2,12 @@
   // One relationship: what this company put in, when, and how we know. Everything is in reading order; nothing is fixed over it.
   import { kindOf, tieOf } from './lib/atlas.js'
   import { FILTERS, claimOf, openingRecord, partOf, readLink, sameAs, sourcesOf, termsAndSince } from './lib/explore.js'
+  import EvidenceWait from './EvidenceWait.svelte'
   import { shortName } from './lib/world.js'
   // preview: this link belongs to another view than the one on the map. back: the link the map is still showing.
-  let { atlas, evidence, focus, pair, link, record, group, preview, back, phone, mapped, onlook, onunlook, onplace, onrecord, onclose, onexplore } = $props()
-  const list = $derived(readLink(atlas, evidence, link)), found = $derived(record ? list.find((r) => r.key === record) : null)
-  const now = $derived(found ?? list.find((r) => r.key === openingRecord(atlas, evidence, link).key)), item = $derived(now.e)
+  let { atlas, evidence, evidenceState, onretry, focus, pair, link, record, group, preview, back, phone, mapped, onlook, onunlook, onplace, onrecord, onclose, onexplore } = $props()
+  const list = $derived(evidence ? readLink(atlas, evidence, link) : []), found = $derived(record ? list.find((r) => r.key === record) : null)
+  const now = $derived(found ?? list.find((r) => r.key === openingRecord(atlas, evidence, link).key)), item = $derived(now?.e)
   const investor = $derived(shortName(atlas.byId.get(link.from))), other = $derived(shortName(pair.company)), cash = $derived(link.type === 'investment')
   const twins = $derived(sameAs(list, now)), sources = $derived(sourcesOf(item))
   // A long history is easier to read in years.
@@ -33,6 +34,7 @@
     </div>
   {/if}
   <h2 id="claim" tabindex="-1">{claimOf(atlas, link)}</h2>
+  {#if !evidence}<EvidenceWait {evidenceState} home="#claim" {onretry} />{:else}
   {#if record && !found}<p class="notice" role="status">The record in this link is no longer in our data. This is the latest one we have for the same relationship.</p>{/if}
   <p class="when"><b>{now.date ?? 'Date not recorded'}</b><span>{now.what ?? `${kindOf(link)} record`}</span></p>
   {#if !now.dated && now.date}<p class="status">This is the date of the report. It doesn’t say when it happened.</p>{/if}
@@ -65,6 +67,8 @@
       </li>{/each}</ul>
   {/each}
 
+  {/if}
+
   {#if !preview}{#each pair.links.filter((l) => l !== link) as l (l.type + l.from)}
     <p class="also"><span>Also {ALSO[l.type]}</span><button class="link" onclick={() => onlook(l)}>{tieOf(l, focus.id) === group ? 'View' : 'Preview'} {noun(l)}{@render arrow()}</button></p>
   {/each}{/if}
@@ -78,7 +82,7 @@
 </section>
 
 <style>
-  .inspector { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 32px 20px; background: var(--sheet); }
+  .inspector { --wait: 100dvh; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 32px 20px; background: var(--sheet); }
   .lid { position: sticky; z-index: 1; top: 0; display: flex; align-items: center; justify-content: space-between; margin-right: -12px; padding: 12px 0 4px; background: var(--sheet); }
   .close { display: grid; place-items: center; width: 44px; height: 44px; border: 0; background: none; }
   .close svg { width: 19px; fill: none; stroke: currentColor; stroke-width: 2; }

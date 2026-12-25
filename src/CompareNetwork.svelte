@@ -43,13 +43,13 @@
   .line.active { stroke-width: 2; opacity: 1; }
   .line.lit { stroke: var(--red); stroke-width: 2; opacity: 1; }
   marker.ink path { fill: var(--ink); } marker.rust path { fill: var(--red); }
-  .company { position: absolute; font: 480 var(--company)/1 Newsreader, Georgia, serif; white-space: nowrap; transform: translateY(-54%); }
-  h2 { position: absolute; font: 500 14px/18px 'Libre Franklin', Arial, sans-serif; letter-spacing: 0; color: var(--muted); white-space: nowrap; }
-  h2 b { display: block; font: 460 30px/32px Newsreader, Georgia, serif; color: var(--ink); }
+  .company { position: absolute; font: 480 var(--company)/1 Newsreader, 'Newsreader Backup', Georgia, serif; white-space: nowrap; transform: translateY(-54%); }
+  h2 { position: absolute; font: 500 14px/18px 'Libre Franklin', 'Franklin Backup', Arial, sans-serif; letter-spacing: 0; color: var(--muted); white-space: nowrap; }
+  h2 b { display: block; font: 460 30px/32px Newsreader, 'Newsreader Backup', Georgia, serif; color: var(--ink); }
   h2 small { font-size: 18px; color: var(--muted); }
   h2.leftOnly { text-align: right; transform: translateX(-100%); } h2.shared { text-align: center; transform: translateX(-50%); }
-  button { position: absolute; padding: 0; border: 0; background: none; font: 500 var(--outer)/24px 'Libre Franklin', Arial, sans-serif; white-space: nowrap; transform: translateY(-50%); }
-  button.shared { font: 450 var(--shared)/34px Newsreader, Georgia, serif; }
+  button { position: absolute; padding: 0; border: 0; background: none; font: 500 var(--outer)/24px 'Libre Franklin', 'Franklin Backup', Arial, sans-serif; white-space: nowrap; transform: translateY(-50%); }
+  button.shared { font: 450 var(--shared)/34px Newsreader, 'Newsreader Backup', Georgia, serif; }
   /* The clickable area reaches past the word on both sides, to where its line begins. */
   button::after { content: ''; position: absolute; inset: 0 -12px; }
   button { transition: color 0.15s; }

@@ -51,7 +51,7 @@
   {:else}
     <nav aria-label="Main">{@render links()}</nav>
     <!-- svelte-ignore a11y_no_static_element_interactions -->
-    <div class="find" bind:this={box} onfocusin={entered} onkeydown={leave}>{@render lens()}{#if atlas}<Picker {atlas} label={FIND} placeholder={FIND} onpick={pick} />{/if}<kbd aria-hidden="true">{mac ? '⌘ K' : 'Ctrl K'}</kbd></div>
+    <div class="find" bind:this={box} onfocusin={entered} onkeydown={leave}>{@render lens()}{#if atlas}<Picker {atlas} label={FIND} placeholder={FIND} onpick={pick} />{:else}<div class="picker"><input type="text" aria-label={FIND} placeholder={FIND} disabled /></div>{/if}<kbd aria-hidden="true">{mac ? '⌘ K' : 'Ctrl K'}</kbd></div>
   {/if}
 </header>
 <dialog bind:this={sheet} aria-label={FIND} onclose={() => (searching = false)}>

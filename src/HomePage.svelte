@@ -53,7 +53,7 @@
 <style>
   /* Just after a phone is turned, the old drawing is still too wide. Unclipped, the phone would zoom out to fit it and report the wrong size. */
   .front { max-width: 1504px; margin: 0 auto; padding: 0 64px; overflow-x: clip; }
-  h1 { width: fit-content; padding-top: 4px; font: 460 98px/1.02 Newsreader, Georgia, serif; letter-spacing: -0.03em; white-space: nowrap; }
+  h1 { width: fit-content; padding-top: 4px; font: 460 98px/1.02 Newsreader, 'Newsreader Backup', Georgia, serif; letter-spacing: -0.03em; white-space: nowrap; }
   @media (max-width: 899px) { .front { padding: 0 20px; } h1 { padding-top: 6px; } }
   @media (max-width: 359px) { .front { padding-inline: 16px; } }
 </style>

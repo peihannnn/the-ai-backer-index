@@ -14,7 +14,8 @@
     <link rel="preload" href="./data/atlas.json" as="fetch" crossorigin="anonymous" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700;800;900&family=Newsreader:opsz,wght@6..72,400..700&display=swap" rel="stylesheet" />
+    <!-- The page draws without waiting for the fonts. app.css has backups of the same width, so nothing moves when they arrive. -->
+    <link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700;800;900&family=Newsreader:opsz,wght@6..72,400..700&display=swap" rel="preload" as="style" onload="this.onload = null; this.rel = 'stylesheet'" />
   </head>
   <body><div id="app"><noscript>The AI Backer Index needs JavaScript to show its records.</noscript></div><script type="module" src="/src/main.js"></script></body>
 </html>

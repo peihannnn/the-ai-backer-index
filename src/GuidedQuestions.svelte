@@ -68,13 +68,13 @@
 
 <style>
   .guided { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 520px); gap: 88px; margin-top: 112px; }
-  h2 { font: 460 42px/1.08 Newsreader, Georgia, serif; letter-spacing: -0.02em; text-wrap: balance; }
+  h2 { font: 460 42px/1.08 Newsreader, 'Newsreader Backup', Georgia, serif; letter-spacing: -0.02em; text-wrap: balance; }
   ol { margin-top: 26px; border-top: 1px solid var(--ink); overflow-anchor: none; } li { border-bottom: 1px solid var(--rule); }
   button { border: 0; background: none; text-align: inherit; }
   .choice { display: grid; grid-template-columns: 1fr auto; gap: 2px 24px; width: 100%; padding: 19px 0 18px; }
-  .wording { font: 460 27px/32px Newsreader, Georgia, serif; letter-spacing: -0.01em; text-wrap: balance; }
+  .wording { font: 460 27px/32px Newsreader, 'Newsreader Backup', Georgia, serif; letter-spacing: -0.01em; text-wrap: balance; }
   .duo { grid-row: 2; font-size: 15px; line-height: 22px; color: var(--muted); }
-  .answer { grid-column: 2; grid-row: 1 / 3; align-self: center; white-space: nowrap; } .answer b { font: 460 42px/1 Newsreader, Georgia, serif; font-variant-numeric: lining-nums; } .answer small { font-size: 14px; color: var(--muted); }
+  .answer { grid-column: 2; grid-row: 1 / 3; align-self: center; white-space: nowrap; } .answer b { font: 460 42px/1 Newsreader, 'Newsreader Backup', Georgia, serif; font-variant-numeric: lining-nums; } .answer small { font-size: 14px; color: var(--muted); }
   .current .wording { text-decoration: underline; text-decoration-color: var(--red); text-decoration-thickness: 2px; text-underline-offset: 5px; }
   .reading { margin-top: 14px; font-size: 13px; color: var(--muted); }
   .beside { position: sticky; top: calc(var(--bar) + 24px); align-self: start; min-height: 560px; padding-top: 6px; }

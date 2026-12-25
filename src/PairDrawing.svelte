@@ -12,7 +12,7 @@
 
   let width = $state(0), over = $state<string | null>(null), picked = $state<string | null>(null)
   const small = $derived(!onchange), stacked = $derived(width < (small ? 440 : 640))
-  const SERIF = 'Newsreader, Georgia, serif', CHEVRON = $derived(small ? 0 : 0.38), MARK = $derived(small ? 0 : 0.42)
+  const SERIF = "Newsreader, 'Newsreader Backup', Georgia, serif", CHEVRON = $derived(small ? 0 : 0.38), MARK = $derived(small ? 0 : 0.42)
   // Widths for text one pixel high. The company names are set a little tighter than the font's own spacing.
   const unit = (text: string) => (measure(text, `460 100px ${SERIF}`) / 100) * 0.985
   const units = $derived([unit(c.names[0]) + CHEVRON, unit(c.names[1]) + CHEVRON + MARK] as const)
@@ -28,7 +28,7 @@
   // The one thing to do next, in words that fit the pair.
   const action = $derived(!c.total ? 'Open Compare' : c.missing.length ? `View ${c.names[c.leftOnly.length ? 0 : 1]}’s ${say(c.total, 'investor')}` : `View all ${say(c.total, 'investor')}`)
   // On a phone a long company name wraps under its lines, and the button has to stay clear of it.
-  const lines = $derived(Math.max(...sides.map(({ list, company }) => Math.ceil((measure(`${list.length || 'None on record'} for ${company} only`, "400 14px 'Libre Franklin', Arial, sans-serif") * 1.18) / Math.max(1, width / 2 - 14)))))
+  const lines = $derived(Math.max(...sides.map(({ list, company }) => Math.ceil((measure(`${list.length || 'None on record'} for ${company} only`, "400 14px 'Libre Franklin', 'Franklin Backup', Arial, sans-serif") * 1.18) / Math.max(1, width / 2 - 14)))))
   const below = $derived(stacked ? (c.leftOnly.length + c.rightOnly.length ? 62 + 20 * lines : 12) : 52)
 
   const find = (id: string | null) => [...c.shared, ...c.leftOnly, ...c.rightOnly].find((x) => x.id === id)
@@ -90,7 +90,7 @@
   a { text-decoration-thickness: 1px; text-underline-offset: 4px; } a:hover { text-decoration-thickness: 2px; }
   .word { position: relative; line-height: inherit; white-space: nowrap; text-decoration: underline; text-decoration-color: var(--rule); text-decoration-thickness: 0.035em; text-underline-offset: 0.11em; transition: text-decoration-color 0.15s; } .word:hover { text-decoration-color: var(--ink); }
   .word svg { position: static; display: inline-block; width: 0.24em; height: 0.24em; margin-left: 0.13em; vertical-align: 0.12em; } .word path { fill: none; stroke: currentColor; stroke-width: 1.3; }
-  .words { position: relative; font-family: Newsreader, Georgia, serif; font-weight: 460; line-height: 1.02; letter-spacing: -0.015em; white-space: nowrap; }
+  .words { position: relative; font-family: Newsreader, 'Newsreader Backup', Georgia, serif; font-weight: 460; line-height: 1.02; letter-spacing: -0.015em; white-space: nowrap; }
   .last { position: absolute; right: 0; }
   .stacked .last { position: static; display: block; text-align: right; }
   .words:not(:has(br)) .and { position: absolute; transform: translateX(-50%); }
@@ -103,13 +103,13 @@
   .over { opacity: 1; stroke-width: 2; } path.picked { opacity: 1; stroke: var(--red); stroke-width: 2.2; }
   .tip { fill: var(--ink); }
   .middle { position: absolute; width: min(330px, 62%); transform: translateX(-50%); text-align: center; }
-  .count b { display: block; font: 460 56px/54px Newsreader, Georgia, serif; font-variant-numeric: lining-nums; } .count span { display: block; font-size: 14px; line-height: 20px; color: var(--muted); }
+  .count b { display: block; font: 460 56px/54px Newsreader, 'Newsreader Backup', Georgia, serif; font-variant-numeric: lining-nums; } .count span { display: block; font-size: 14px; line-height: 20px; color: var(--muted); }
   .count { padding-top: 10px; }
   .count.empty { padding-top: 26px; } .empty b { margin-bottom: 8px; font-size: 32px; line-height: 36px; }
   .stacked .count:not(.empty) b { font-size: 48px; line-height: 46px; } .stacked .empty b { font-size: 28px; line-height: 32px; } .stacked .count { padding-top: 6px; }
   .mini .count b { font-size: 36px; line-height: 38px; } .mini .count { padding-top: 8px; }
   .stacked .middle { width: 74%; }
-  .name { position: absolute; transform: translate(-50%, -50%); font-family: Newsreader, Georgia, serif; font-weight: 460; line-height: 30px; white-space: nowrap; transition: color 0.15s; }
+  .name { position: absolute; transform: translate(-50%, -50%); font-family: Newsreader, 'Newsreader Backup', Georgia, serif; font-weight: 460; line-height: 30px; white-space: nowrap; transition: color 0.15s; }
   .mini .name { line-height: 26px; } .stacked .name { line-height: 40px; }
   .name::after { content: ''; position: absolute; inset: 0 -12px; }
   .name.over { opacity: 1; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 5px; }
@@ -125,7 +125,7 @@
   .part { color: var(--ink) !important; font-weight: 600; }
   .foot { display: flex; flex-direction: row-reverse; justify-content: space-between; align-items: center; gap: 10px 32px; padding-top: 12px; border-top: 1px solid var(--ink); }
   .all { flex: none; display: grid; grid-auto-flow: column; place-content: center; gap: 0.3em; min-height: 52px; padding: 0 26px; background: var(--ink); color: var(--paper); font-size: 17px; font-weight: 600; text-decoration: none; white-space: nowrap; transition: background 0.15s; } .all:hover { background: var(--red); }
-  .notes { font-size: 14px; line-height: 21px; } .legend { color: var(--muted); } .said { min-height: 24px; font-size: 15px; line-height: 24px; } .said b { font: 500 18px/22px Newsreader, Georgia, serif; } .said a { font-weight: 600; }
+  .notes { font-size: 14px; line-height: 21px; } .legend { color: var(--muted); } .said { min-height: 24px; font-size: 15px; line-height: 24px; } .said b { font: 500 18px/22px Newsreader, 'Newsreader Backup', Georgia, serif; } .said a { font-weight: 600; }
   .stacked .foot { flex-direction: column; align-items: stretch; padding-top: 0; border: 0; gap: 14px; } .stacked .said { min-height: 48px; } .stacked .said a { display: inline-block; padding: 6px 0; }
   /* The page keeps one main button. */
   .mini .foot { flex-direction: column; align-items: stretch; gap: 4px; padding-top: 10px; border-top: 1px solid var(--ink); } .mini .all { place-content: center start; min-height: 32px; padding: 0; background: none; color: var(--ink); font-size: 15px; text-decoration: underline; } .mini .all:hover { text-decoration-thickness: 2px; } .mini.stacked .all { min-height: 44px; } .mini .said { min-height: 48px; }

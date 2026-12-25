@@ -58,7 +58,7 @@
   ul { max-height: min(50vh, 440px); overflow-y: auto; padding-bottom: 8px; }
   li { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 42px; padding: 0 20px; cursor: pointer; }
   li[aria-selected='true'] { background: var(--soft); }
-  li span { font: 460 19px/24px Newsreader, Georgia, serif; } b { font-weight: 600; font-variant-numeric: tabular-nums; } .zero { font-weight: 400; color: var(--muted); } small { font-size: 13px; color: var(--muted); }
+  li span { font: 460 19px/24px Newsreader, 'Newsreader Backup', Georgia, serif; } b { font-weight: 600; font-variant-numeric: tabular-nums; } .zero { font-weight: 400; color: var(--muted); } small { font-size: 13px; color: var(--muted); }
   .nothing { padding: 8px 20px 20px; color: var(--muted); }
   @media (max-width: 759px) { .choose { height: 100dvh; margin: 0; border: 0; } .sheet { display: flex; flex-direction: column; height: 100%; } ul { flex: 1; max-height: none; } li { min-height: 48px; } }
 </style>

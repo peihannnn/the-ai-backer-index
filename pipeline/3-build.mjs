@@ -1,5 +1,6 @@
 // Step 3: apply the review, merge every source, lay out the map, write the
 // two files the site loads.
+import { checkEvidence, fingerprint } from '../src/lib/evidence.ts'
 import fs from 'node:fs'
 import { csvParse } from 'd3-dsv'
 import { wordRegex } from './classify.mjs'
@@ -186,7 +187,8 @@ if (errors.length) { console.error(errors.join('\n')); process.exit(1) }
 const companies = [...byId.values()].map((c) => ({ ...c, degree: c.degree ?? 0 }))
 const stats = { companies: companies.length, linked: nodes.length, pairs: new Set(linked.map((l) => [l.from, l.to].sort().join('|'))).size, evidence: evidence.length, quotes, kept: reviewed, named: quotes - reviewed, manual: evidence.length - quotes, sentences, reviewed: raw.length, rejected: Object.keys(rejected).length, relabelled: Object.keys(fixed).length, collected: '2026-12-22' }
 const out = (f, d) => { fs.writeFileSync(new URL(`../public/data/${f}`, import.meta.url), JSON.stringify(d)); return `${f} ${(JSON.stringify(d).length / 1024).toFixed(0)} KB` }
-console.log(out('atlas.json', { stats, companies, links: linked, series, rounds, fundingRounds }), '|', out('evidence.json', evidence))
+checkEvidence(linked, evidence)
+console.log(out('atlas.json', { stats, companies, links: linked, series, rounds, fundingRounds, evidenceVersion: fingerprint(JSON.stringify(evidence)) }), '|', out('evidence.json', evidence))
 console.log(stats)
 const by = {}; for (const l of linked) by[l.type] = (by[l.type] ?? 0) + 1; console.log(by)
 console.log('Most connected:', nodes.sort((a, b) => b.degree - a.degree).slice(0, 14).map((n) => `${n.id} ${n.degree}`).join(', '))

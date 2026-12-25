@@ -35,7 +35,7 @@
   .relation { margin: 2px 0 8px; font-size: 14px; line-height: 20px; text-wrap: pretty; }
   figure { padding: 8px 0 14px; outline-offset: 4px; } figure:focus:not(:focus-visible) { outline: none; } figure:focus .kind { color: var(--ink); }
   .kind { margin-bottom: 2px; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--muted); } .kind b { margin-right: 3px; color: var(--red); }
-  blockquote { margin-top: 3px; font: 18px/26px Newsreader, Georgia, serif; text-wrap: pretty; }
+  blockquote { margin-top: 3px; font: 18px/26px Newsreader, 'Newsreader Backup', Georgia, serif; text-wrap: pretty; }
   /* Set in the line, so the sources stay close to the words. */
   .quotation blockquote { display: inline; margin-right: 6px; } .more { min-height: 24px; font-size: 14px; color: var(--red); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
   .words { margin-top: 3px; font-size: 15px; line-height: 22px; }

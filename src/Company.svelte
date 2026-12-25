@@ -7,11 +7,12 @@
   import { proofOf } from './lib/journey.js'
   import { shortName } from './lib/world.js'
   import { KINDS, creatures } from './lib/creatures.js'
+  import EvidenceWait from './EvidenceWait.svelte'
   import Quote from './Quote.svelte'
   import Trend from './Trend.svelte'
   // chosen is the other company and part the kind of tie, from the address, so a link can share one piece of proof.
   // #/company/nvidia/backs opens one whole list instead.
-  let { atlas, company, evidence, chosen, part = null } = $props()
+  let { atlas, company, evidence, evidenceState, onretry, chosen, part = null } = $props()
   const FEW = 12
   let width = $state(innerWidth), open = $state({})
   const at = $derived(part ?? (chosen === 'investors' ? 'funded' : chosen === 'backs' ? 'backs' : null))
@@ -45,16 +46,18 @@
 <svelte:window bind:innerWidth={width} />
 
 {#snippet proof()}
+  {#if !evidence}<div class="tie-proof"><h3 tabindex="-1">{describe(atlas, other.links[0])}</h3><EvidenceWait {evidenceState} home=".tie-proof h3" {onretry} /></div>
+  {:else}
   {#each other.links.toSorted((a, b) => (tieOf(b, company.id) === where) - (tieOf(a, company.id) === where)) as l (l.type + l.from)}
     {@const r = openingRecord(atlas, evidence, l)}{@const p = proofOf(evidence, l, r.e)}
     <div class="tie-proof">
-      <h3>{describe(atlas, l)}</h3>
+      <h3 tabindex="-1">{describe(atlas, l)}</h3>
       {#if p.quote}<blockquote>“{p.quote}”</blockquote>{:else}<p class="note">{p.note}.</p>{/if}
       {#if l.type === 'investment'}<p class="from">{r.date ? `${r.date}${r.dated ? '' : ' (date of the report)'}` : 'Date not recorded'}{r.status ? `. ${r.status}` : ''}. Contribution: {partOf(r)}.</p>{#each r.says as line (line)}<p class="from">{line}</p>{/each}{/if}
       <p class="from">{p.reported ? 'Press report' : 'Source'}: {#each p.sources as s, i (s.url)}{s.extra ? ', also ' : i ? (p.quote ? ', citing ' : ' and ') : ''}<a href={s.url} target="_blank" rel="noreferrer">{s.text}</a>{/each}{p.alone ? ' (no outside source given)' : ''}</p>
       {#if l.evidence.length > 1}<details><summary>All {l.evidence.length} pieces of evidence</summary>{#each l.evidence as i (i)}<Quote item={evidence[i]} companies={[company, other.company]} />{/each}</details>{/if}
     </div>
-  {/each}
+  {/each}{/if}
   <p class="next"><a class="solid" href="#/company/{other.company.id}">Open {shortName(other.company)}</a></p>
 {/snippet}
 
@@ -70,7 +73,7 @@
       {#if value}<p class="about">Valued at {money(value.value)} in {month(value.date)}. <a href={value.source} target="_blank" rel="noreferrer">Source</a></p>
       {:else if round}<p class="about">{round.round}: {round.total ? `raised ${soft(round.total)}` : 'amount raised unavailable'}, {round.valuation ? `valuation ${soft(round.valuation)}` : 'valuation unavailable'}. <a href={round.source} target="_blank" rel="noreferrer">Source</a></p>{/if}
     </div>
-    <div class="portrait" aria-hidden="true"><img src={creatures(atlas).get(company.id).src} alt="" /></div>
+    <div class="portrait" aria-hidden="true"><img loading="lazy" src={creatures(atlas).get(company.id).src} alt="" /></div>
   </section>
 
   {#if !known.length}
@@ -163,7 +166,7 @@
     .columns { display: block; }
     .ties { padding-top: 32px; scroll-margin-top: 110px; }
     .ties ul { grid-template-columns: 1fr; }
-    .under { padding: 16px 10px 22px; }
+    .under { --wait: 100dvh; padding: 16px 10px 22px; }
     .tie-proof > blockquote, .tie-proof > .note { font-size: 18px; }
     }
 </style>
