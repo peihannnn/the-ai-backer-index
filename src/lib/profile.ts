@@ -25,6 +25,10 @@ export interface Round {
   /** Investors in records of the round these figures are about, when those records give no size. A matching month is never enough. */
   near: Named[]
   source: string | null
+  /** Where the valuation comes from, when the records of the round don't give one. */
+  valuedBy: string | null
+  /** Sums reported for stages of one round. Parts of its size, never added to it. */
+  parts: { sum: string; when: string }[]
 }
 export interface Row { id: string; name: string; link: Link; links: Link[]; last: Reading | null; part: string | null; role: string | null }
 export interface Section { id: Group; name: string; note: string; cash: boolean; list: Row[] }
@@ -37,43 +41,73 @@ const degree = (atlas: Atlas, id: string) => (atlas.byId.get(id) as Company).deg
 /** Two records without a round id are one round only if they give the same size in the same words, or from the same report. Never because of their dates. */
 const sameRound = (a: Reading, b: Reading) => a.e.roundId || b.e.roundId ? a.e.roundId === b.e.roundId
   : a.total!.value === b.total!.value && (!a.round || !b.round || a.round === b.round) && ((!!a.e.quote && a.e.quote === b.e.quote) || a.e.cited.some((c: Citation) => b.e.cited.some((d: Citation) => d.url === c.url)))
-/** A company's rounds. Two events of one month stay two events, and nothing is added up. */
-export function historyOf(atlas: Atlas, evidence: EvidenceRecord[], id: string): { rounds: Round[]; mentions: number } {
-  interface One { r: Reading; id: string; link: Link }
-  const all: One[][] = [], mentions: One[] = [], unsure: One[] = []
+interface One { r: Reading; id: string; link: Link }
+const orderOf = (date: string) => +date.slice(0, 4) * 10000 + +date.slice(5, 7) * 100 + +date.slice(8, 10)
+const say = (date: string, o: Intl.DateTimeFormatOptions) => new Date(date).toLocaleDateString('en-US', { ...o, timeZone: 'UTC' })
+const longDate = (date: string) => say(date, { month: 'long', day: 'numeric', year: 'numeric' }), shortDate = (date: string) => say(date, { month: 'short', year: 'numeric' })
+const seriesOf = (name = '') => name.match(/\bSeries [A-Z]\+?/)?.[0] ?? null
+const kindOf = (name = '') => (/tender/i.test(name) ? 'Tender offer' : /\bIPO$/.test(name) ? 'IPO' : null)
+
+/** A company's rounds. Two events of one month stay two events, and nothing is added up. untold: records under Investors that no round here names. */
+export function historyOf(atlas: Atlas, evidence: EvidenceRecord[], id: string): { rounds: Round[]; untold: number } {
+  // 1. Sort the records: those that give a round's size, those that only mention an investment, and those we could not confirm.
+  const groups: One[][] = [], mentions: One[] = [], unsure: One[] = []
   for (const link of atlas.linksOf.get(id) ?? []) {
     if (link.to !== id || (link.type !== 'investment' && link.type !== 'unconfirmed')) continue
     for (const r of readLink(atlas, evidence, link)) {
       const one = { r, id: link.from, link }
       if (link.type === 'unconfirmed') { unsure.push(one); continue }
       if (!r.total) { mentions.push(one); continue }
-      const same = all.find((x) => x.some((y) => sameRound(y.r, r)))
-      if (same) same.push(one); else all.push([one])
+      const same = groups.find((group) => group.some((x) => sameRound(x.r, r)))
+      if (same) same.push(one); else groups.push([one])
     }
   }
   const named = (x: One): Named => ({ id: x.id, name: nameOf(atlas, x.id), link: x.link, record: x.r.key, part: x.r.contribution ? partOf(x.r) : null })
   const once = (list: One[]) => [...Map.groupBy(list, (x) => x.id).values()].map((l) => named(l[0]!))
-  const rounds = all.map((records): Round => {
-    // The latest stage speaks for the round. An earlier one is told beside it, never in place of it.
-    const list = records.toSorted((a, b) => b.r.order - a.r.order), latest = list[0]!.r, priced = list.find((x) => x.r.valuation && x.r.stage === latest.stage)?.r, now = priced ?? latest
-    return { key: now.e.roundId ?? now.key, records: list.map((x) => x.r.key), order: now.order, when: now.date, brief: now.brief, name: list.find((x) => x.r.round)?.r.round ?? null, status: now.status, total: now.total, valuation: now.valuation,
-      before: list.map((x) => x.r).find((r) => r.stage && r.stage !== now.stage && r.total!.value !== now.total!.value) ?? null, reported: list.every((x) => x.r.e.reported), source: null, near: [],
-      who: once(list).sort((a, b) => +!!b.part - +!!a.part || degree(atlas, b.id) - degree(atlas, a.id)),
-      doubts: once(unsure.filter((d) => list.some((x) => x.r.e.quote && x.r.e.quote === d.r.e.quote))) }
-  })
-  // Dated figures about the company itself. They are left out only when their round id says that a round above already tells them.
-  const { series, rounds: single } = atlas as unknown as Figures, told = new Set(rounds.map((r) => r.key))
-  const say = (d: string, o: Intl.DateTimeFormatOptions) => new Date(d).toLocaleDateString('en-US', { ...o, timeZone: 'UTC' })
-  const figure = (roundId: string | undefined, date: string, total: string | null, valuation: string | null, source: string, name: string | null, status: string | null): Round => {
-    const order = +date.slice(0, 4) * 10000 + +date.slice(5, 7) * 100 + +date.slice(8, 10)
-    return { key: `figure-${date}`, records: [], order, when: say(date, { month: 'long', day: 'numeric', year: 'numeric' }), brief: say(date, { month: 'short', year: 'numeric' }), name, status, total: total ? { value: total } : null, valuation: valuation ? { value: valuation } : null,
-      before: null, reported: false, who: null, doubts: [], near: once(mentions.filter((x) => roundId && x.r.e.roundId === roundId)), source }
+
+  // 2. The dated figures about the company itself, and those of them that belong to each round.
+  const { series, rounds: single } = atlas as unknown as Figures, one = single[id]
+  const points = series[id]?.valuation ?? [], about = (roundId: string | undefined) => points.filter((p) => roundId && p.roundId === roundId)
+
+  // 3. One round for each group of records.
+  function roundOf(group: One[]): Round {
+    const list = group.toSorted((a, b) => b.r.order - a.r.order), readings = list.map((x) => x.r)
+    // The latest stage speaks for the round, through the record that also gives a valuation if there is one.
+    const latest = readings[0]!, now = readings.find((r) => r.valuation && r.stage === latest.stage) ?? latest
+    // An earlier stage is told beside it, never in place of it.
+    const before = readings.find((r) => r.stage && r.stage !== now.stage && r.total!.value !== now.total!.value) ?? null
+    const figure = now.valuation ? undefined : about(now.e.roundId)[0]
+    const who = once(list).sort((a, b) => +!!b.part - +!!a.part || degree(atlas, b.id) - degree(atlas, a.id))
+    const doubts = once(unsure.filter((d) => readings.some((r) => r.e.quote && r.e.quote === d.r.e.quote)))
+    return {
+      key: now.e.roundId ?? now.key, records: readings.map((r) => r.key), order: now.order, when: now.date, brief: now.brief,
+      name: readings.find((r) => r.round)?.round ?? null, status: now.status, total: now.total,
+      valuation: now.valuation ?? (figure ? { value: money(figure.value) } : null), valuedBy: figure?.source ?? null,
+      before, reported: readings.every((r) => r.e.reported), who, doubts, near: [], parts: [], source: null,
+    }
   }
-  const one = single[id], fresh = (p: { roundId?: string }) => !p.roundId || !told.has(p.roundId)
-  const kind = (name = '') => (/tender/i.test(name) ? 'Tender offer' : /\bIPO$/.test(name) ? 'IPO' : null)
-  const figures = [...(series[id]?.valuation ?? []).filter(fresh).map((p) => figure(p.roundId, p.date, p.raised ? money(p.raised) : null, money(p.value), p.source, null, kind(p.name))),
-    ...(one && fresh(one) ? [figure(one.roundId, one.date, one.total || null, one.valuation || null, one.source, one.round, null)] : [])]
-  return { mentions: mentions.length, rounds: [...rounds, ...figures].sort((a, b) => b.order - a.order) }
+  const rounds = groups.map(roundOf), told = new Set(rounds.map((r) => r.key))
+
+  // 4. One round for each figure that no round above tells already. Its investors are those whose own records are about that round.
+  const figure = (date: string, roundId: string | undefined, rest: Pick<Round, 'total' | 'valuation' | 'source' | 'name' | 'status'> & Partial<Round>): Round => ({
+    key: `figure-${date}`, records: [], order: orderOf(date), when: longDate(date), brief: shortDate(date),
+    before: null, reported: false, who: null, doubts: [], near: once(mentions.filter((x) => roundId && x.r.e.roundId === roundId)), valuedBy: null, parts: [], ...rest,
+  })
+  const figures: Round[] = []
+  for (const p of points) {
+    if (p.roundId && told.has(p.roundId)) continue
+    const whole = p.roundId ? atlas.fundingRounds[p.roundId]?.announced : undefined
+    // Figures for stages of one round make one row, with the size the company gave for the whole.
+    if (whole) { told.add(p.roundId!); const parts = about(p.roundId)
+      figures.push(figure(p.date, p.roundId, { records: parts.map((q) => `figure-${q.date}`), total: { value: whole.amount, terms: 'announced' }, valuation: { value: whole.valuation, terms: whole.basis }, source: whole.source.url, name: null, status: null,
+        parts: parts.filter((q) => q.raised).map((q) => ({ sum: money(q.raised!), when: say(q.date, { month: 'long', year: 'numeric' }) })) }))
+    } else figures.push(figure(p.date, p.roundId, { total: p.raised ? { value: money(p.raised) } : null, valuation: { value: money(p.value) }, source: p.source, name: seriesOf(p.name), status: kindOf(p.name) }))
+  }
+  if (one && !(one.roundId && told.has(one.roundId))) figures.push(figure(one.date, one.roundId, { total: one.total ? { value: one.total } : null, valuation: one.valuation ? { value: one.valuation } : null, source: one.source, name: one.round, status: null }))
+
+  // 5. A record is told if the row of its round names its investor.
+  const tells = new Set([...points, ...(one ? [one] : [])].flatMap((p) => (p.roundId && !rounds.some((r) => r.key === p.roundId) ? [p.roundId] : [])))
+  return { untold: mentions.filter((x) => !(x.r.e.roundId && tells.has(x.r.e.roundId))).length, rounds: [...rounds, ...figures].sort((a, b) => b.order - a.order) }
 }
 export const roundAt = (rounds: Round[], key: string | undefined): Round | null => (key && rounds.find((r) => r.key === key || r.records.includes(key))) || null
 

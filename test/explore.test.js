@@ -62,6 +62,17 @@ test('October 2024: the round, the valuation and the investor’s own part are k
   assert.deepEqual(whenOf(e), { event: 'October 2024', published: 'October 2, 2024' })
   assert.equal(sourcesOf(e)[0].name, 'Reuters')
 })
+test('the day a company was founded is not the day of its round', () => {
+  const when = (quote) => whenOf({ quote, cited: [{ url: 'https://x.org', date: '2025-07-15' }] })
+  assert.deepEqual(when('The company was founded in February 2025, and by July had completed a round led by Acme.'), { event: null, published: 'July 15, 2025' })
+  assert.equal(when('Founded in 2020, Beta raised $5 million in March 2023.').event, 'March 2023')
+})
+test('a valuation is found after "bringing" and with words before the sum, and totals are still left out', () => {
+  const read = (quote) => { const f = figuresOf({ type: 'investment', quote, cited: [] }, ['Acme']); return f && [f.total, f.valuation] }
+  assert.deepEqual(read('Beta raised $100 million led by Acme, bringing its total amount raised to $183 million and valuing the company at $1 billion.'), ['$100M', '$1B'])
+  assert.deepEqual(read('Beta raised $160 million led by Acme, valuing the legal AI company at roughly $8 billion.'), ['$160M', 'roughly $8B'])
+  assert.deepEqual(read('Beta raised $20 million led by Acme, bringing its total funding to $83.3 million.'), ['$20M', null])
+})
 test('figures are left out unless the sentence is plain', () => {
   const read = (quote, who = ['Acme Capital']) => figuresOf({ type: 'investment', quote, cited: [] }, who)
   assert.equal(read('Acme Capital invested in Beta.'), null)

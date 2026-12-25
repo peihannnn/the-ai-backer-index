@@ -43,6 +43,17 @@ test('two events of one month each have a row, and a matching month puts nobody 
   await expect(page.locator('#tie-funded #claim')).toBeVisible(); await expect(page.locator('.tie-proof')).toContainText('Alibaba acquired 36% stake')
 })
 
+test('a round paid in stages is one row, and a valuation from elsewhere links to where it is from', async ({ page }) => {
+  await at(page, 'openai')
+  await expect(row(page, 'Aug 2025')).toHaveCount(0)
+  const march = row(page, 'Mar 2025')
+  await expect(march.locator('.size')).toHaveText(/^\$40B\s*Round size, announced$/); await expect(march).toContainText('Reported in stages: $10B in March 2025 and $8.3B in August 2025. Parts of the same round, counted once.')
+  await at(page, 'openai?round=figure-2025-08-01'); await expect(page.getByText('The round in this link is no longer in our data')).toHaveCount(0); await expect(row(page, 'Mar 2025')).toHaveClass(/chosen/)
+  await at(page, 'mistral-ai')
+  await expect(row(page, 'Jun 2023').locator('.valued')).toHaveText(/^\$260M\s*Valuation, from another source$/); await expect(row(page, 'Jun 2023').getByRole('link', { name: 'from another source' })).toHaveAttribute('href', /techcrunch/)
+  await expect(page.getByText(/more records? mentions? an investment/)).toHaveCount(0)
+})
+
 test('evidence opens under the round it was chosen in, and a refresh keeps company, round and record', async ({ page }) => {
   await at(page, 'openai')
   await row(page, 'Mar 2026').locator('[data-id="nvidia"]').click()
@@ -181,7 +192,7 @@ for (const [width, height] of [[320, 568], [375, 667], [768, 1024], [1000, 700],
   test(`at ${width}px nothing is cut, overlaps or is too small to tap, also with the longest names`, async ({ page }, info) => {
     test.skip((info.project.name === 'phone') !== width < 900, 'the other project’s widths')
     await page.setViewportSize({ width, height })
-    for (const to of ['openai', `openai/amazon/funded?type=investment&from=amazon&under=${encodeURIComponent(MARCH)}&round=${encodeURIComponent(MARCH)}`, 'weride/nvidia/funded', 'duolingo', 'safe-superintelligence', 'harvey', 'institutional-venture-partners', 'jpmorganchase', 'andreessen-horowitz']) {
+    for (const to of ['openai', `openai/amazon/funded?type=investment&from=amazon&under=${encodeURIComponent(MARCH)}&round=${encodeURIComponent(MARCH)}`, 'weride/nvidia/funded', 'mistral-ai', 'duolingo', 'safe-superintelligence', 'harvey', 'institutional-venture-partners', 'jpmorganchase', 'andreessen-horowitz']) {
       await at(page, to)
       const bad = await page.evaluate((small) => {
         const root = document.documentElement, out: string[] = [], shown = (e: Element) => e.getClientRects().length > 0
@@ -193,7 +204,7 @@ for (const [width, height] of [[320, 568], [375, 667], [768, 1024], [1000, 700],
           const cells = [...line.querySelectorAll('h1, h3, b, i, small, .size span, .valued span, .own, .role, .acts a, .place, .light, .lamp p, .lamp button, .lid button')].filter((e) => shown(e) && !e.closest('.jumps nav') && !(line.matches('[data-round]') && e.closest('.under')) && e.textContent!.trim()).map((e) => { const r = document.createRange(); r.selectNodeContents(e.querySelector('.sr') ? e.firstChild! : e); return { e, r: r.getBoundingClientRect() } })
           cells.forEach((a, i) => cells.slice(i + 1).forEach((b) => { if (!a.e.contains(b.e) && !b.e.contains(a.e) && a.r.left < b.r.right - 1 && b.r.left < a.r.right - 1 && a.r.top < b.r.bottom - 5 && b.r.top < a.r.bottom - 5) out.push(`${a.e.textContent!.slice(0, 20)} on ${b.e.textContent!.slice(0, 20)}`) }))
         }
-        for (const e of document.querySelectorAll('main a')) if (shown(e) && e.getBoundingClientRect().height < (small && e.matches('.took a, .facts a, .value a') ? 43.5 : 23.5)) out.push(`small link: ${e.textContent!.slice(0, 30)} ${e.getBoundingClientRect().height}`)
+        for (const e of document.querySelectorAll('main a')) if (shown(e) && e.getBoundingClientRect().height < (small && e.matches('.took a, .valued a, .facts a, .value a') ? 43.5 : 23.5)) out.push(`small link: ${e.textContent!.slice(0, 30)} ${e.getBoundingClientRect().height}`)
         if (small) for (const e of document.querySelectorAll('main button, .jumps a, .acts a, .onward a, .sources a')) if (shown(e) && e.getBoundingClientRect().height < 43.5) out.push(`tap: ${e.textContent!.slice(0, 30)} ${e.getBoundingClientRect().height}`)
         return out
       }, width < 900)

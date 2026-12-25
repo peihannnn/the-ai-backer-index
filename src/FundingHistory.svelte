@@ -18,8 +18,8 @@
     <li data-round={r.key} class={[place.round === r && 'chosen']}>
       <div class="when"><h3>{r.brief ?? 'No date'}</h3><p>{title(r)}{r.reported ? ', press report' : ''}</p>
         {#if r.who}<button class="light" aria-pressed={place.round === r} onclick={() => onround(place.round === r ? null : r)}>{place.round === r ? 'Clear highlight' : 'Highlight investors'}<span class="sr">, {r.when}</span></button>{/if}</div>
-      <div class="size">{#if r.total}<b>{r.total.value}</b><small>{r.who ? 'Round size' : 'Raised'}{r.total.terms ? `, ${r.total.terms}` : ''}</small>{:else}<span>Size unavailable</span>{/if}</div>
-      <div class="valued">{#if r.valuation}<b>{r.valuation.value}</b><small>Valuation{r.valuation.terms ? `, ${r.valuation.terms}` : ''}</small>{:else}<span>Valuation unavailable</span>{/if}</div>
+      <div class="size">{#if r.total}<b>{r.total.value}</b><small>{r.who || r.parts.length ? 'Round size' : 'Raised'}{r.total.terms ? `, ${r.total.terms}` : ''}</small>{:else}<span>Size unavailable</span>{/if}</div>
+      <div class="valued">{#if r.valuation}<b>{r.valuation.value}</b><small>Valuation{r.valuation.terms ? `, ${r.valuation.terms}` : ''}{#if r.valuedBy}, <a href={r.valuedBy} target="_blank" rel="noreferrer">from another source</a>{/if}</small>{:else}<span>Valuation unavailable</span>{/if}</div>
       <div class="took">
         {#if r.who}
           <p>{many(r.who.length, 'investor', 'investors')} on record{r.who.some((n) => n.part) ? ', with their own part where a source gives it' : ''}</p>
@@ -31,6 +31,7 @@
           <p>Named in records of this round, without its size</p>
           <ul>{#each r.near as n (n.id)}<li>{@render named(n, r, 'funded')}{#if n.part}<small>{n.part}</small>{/if}</li>{/each}</ul>
         {:else}<p>No investors on record for these figures.</p>{/if}
+        {#if r.parts.length}<p class="doubt">Reported in stages: {new Intl.ListFormat('en').format(r.parts.map((p) => `${p.sum} in ${p.when}`))}. Parts of the same round, counted once.</p>{/if}
         {#if r.source}<p><a href={r.source} target="_blank" rel="noreferrer">Source{' '}<span class="sr">for the figures of {r.when}</span></a></p>{/if}
       </div>
       {#if under(r)}<div class="under">{@render proof()}</div>{/if}
@@ -55,7 +56,7 @@
   .on { color: var(--red); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; }
   .doubt { margin-top: 6px; } .doubt button { min-height: 24px; font-size: 14px; font-weight: 600; color: var(--ink); text-decoration: underline dashed; text-underline-offset: 4px; } .doubt .on { color: var(--red); }
   /* Tall enough to hit, without moving anything around it. */
-  .took a { display: inline-block; padding: 2px 0; margin: -2px 0; }
+  .took a, .valued a { display: inline-block; padding: 2px 0; margin: -2px 0; }
   .under { grid-column: 1 / -1; min-width: 0; margin: 12px 0 0 20px; }
   @media (max-width: 1240px) { ol > li { grid-template-columns: repeat(3, minmax(0, 1fr)); } .took { grid-column: 1 / -1; } }
   @media (max-width: 899px) {
@@ -63,7 +64,7 @@
     .when { grid-column: 1 / -1; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0 12px; } .light { min-height: 44px; }
     .size b, .valued b { font-size: 28px; } .size span, .valued span { line-height: 24px; }
     ul li { width: 100%; justify-content: space-between; } ul button, .more, .doubt button { min-height: 44px; } ul small { text-align: right; }
-    .took a { padding: 4px 0 20px; margin: -4px 0 -20px; }
+    .took a, .valued a { padding: 4px 0 20px; margin: -4px 0 -20px; }
     .chosen { box-shadow: -11px 0 var(--paper), -14px 0 var(--red); } .under { margin-left: 0; }
   }
   @media (max-width: 420px) { .when { grid-template-columns: minmax(0, 1fr) auto; } .when p { grid-column: 1; grid-row: 2; } .light { grid-column: 2; grid-row: 1 / 3; } }

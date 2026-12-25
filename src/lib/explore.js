@@ -68,8 +68,8 @@ const day = (d) => (/^\d{4}-\d\d$/.test(d ?? '') ? `${NAMES[d.slice(5) - 1]} ${d
 // When it happened, if the words say so, kept apart from when it was published.
 export function whenOf(e) {
   if (!e.quote) return { event: e.cited[0]?.publisher === 'Wikidata' ? null : day(e.date ?? e.cited[0]?.date), published: null }
-  // With two dates in a sentence, only one at its start is surely the date of the event.
-  const all = [...e.quote.matchAll(new RegExp(`\\b(?:${MONTHS})(?: \\d{1,2},?)? \\d{4}\\b|\\b(?:in|In) (?:early |late |mid-)?((?:19|20)\\d\\d)\\b`, 'g'))], m = all.length === 1 || all[0]?.index < 5 ? all[0] : null
+  // The day a company was founded is not the day of its round. With two dates left in a sentence, only one at its start is surely the date of the event.
+  const all = [...e.quote.matchAll(new RegExp(`(?<!\\b[Ff]ounded (?:in |on )?)(?:\\b(?:${MONTHS})(?: \\d{1,2},?)? \\d{4}\\b|\\b(?:in|In) (?:early |late |mid-)?((?:19|20)\\d\\d)\\b)`, 'g'))], m = all.length === 1 || all[0]?.index < 5 ? all[0] : null
   return { event: m ? (m[1] ? m[0].replace(/^\w+ /, '') : m[0]) : null, published: day(e.cited[0]?.date) }
 }
 export const sourcesOf = (e) => [
@@ -93,9 +93,10 @@ export function figuresOf(e, investor) {
   // "bringing its total funding to $83.3 million" is not this round.
   const q = e.quote.replace(new RegExp(`,? (?:and )?(?:bringing|bring|for a total|raising its total)[^.;]*`, 'g'), ''), all = [...q.matchAll(new RegExp(SUM, 'g'))]
   if (!all.length || VAGUE.test(q)) return null
-  const mixed = OWN.test(q)
-  const worth = [...q.matchAll(new RegExp(`(?:valuation (?:of|at|to|was)|valued (?:the \\w+ |it )?at|valuing (?:the \\w+ |it |\\w+ )?at|at (?:a|an))(?: (?:over|about|around|roughly|approximately|more than|nearly|post-money|valuation|of|reported|a))*\\s${SUM}(?! (?:Series|round|raise|investment|funding))`, 'g'))]
-  const before = [...q.matchAll(new RegExp(`${SUM}(?: post-money)? valuation`, 'g'))], values = [...new Set([...worth, ...before].map((m) => show(m, 1)))]
+  // A valuation is looked for in the whole sentence, because it can stand in the part left out above.
+  const mixed = OWN.test(q), said = e.quote
+  const worth = [...said.matchAll(new RegExp(`(?:valuation (?:of|at|to|was)|valued (?:the \\w+ |it )?at|valuing (?:the (?:\\w+ ){1,4}|it |\\w+ )?at|at (?:a|an))(?: (?:over|about|around|roughly|approximately|more than|nearly|post-money|valuation|of|reported|a))*\\s${SUM}(?! (?:Series|round|raise|investment|funding))`, 'g'))]
+  const before = [...said.matchAll(new RegExp(`${SUM}(?: post-money)? valuation`, 'g'))], values = [...new Set([...worth, ...before].map((m) => show(m, 1)))]
   const own = investor.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')
   const part = q.match(new RegExp(`(?:${own}) \\(${SUM}\\)`)) ?? q.match(new RegExp(`(?:${own}) (?:has |had |also |then )*invested ${SUM}(?! (?:round|Series))`))
   const total = [...q.matchAll(new RegExp(`\\b(?:raised|raise|raising|completed|closed|secured|announced|received|led)\\b(?! by)[^$€£¥.;()]{0,40}?${SUM}(?! (?:valuation|post-money))`, 'g'))].map((m) => show(m, 1))

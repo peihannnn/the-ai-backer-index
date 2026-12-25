@@ -1,25 +1,26 @@
-company,date,round_id,why
-anthropic,2025-03-03,anthropic/series-e,"Anthropic's page and the record give the same name, size ($3.5B), valuation ($61.5B) and lead"
-anthropic,2025-09-02,anthropic/series-f,"The CNBC report behind the records describes the same $13B round at $183B"
-anthropic,2026-02-12,anthropic/series-g,The records cite this same page
-anthropic,2026-05-28,anthropic/series-h,The records cite this same page
-anthropic,2026-11-19,anthropic/ipo,"Not the private placement of November 18: Anthropic's page counts the $26.0B placement apart from the IPO and adds the two for its total"
-openai,2024-10-02,openai/october-2024,"OpenAI's page and the records give the same size ($6.6B) and valuation ($157B)"
-openai,2025-03-31,openai/march-2025,The records cite this same CNBC report
-openai,2026-02-27,openai/funding-round-closed-march-2026,"The same OpenAI page as the announced stage: $110B, here with the post-money valuation"
-openai,2026-03-31,openai/funding-round-closed-march-2026,"The same OpenAI page as the closed stage: $12B is what was added to the $110B, already part of the $122B"
-xai-spacexsi,2026-01-06,xai-spacexsi/january-2026-round,"The CNN report behind the records describes the same $20B round of January, at $230B"
-mistral-ai,2023-06-13,mistral-ai/seed,"TechCrunch gives both sums: EUR 105M, $113M at that day's rate, led by Lightspeed, whom the record names"
-mistral-ai,2024-02-27,mistral-ai/microsoft-february-2024,"TechCrunch and VentureBeat describe one investment by Microsoft: EUR 15M, about $16M"
-mistral-ai,2025-09-09,mistral-ai/series-c,The records cite this same page
-mistral-ai,2026-09-15,mistral-ai/series-d,The records cite this same page
-moonshot-ai-kimi,2024-02-21,moonshot-ai-kimi/february-2024,"TechCrunch and the record give the same size ($1B), valuation ($2.5B) and lead (Alibaba)"
-moonshot-ai-kimi,2025-12-31,moonshot-ai-kimi/series-c,"Both reports: a $500M Series C led by IDG Capital, with Alibaba and Tencent"
-moonshot-ai-kimi,2026-05-07,moonshot-ai-kimi/may-2026-round,The records cite this same TechCrunch report
-moonshot-ai-kimi,2026-07-29,moonshot-ai-kimi/july-2026-round,"The Dealroom report behind the record gives the same size ($3.5B) and valuation ($35B)"
-deepseek,2026-06-16,deepseek/first-outside-round,"The TrendForce report behind the records describes the same first outside round: about $7.4B, at more than $50B"
-deepseek,2026-10-22,deepseek/second-round,"Both describe the second round, reported on October 22: about CNY 106B, or $15.9B, which the record rounds to CNY 100B. Checked against the headlines and our dataset's notes; the reports themselves are behind a paywall"
-perplexity,2026-12-14,perplexity/december-2026-round,The record cites this same report
-zhipu-z-ai,2026-01-08,zhipu-z-ai/hong-kong-ipo,The records name the investors of the same Hong Kong IPO
-minimax,2026-01-08,minimax/hong-kong-ipo,"The records name the investors of the same Hong Kong IPO, a day later when trading began"
-stepfun,2026-01-26,stepfun/series-b-,The records cite this same TechNode report
+company,date,round_id,happened,alone,why
+anthropic,2025-03-03,anthropic/series-e,,,"Anthropic's page and the record give the same name, size ($3.5B), valuation ($61.5B) and lead"
+anthropic,2025-09-02,anthropic/series-f,,,The CNBC report behind the records describes the same $13B round at $183B
+anthropic,2026-02-12,anthropic/series-g,,,The records cite this same page
+anthropic,2026-05-28,anthropic/series-h,,,The records cite this same page
+anthropic,2026-11-19,anthropic/ipo,,yes,Not the private placement of November 18: Anthropic's page counts the $26.0B placement apart from the IPO and adds the two for its total
+openai,2024-10-02,openai/october-2024,,,OpenAI's page and the records give the same size ($6.6B) and valuation ($157B)
+openai,2025-03-31,openai/march-2025,,,"The records cite this same CNBC report. It is the first stage of the $40B round, and OpenAI's page gives the whole"
+openai,2025-08-01,openai/march-2025,,,"The second stage of the same $40B round, at the same $300B: TechCrunch, citing The New York Times, puts it in the plan to raise $40B that year"
+openai,2026-02-27,openai/funding-round-closed-march-2026,,,"The same OpenAI page as the announced stage: $110B, here with the post-money valuation"
+openai,2026-03-31,openai/funding-round-closed-march-2026,,,"The same OpenAI page as the closed stage: $12B is what was added to the $110B, already part of the $122B"
+xai-spacexsi,2026-01-06,xai-spacexsi/january-2026-round,,,"The CNN report behind the records describes the same $20B round of January, at $230B"
+mistral-ai,2023-06-13,mistral-ai/seed,,,"TechCrunch gives both sums: EUR 105M, $113M at that day's rate, led by Lightspeed, whom the record names"
+mistral-ai,2024-02-27,mistral-ai/microsoft-february-2024,,,"TechCrunch and VentureBeat describe one investment by Microsoft: EUR 15M, about $16M"
+mistral-ai,2025-09-09,mistral-ai/series-c,,,The records cite this same page
+mistral-ai,2026-09-15,mistral-ai/series-d,2026-09-08,,The records cite this same page. Our dataset says September 15; TechCrunch and Euronews reported it on September 8
+moonshot-ai-kimi,2024-02-21,moonshot-ai-kimi/february-2024,,,"TechCrunch and the record give the same size ($1B), valuation ($2.5B) and lead (Alibaba)"
+moonshot-ai-kimi,2025-12-31,moonshot-ai-kimi/series-c,,,"Both reports: a $500M Series C led by IDG Capital, with Alibaba and Tencent"
+moonshot-ai-kimi,2026-05-07,moonshot-ai-kimi/may-2026-round,,,The records cite this same TechCrunch report
+moonshot-ai-kimi,2026-07-29,moonshot-ai-kimi/july-2026-round,,,The Dealroom report behind the record gives the same size ($3.5B) and valuation ($35B)
+deepseek,2026-06-16,deepseek/first-outside-round,,,"The TrendForce report behind the records describes the same first outside round: about $7.4B, at more than $50B"
+deepseek,2026-10-22,deepseek/second-round,,,"Both describe the second round, reported on October 22: about CNY 106B, or $15.9B, which the record rounds to CNY 100B. Checked against the headlines and our dataset's notes; the reports themselves are behind a paywall"
+perplexity,2026-12-14,perplexity/december-2026-round,,,The record cites this same report
+zhipu-z-ai,2026-01-08,zhipu-z-ai/hong-kong-ipo,,,The records name the investors of the same Hong Kong IPO
+minimax,2026-01-08,minimax/hong-kong-ipo,,,"The records name the investors of the same Hong Kong IPO, a day later when trading began"
+stepfun,2026-01-26,stepfun/series-b-,,,The records cite this same TechNode report

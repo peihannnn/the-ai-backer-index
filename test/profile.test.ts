@@ -70,12 +70,43 @@ test('a figure is left out only when its round id names a round in the ledger, a
   for (const c of atlas.companies) {
     const rounds = past(c.id), sized = rounds.filter((r) => r.who), months = new Set(sized.flatMap((r) => [r.order, r.before?.order ?? 0]).map((o) => Math.floor(o / 100)))
     for (const f of figuresOf(c.id)) {
-      const shown = rounds.some((r) => r.key === `figure-${f.date}`), told = !!f.roundId && sized.some((r) => r.key === f.roundId)
+      const shown = rounds.some((r) => r.records.includes(`figure-${f.date}`) || r.key === `figure-${f.date}`), told = !!f.roundId && sized.some((r) => r.key === f.roundId)
       assert.equal(shown, !told, `${c.id} ${f.date}`)
       // New data that puts a figure in the month of a round fails here, until someone has read both sources: pipeline/manual/figure_rounds.csv.
       if (months.has(+f.date.slice(0, 4) * 100 + +f.date.slice(5, 7))) assert.ok(f.roundId, `${c.id} ${f.date}: the same event, or another?`)
     }
   }
+})
+test('OpenAI’s $40B round is one row, and its reported stages are parts of it', () => {
+  const rounds = past('openai'), [r, ...others] = rounds.filter((r) => r.valuation?.value === '$300B')
+  assert.equal(others.length, 0)
+  assert.deepEqual([r!.when, r!.total, r!.valuation, r!.source, r!.near.length], ['March 31, 2025', { value: '$40B', terms: 'announced' }, { value: '$300B', terms: 'post-money' }, 'https://openai.com/index/march-funding-updates/', 4])
+  assert.deepEqual(r!.parts, [{ sum: '$10B', when: 'March 2025' }, { sum: '$8.3B', when: 'August 2025' }])
+  // Addresses that name either stage find the round.
+  for (const key of ['figure-2025-03-31', 'figure-2025-08-01']) assert.equal(roundAt(rounds, key), r)
+})
+test('a known valuation is shown with the source it comes from, also when the records of the round leave it out', () => {
+  const at = (id: string, brief: string) => past(id).find((r) => r.brief === brief)!
+  // In the words of the record itself.
+  for (const [id, brief, value] of [['harvey', 'Dec 2025', 'roughly $8B'], ['livekit', 'Jan 2026', '$1B'], ['parallel-web-systems', 'Apr 2026', '$2B']] as const) assert.deepEqual([at(id, brief).valuation?.value, at(id, brief).valuedBy], [value, null], id)
+  // From another source about the same round.
+  for (const [id, brief, size, value] of [['mistral-ai', 'Jun 2023', '€105M', '$260M'], ['deepseek', 'Oct 2026', 'roughly ¥100B', '$90B']] as const) { const r = at(id, brief); assert.deepEqual([r.total!.value, r.valuation!.value], [size, value]); assert.match(r.valuedBy!, /^https:/) }
+  for (const c of atlas.companies) for (const r of past(c.id)) if (r.valuedBy) assert.ok(r.who && r.valuation, r.key)
+})
+test('rounds carry the names they are known by', () => {
+  assert.deepEqual(past('anthropic').filter((r) => r.name).map((r) => r.name), ['Series H', 'Series G', 'Series F', 'Series E', 'Series D', 'Series C', 'Series B', 'Series A'])
+  assert.deepEqual(past('mistral-ai').map((r) => [r.brief, r.name]).slice(0, 2), [['Sep 2026', 'Series D'], ['Sep 2025', 'Series C']])
+})
+test('records counted as "more" are not named in the rows above', () => {
+  const more = (id: string) => historyOf(atlas, evidence, id).untold
+  assert.deepEqual([more('anthropic'), more('mistral-ai')], [7, 0])
+  for (const c of atlas.companies) {
+    const rounds = past(c.id), named = new Set(rounds.flatMap((r) => r.near.map((n) => n.record))), silent = mentionsOf(c.id).filter((m: { total: unknown; key: string }) => !m.total && !named.has(m.key))
+    assert.equal(more(c.id), silent.length, c.id)
+  }
+})
+test('a round id is shared by a record and a figure, so a misspelt one can’t list a round twice', () => {
+  for (const c of atlas.companies) for (const f of figuresOf(c.id)) if (f.roundId && f.roundId !== 'anthropic/ipo') assert.ok(evidence.some((e) => e.to === c.id && e.roundId === f.roundId), f.roundId)
 })
 test('an investor is named beside a figure only when their own record is about that round', () => {
   let named = 0

@@ -101,7 +101,7 @@ test('Amazon and SoftBank have since paid in full, which is said apart from the 
 test('instalments are not records or rounds, so nothing is counted twice', () => {
   assert.equal(evidence.length, 866)
   assert.deepEqual([linkOf('amazon', 'openai').evidence.length, linkOf('softbank', 'openai').evidence.length], [2, 5])
-  assert.deepEqual(Object.keys(atlas.fundingRounds), [ROUND]); assert.deepEqual(Object.keys(atlas.fundingRounds[ROUND]!).sort(), ['announced', 'closed'])
+  assert.deepEqual(Object.keys(atlas.fundingRounds).sort(), [ROUND, 'openai/march-2025']); assert.deepEqual(Object.keys(atlas.fundingRounds[ROUND]!).sort(), ['announced', 'closed'])
 })
 test('nobody else is called completed: Nvidia’s own filing names no such payment', () => {
   assert.deepEqual([...new Set(evidence.filter((e) => e.latest).map((e) => `${e.from} > ${e.to}`))].sort(), ['amazon > openai', 'softbank > openai'])

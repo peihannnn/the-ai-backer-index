@@ -191,14 +191,19 @@ for (const f of csvParse(text('./manual/series_sources.csv'))) {
   if (f.left_out) { list.splice(at, 1); ((series[f.company].leftOut ??= {})[f.measure] ??= []).push(f.left_out) }
   else Object.assign(list[at], { source: f.source, gives: f.gives })
 }
-for (const s of Object.values(series)) for (const k of ['valuation', 'revenue']) s[k]?.sort((a, b) => a.date.localeCompare(b.date))
 const rounds = Object.fromEntries(csvParse(text('./manual/rounds.csv')).map(({ id, ...r }) => [id, r]))
 // Which round a dated figure is about, read from both sources. A figure without a round id stands on its own: a matching month proves nothing.
 for (const f of csvParse(text('./manual/figure_rounds.csv'))) {
   const figure = series[f.company]?.valuation?.find((p) => p.date === f.date) ?? (rounds[f.company]?.date === f.date ? rounds[f.company] : null)
   if (!figure || !f.round_id.startsWith(`${f.company}/`) || !f.why) throw new Error(`No figure, round or reason: ${f.company} on ${f.date}`)
+  // A misspelt id would list one round twice. Only a figure marked "alone" may have an id that no record shares.
+  if (evidence.some((e) => e.roundId === f.round_id) === (f.alone === 'yes')) throw new Error(`Records and figure disagree about the round ${f.round_id}`)
   figure.roundId = f.round_id
+  // happened: the day it was announced, where the dataset has it wrong.
+  if (f.happened) figure.date = f.happened
 }
+
+for (const s of Object.values(series)) for (const k of ['valuation', 'revenue']) s[k]?.sort((a, b) => a.date.localeCompare(b.date))
 
 // Fixed map positions, worked out once so every visitor sees the same map.
 const linked = [...links.values()]

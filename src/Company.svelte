@@ -28,7 +28,7 @@
   const early = $derived(!past && !!row && !!query.under), listed = $derived(!!row && !under && !early)
   // The address can name a company we have no tie to. Say so, rather than quietly showing another.
   const lost = $derived(chosen && !whole && !row ? (atlas.byId.has(chosen) ? shortName(atlas.byId.get(chosen)) : `“${chosen}”`) : null)
-  const gone = $derived(!!past && !!query.round && !round?.who)
+  const gone = $derived(!!past && !!query.round && !round)
 
   // ---- Choosing. Each choice is one step of the Back button; only another record of the same relationship replaces it, as on Explore.
   const here = () => ({ id, pair: row?.id, group, type: link?.type, from: link?.from, record: query.record, under: under?.key ?? (past ? null : query.under), round: round?.key ?? (past ? null : query.round) })
@@ -122,8 +122,8 @@
         {:else if !past}<EvidenceWait {evidenceState} home="#name-history" {onretry} />
         {:else if past.rounds.length}
           <FundingHistory rounds={past.rounds} place={{ pair: row?.id, link, under, round }} {phone} onpick={pick} onround={light} {proof} />
-          {#if past.mentions}<p class="gap rest">{many(past.mentions, 'more record mentions an investment', 'more records mention an investment')} without saying how large the round was. {past.mentions === 1 ? 'It is' : 'They are'} under Investors.</p>{/if}
-        {:else if past.mentions}<p class="gap">None of our records says how large a round was. {many(past.mentions, 'record mentions an investment', 'records mention an investment')} without it, under Investors.</p>
+          {#if past.untold}<p class="gap rest">{many(past.untold, 'more record mentions an investment', 'more records mention an investment')} without saying how large the round was. {past.untold === 1 ? 'It is' : 'They are'} under Investors.</p>{/if}
+        {:else if past.untold}<p class="gap">None of our records says how large a round was. {many(past.untold, 'record mentions an investment', 'records mention an investment')} without it, under Investors.</p>
         {:else}<p class="gap">We have no funding round on record for {name}. That is a gap in our sources, not proof that it raised nothing.</p>{/if}
         {#if trends.length}<div class="numbers">{#each trends as [title, points, note, leftOut] (title)}<Trend {title} {points} {note} {leftOut} />{/each}</div>{/if}
       </div>
