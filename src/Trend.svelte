@@ -1,7 +1,7 @@
 <script>
   // One measure over time. Every point links to where the number came from.
   import { money } from './lib/atlas.js'
-  let { title, note = '', points } = $props()
+  let { title, note = '', points, leftOut = [] } = $props()
   let width = $state(0)
   let active = $state(null)
   const H = 150, pad = { l: 4, r: 12, t: 26, b: 20 }
@@ -35,6 +35,7 @@
     {/if}
   </div>
   <details><summary>All {points.length} figures</summary>
-    <table><tbody>{#each points.toReversed() as p}<tr><td>{month(p.date)}</td><td>{money(p.value)}</td>{#if points.some((q) => q.raised)}<td>{p.raised ? `raised ${money(p.raised)}` : 'raise undisclosed'}</td>{/if}<td><a href={p.source} target="_blank" rel="noreferrer">Source</a></td></tr>{/each}</tbody></table>
+    <table><tbody>{#each points.toReversed() as p}<tr><td>{month(p.date)}</td><td>{money(p.value)}</td>{#if points.some((q) => q.raised)}<td>{p.raised ? `raised ${money(p.raised)}` : 'raise undisclosed'}</td>{/if}<td><a href={p.source} target="_blank" rel="noreferrer">Source</a>{#if p.gives}{' '}<small>for {p.gives}</small>{/if}</td></tr>{/each}</tbody></table>
   </details>
+  {#each leftOut as why (why)}<p class="value">{why}</p>{/each}
 </div>

@@ -106,7 +106,7 @@ export const recordsOf = (evidence, link) => link.evidence.map((i) => evidence[i
 export function proofOf(evidence, link, e = recordsOf(evidence, link)[0]) {
   const paper = (c) => (c.publisher || new URL(c.url).hostname).replace(/^www\./, '')
   const day = (c) => c.date && (/^\d{4}-\d\d-\d\d$/.test(c.date) ? new Date(c.date).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' }) : c.date)
-  const sources = [e.quote && e.pageUrl && { text: 'Wikipedia', url: e.pageUrl }, ...[...e.cited, ...(e.support ?? [])].filter((c, i, all) => all.findIndex((d) => d.url === c.url) === i).map((c) => ({ text: [paper(c), day(c)].filter(Boolean).join(', '), url: c.url, extra: e.support?.includes(c) }))].filter(Boolean)
+  const sources = [e.quote && e.pageUrl && { text: 'Wikipedia', url: e.pageUrl }, ...[...e.cited, ...(e.support ?? [])].filter((c, i, all) => all.findIndex((d) => d.url === c.url) === i).map((c) => ({ text: [paper(c), day(c)].filter(Boolean).join(', '), url: c.url, archive: c.archive, extra: e.support?.includes(c) }))].filter(Boolean)
   return { quote: e.quote ? e.quote + (whole(e) ? '' : '…') : null, note: e.note?.replace(/, (First|Funding|Earlier)/, (m) => m.toLowerCase()), reported: e.reported, alone: !!e.quote && !e.cited.length, sources }
 }
 

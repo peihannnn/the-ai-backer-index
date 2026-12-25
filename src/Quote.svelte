@@ -13,8 +13,9 @@
   {/if}
   <figcaption>
     {#each item.cited as c}
-      <span class="cite"><a href={c.url} target="_blank" rel="noreferrer">{c.publisher || host(c.url)}{#if c.title}: {c.title}{/if}</a>{#if c.date}{' '}<time>{c.date}</time>{/if}</span>
+      <span class="cite"><a href={c.url} target="_blank" rel="noreferrer">{c.publisher || host(c.url)}{#if c.title}: {c.title}{/if}</a>{#if c.date}{' '}<time>{c.date}</time>{/if}{#if c.archive}{' '}(<a href={c.archive} target="_blank" rel="noreferrer">archived copy</a>){/if}</span>
     {/each}
     {#if item.pageUrl}<a class="from-wiki" href={item.pageUrl} target="_blank" rel="noreferrer">Quoted from Wikipedia: {item.page}</a>{/if}
+    {#each item.support ?? [] as c (c.url)}<span class="cite">Also <a href={c.url} target="_blank" rel="noreferrer">{c.publisher}</a>{#if c.gives}, for {c.gives}{/if}</span>{/each}
   </figcaption>
 </figure>

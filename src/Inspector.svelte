@@ -61,7 +61,7 @@
         {#if r === now}<div class="proof">
           {#if item.quote}<blockquote>“{item.quote}”</blockquote>{:else}<p class="note">{item.note}.</p>{/if}
           {#each now.says as line (line)}<p class="status">{line}</p>{/each}
-          <ul class="sources">{#each sources as x (x.url)}<li><a href={x.url} target="_blank" rel="noreferrer">{x.name}{@render out()}</a>{#if x.date}<span>Published {x.date}{x.gives ? `. Source for ${x.gives}.` : ''}</span>{/if}</li>{/each}</ul>
+          <ul class="sources">{#each sources as x (x.url)}<li><a href={x.url} target="_blank" rel="noreferrer">{x.name}{@render out()}</a>{#if x.date}<span>Published {x.date}{x.gives ? `. Source for ${x.gives}.` : ''}</span>{/if}{#if x.archive}<a class="copy" href={x.archive} target="_blank" rel="noreferrer">Archived copy<span class="sr"> of {x.name}</span>{@render out()}</a>{/if}</li>{/each}</ul>
           {#if item.quote && !item.cited.length}<p class="status">Wikipedia gives no outside source for this sentence.</p>{/if}
         </div>{/if}
       </li>{/each}</ul>
@@ -119,6 +119,7 @@
   .sources a { display: flex; align-items: center; min-height: 30px; font-weight: 600; text-decoration: none; overflow-wrap: anywhere; }
   .sources a:hover, .pick a:hover { color: var(--red); }
   .sources a:hover { text-decoration: underline; }
+  .sources .copy { font-size: 14px; font-weight: 400; }
   .out { flex: none; width: 11px; margin-left: 8px; fill: none; stroke: currentColor; stroke-width: 1.4; }
   .sources span { display: block; font-size: 14px; color: var(--muted); }
   .status { margin-top: 8px; font-size: 14px; color: var(--muted); }

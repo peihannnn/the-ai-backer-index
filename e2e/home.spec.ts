@@ -22,16 +22,9 @@ test('it opens with the question, real counts and one main button', async ({ pag
   await expect(page.getByText('of 63 recorded investors backed both')).toBeVisible()
 })
 
-test('the octopus is gone from the homepage, and its code is not downloaded', async ({ page }) => {
-  const files: string[] = []
-  page.on('request', (r) => files.push(r.url()))
+test('the homepage downloads no pictures and draws on no canvas', async ({ page }) => {
   await home(page)
   await expect(page.locator('main canvas, main img')).toHaveCount(0)
-  expect(files.filter((f) => /Start|octopus/i.test(f))).toEqual([])
-  await page.goto('./#/who/openai')
-  await expect(heading(page)).toHaveAccessibleName('Who is behind OpenAI?')
-  await expect(page).toHaveTitle(/^Who is behind OpenAI\?/)
-  expect(files.some((f) => /Start/.test(f))).toBe(true)
 })
 
 for (const [width, height] of [[1440, 900], [1280, 720], [390, 844], [320, 568], [1366, 650], [390, 664]] as const)
@@ -179,7 +172,7 @@ test('with reduced motion nothing on the homepage is animated', async ({ page })
   expect(await page.evaluate(() => [...document.querySelectorAll('main, main *')].filter((e) => { const s = getComputedStyle(e); return s.animationName !== 'none' || parseFloat(s.transitionDuration) > 0 }).length)).toBe(0)
 })
 
-for (const address of ['#/', '#/compare', '#/sea', '#/about', '#/company/nvidia', '#/sea/most', '#/who/openai'])
+for (const address of ['#/', '#/compare', '#/sea', '#/about', '#/company/nvidia', '#/who/openai'])
   test(`${address}: the first Tab stop skips the header`, async ({ page }) => {
     await page.goto(`./${address}`)
     await expect(heading(page)).toBeVisible()

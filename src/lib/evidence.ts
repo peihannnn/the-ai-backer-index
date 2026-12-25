@@ -18,7 +18,7 @@ const text = (x: unknown): x is string => typeof x === 'string' && x !== ''
 const maybe = (x: unknown, ok: (x: unknown) => boolean) => x === undefined || ok(x)
 const listOf = (x: unknown, ok: (x: unknown) => boolean) => Array.isArray(x) && x.every(ok)
 const web = (x: unknown) => typeof x === 'string' && /^https?:\/\//.test(x)
-const citation = (x: unknown): x is Citation => object(x) && web(x.url) && ['title', 'publisher', 'date'].every((k) => typeof x[k] === 'string') && maybe(x.gives, text)
+const citation = (x: unknown): x is Citation => object(x) && web(x.url) && ['title', 'publisher', 'date'].every((k) => typeof x[k] === 'string') && maybe(x.gives, text) && maybe(x.archive, web)
 const contribution = (x: unknown) => object(x) && [x.amount, x.status, x.condition].every((v) => maybe(v, text))
 const latest = (x: unknown) => object(x) && text(x.status) && text(x.amount) && text(x.date) && listOf(x.instalments, (p) => object(p) && text(p.amount) && text(p.when))
 
@@ -27,7 +27,8 @@ function isRecord(x: unknown): x is EvidenceRecord {
   // Either the exact words of a page, or our own note with a source. Never both, never neither.
   const said = x.quote !== undefined ? text(x.quote) && text(x.page) && web(x.pageUrl) && x.note === undefined : text(x.note) && Array.isArray(x.cited) && x.cited.length > 0
   return said && (x.year === null || Number.isInteger(x.year)) && typeof x.reported === 'boolean' && listOf(x.cited, citation) && maybe(x.support, (s) => listOf(s, citation))
-    && [x.date, x.detail, x.roundId, x.standing].every((v) => maybe(v, text)) && maybe(x.stage, (s) => s === 'announced' || s === 'closed') && maybe(x.contribution, contribution) && maybe(x.latest, latest)
+    && [x.key, x.date, x.detail, x.roundId, x.standing].every((v) => maybe(v, text)) && maybe(x.stage, (s) => s === 'announced' || s === 'closed') && maybe(x.contribution, contribution) && maybe(x.latest, latest)
+    && maybe(x.round, (r) => object(r) && text(r.name) && text(r.total) && x.quote === undefined)
 }
 
 /** Throws unless every record is whole and every link finds its own records. One wrong record means the file can't be trusted. */

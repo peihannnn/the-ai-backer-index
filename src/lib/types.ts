@@ -19,9 +19,13 @@ export interface Citation {
   date: string
   /** What this source proves, when a record needs two. */
   gives?: string
+  /** The same page in the Internet Archive, when the original may not open. */
+  archive?: string
 }
 
 interface RecordBase {
+  /** The key its address had before its words were replaced, so that shared links still open it. */
+  key?: string
   type: LinkType
   from: string
   to: string
@@ -50,7 +54,7 @@ export type FundingRounds = Record<string, Partial<Record<'announced' | 'closed'
 /** The exact words of a page. */
 export interface Quotation extends RecordBase { quote: string; page: string; pageUrl: string; note?: never }
 /** Our own summary of a source. Never to be shown as a quotation. */
-export interface EditorialNote extends RecordBase { note: string; date?: string; quote?: never }
+export interface EditorialNote extends RecordBase { note: string; date?: string; /** The round the note is about, and its whole size. Never one investor's part. */ round?: { name: string; total: string }; quote?: never }
 export type EvidenceRecord = Quotation | EditorialNote
 
 export const isQuotation = (e: EvidenceRecord): e is Quotation => typeof e.quote === 'string'
@@ -59,7 +63,7 @@ export const isQuotation = (e: EvidenceRecord): e is Quotation => typeof e.quote
 export interface Link { type: LinkType; from: string; to: string; evidence: number[] }
 
 /** The counts of the last build, from pipeline/3-build.mjs. */
-export interface Stats { companies: number; linked: number; pairs: number; evidence: number; quotes: number; kept: number; named: number; manual: number; sentences: number; reviewed: number; rejected: number; relabelled: number; collected: string }
+export interface Stats { companies: number; linked: number; pairs: number; evidence: number; quotes: number; kept: number; /** Kept quotes whose page has since been deleted. Our own notes stand in for them. */ replaced: number; named: number; manual: number; sentences: number; reviewed: number; rejected: number; relabelled: number; collected: string }
 
 /** What buildAtlas returns, as far as TypeScript files use it so far. */
 export interface Atlas { stats: Stats; companies: Company[]; links: Link[]; byId: Map<string, Company>; fundingRounds: FundingRounds; evidenceVersion: string }

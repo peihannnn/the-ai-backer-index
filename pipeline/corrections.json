@@ -1,5 +1,5 @@
 {
- "_help": "Every extracted quote was read by a reviewer. rejected: removed from the site. fixed: right quote, wrong label or direction. rounds: quotes that describe the same funding round share an id, so one investment is not counted twice. stage: what the source supports, if the words of the quote alone would mislead. standings: quotes about money that was promised, proposed or partly conditional when they were written.",
+ "_help": "Every extracted quote was read by a reviewer. rejected: removed from the site. fixed: right quote, wrong label or direction. rounds: quotes that describe the same funding round share an id, so one investment is not counted twice. stage: what the source supports, if the words of the quote alone would mislead. standings: quotes about money that was promised, proposed or partly conditional when they were written. rewritten: the quoted page is gone, so our own note from another source stands in its place; the record keeps its address. deletedPages: Wikipedia articles we no longer link to.",
  "notInvestors": {
   "y-combinator|palantir": "Y Combinator supported other companies in that sentence",
   "capital-group|x-square-robot": "Shenzhen Capital Group is a different firm"
@@ -179,5 +179,42 @@
     "a7c8500": { "standing": "term sheet", "detail": "The source says a term sheet was signed, not that the round had closed.", "why": "CNBC, January 7, 2026: 'has signed a term sheet'" },
     "712b0e7": { "standing": "proposed", "detail": "The report says the round was close to finishing, not that it had finished.", "why": "Pandaily: 'reportedly finalizing'; 'If completed'" },
     "a19fdff": { "detail": "$30M came first. The other $75M depends on later acquisitions that General Catalyst approves.", "source": "https://www.verdict.co.uk/eudia-raises-upto-105m-in-series-a-round/", "source_date": "2025-02-14", "gives": "the two parts", "why": "A completed investment with a conditional part, so it keeps no other label. Verdict, citing Bloomberg" }
+  },
+  "rewritten": {
+    "e6501a7": {
+      "note": "Lightspeed led Emergent’s $23 million Series A round",
+      "source": "https://techcrunch.com/2025/09/24/emergent-raises-23m-from-lightspeed-to-let-consumers-build-apps/",
+      "title": "Emergent raises $23M from Lightspeed to let consumers build apps",
+      "date": "2025-09-24",
+      "round": {
+        "name": "Series A",
+        "total": "$23M"
+      }
+    },
+    "0d094e1": {
+      "note": "SoftBank’s Vision Fund 2 co-led Emergent’s $70 million Series B round with Khosla Ventures",
+      "source": "https://techcrunch.com/2026/01/20/indian-vibe-coding-startup-emergent-raises-70m-at-300m-valuation-from-softbank-khosla-ventures/",
+      "title": "Indian vibe-coding startup Emergent triples valuation to $300M with $70M fundraise",
+      "date": "2026-01-20",
+      "round": {
+        "name": "Series B",
+        "total": "$70M"
+      },
+      "detail": "TechCrunch, citing people with knowledge of the deal, reports a valuation of $300 million post-money."
+    },
+    "1a8087c": {
+      "note": "Khosla Ventures co-led Emergent’s $70 million Series B round with SoftBank’s Vision Fund 2",
+      "source": "https://techcrunch.com/2026/01/20/indian-vibe-coding-startup-emergent-raises-70m-at-300m-valuation-from-softbank-khosla-ventures/",
+      "title": "Indian vibe-coding startup Emergent triples valuation to $300M with $70M fundraise",
+      "date": "2026-01-20",
+      "round": {
+        "name": "Series B",
+        "total": "$70M"
+      },
+      "detail": "TechCrunch, citing people with knowledge of the deal, reports a valuation of $300 million post-money."
+    }
+  },
+  "deletedPages": {
+    "Emergent Labs": "Wikipedia deleted the article on 2026-12-24, because a banned user had created it"
   }
 }

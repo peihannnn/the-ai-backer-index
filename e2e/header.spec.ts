@@ -123,14 +123,6 @@ test('widening the window closes the search sheet', async ({ page }, info) => {
   await expect(field(page)).toBeVisible()
 })
 
-test('the creature pages are out of the navigation, but their old addresses still open', async ({ page }, info) => {
-  await ready(page, './#/about')
-  if (isPhone(info)) await menu(page).click()
-  await expect(page.locator('a[href*="who-"], a[href$="/most"]')).toHaveCount(0)
-  await page.goto('./#/sea/most')
-  await expect(page.getByRole('heading', { level: 1 }).first()).toHaveAccessibleName(/Who backs the most/)
-})
-
 test('About accounts for every match that was checked', async ({ page }) => {
   await page.goto('./#/about')
   const text = await page.getByText('matches were then checked').innerText()

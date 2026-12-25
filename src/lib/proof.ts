@@ -2,7 +2,7 @@
 import { openingRecord, readLink, termsAndSince, sameAs, sourcesOf } from './explore.js'
 import type { Atlas, EvidenceRecord } from './types.ts'
 
-export interface Source { name: string; date: string | null; url: string; gives: string | null; /** Added by us; a quotation does not cite it. */ extra?: boolean }
+export interface Source { name: string; date: string | null; url: string; gives: string | null; /** Added by us; a quotation does not cite it. */ extra?: boolean; /** The same page in the Internet Archive. */ archive?: string | null }
 export interface Passage { key: string; date: string; kind: 'quotation' | 'note'; text: string; /** What we add to a record in our own words: the round's figures at that stage, or the terms of the money. */ says: string[]; reported: boolean; sources: Source[] }
 export interface RecordTab { key: string; date: string; kind: Passage['kind']; sameRound: boolean }
 /** A sum of money, who states it, and which passage says so (its place in `passages`). We report figures; we have not checked them ourselves. */

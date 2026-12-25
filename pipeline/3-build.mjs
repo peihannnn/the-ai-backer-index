@@ -1,6 +1,7 @@
 // Step 3: apply the review, merge every source, lay out the map, write the
 // two files the site loads.
 import { checkEvidence, fingerprint } from '../src/lib/evidence.ts'
+import { recordKey } from '../src/lib/explore.js'
 import fs from 'node:fs'
 import { csvParse } from 'd3-dsv'
 import { wordRegex } from './classify.mjs'
@@ -9,7 +10,7 @@ const text = (p) => fs.readFileSync(new URL(p, import.meta.url), 'utf8')
 const json = (p) => JSON.parse(text(p))
 const { companies: found, evidence: raw, sentences } = json('./cache/evidence.json')
 const { facts, labels } = json('./cache/wikidata.json')
-const { rejected, fixed, notInvestors, rounds: sameRound, standings } = json('./corrections.json')
+const { rejected, fixed, notInvestors, rounds: sameRound, standings, rewritten, deletedPages } = json('./corrections.json')
 const labelOf = (q) => labels[q]?.label ?? facts[q]?.label ?? null
 
 const EUROPE = new Set(['United Kingdom', 'France', 'Germany', 'Netherlands', 'Kingdom of the Netherlands', 'Sweden', 'Norway', 'Denmark', 'Finland', 'Spain', 'Italy', 'Poland', 'Switzerland', 'Belgium', 'Austria', 'Ireland', 'Estonia', 'Czech Republic', 'Ukraine', 'Portugal', 'Luxembourg', 'Romania', 'Greece'])
@@ -30,7 +31,7 @@ const byId = new Map(found.map((c) => {
     id: c.id, name: c.name, group: c.group, names: c.names, description: f?.description ?? null,
     country: COUNTRY[country] ?? country, region: regionOf(country), city: labelOf(claim('P159')[0]),
     founded: claim('P571')[0]?.match(/\d{4}/)?.[0] ?? null, founders: claim('P112').map(labelOf).filter(Boolean),
-    wiki: `https://en.wikipedia.org/w/index.php?title=${encodeURIComponent(c.title.replace(/ /g, '_'))}&oldid=${c.revid}`,
+    wiki: deletedPages[c.title] ? null : `https://en.wikipedia.org/w/index.php?title=${encodeURIComponent(c.title.replace(/ /g, '_'))}&oldid=${c.revid}`,
   }]
 }))
 
@@ -79,8 +80,12 @@ for (const e of raw) {
   if (round?.stage) explain(made, round.id, round.stage)
   Object.assign(made, standing && { standing }, contribution && { contribution }, detail && { detail })
   if (source) addSupport(made, [citing(source, source_date, gives)])
+  // The page it quoted is gone. Our own note takes its place, from a source we have read, under the address people may have shared.
+  const again = rewritten[e.key]
+  if (again) evidence[evidence.length - 1] = { key: recordKey(made), type: made.type, from: made.from, to: made.to, year: made.year, reported: false, note: again.note, date: again.date, round: again.round, ...(again.detail && { detail: again.detail }), cited: [{ ...citing(again.source, again.date), title: again.title }] }
 }
-const reviewed = evidence.length
+const reviewed = evidence.length, replaced = Object.keys(rewritten).length
+if (evidence.some((e) => deletedPages[e.page]) || evidence.filter((e) => e.key).length !== replaced) throw new Error('A record still quotes a deleted page, or a rewritten one was not found.')
 
 // 2. Funding rows checked by hand in version 1. They have a source but no quote.
 const SAME = { xai: 'xai-spacexsi', moonshot: 'moonshot-ai-kimi', zhipu: 'zhipu-z-ai', mistral: 'mistral-ai', 'andreessen-horowitz': 'andreessen-horowitz', fidelity: 'fidelity-investments', 'd-e-shaw-ventures': 'd-e-shaw-co', coatue: 'coatue-management', dragoneer: 'dragoneer-investment-group', altimeter: 'altimeter-capital', iconiq: 'iconiq-capital', ivp: 'institutional-venture-partners', lightspeed: 'lightspeed-venture-partners', hillhouse: 'hillhouse-investment', micron: 'micron-technology', temasek: 'temasek', 'jane-street': 'jane-street-capital' }
@@ -113,7 +118,7 @@ const manual = evidence.length - reviewed
 const investors = [...byId.values()].filter((c) => c.group === 'Investors' && c.name.length > 3), articled = new Set(found.map((f) => f.id))
 const funded = new Set(evidence.filter((e) => e.type === 'investment').map((e) => `${e.from}|${e.to}`))
 const named = new Set(evidence.map((e) => `${e.from}|${e.to}|${e.quote}`))
-for (const e of evidence.slice(0, reviewed)) for (const c of investors) {
+for (const e of evidence.slice(0, reviewed).filter((e) => e.quote)) for (const c of investors) {
   const key = `${c.id}|${e.to}|${e.quote}`
   if (e.type !== 'investment' || c.id === e.to || named.has(key) || (articled.has(c.id) && funded.has(`${c.id}|${e.to}`)) || notInvestors[`${c.id}|${e.to}`] || !wordRegex(c.name).test(e.quote)) continue
   named.add(key)
@@ -121,7 +126,7 @@ for (const e of evidence.slice(0, reviewed)) for (const c of investors) {
   const { contribution, detail, latest, ...shared } = e
   evidence.push({ ...shared, from: c.id })
 }
-const quotes = evidence.filter((e) => e.quote).length
+const quotes = evidence.filter((e) => e.quote).length, extra = quotes + replaced - reviewed
 
 // 3. Wikidata's own records of funders and parent companies.
 const byQid = new Map(found.map((c) => [c.qid, c.id]))
@@ -133,7 +138,18 @@ for (const c of found) {
   for (const q of new Set(f.P8324)) add('investment', byQid.get(q), c.id, 'Listed as a funder', c.qid)
   for (const q of new Set(f.P749)) add('ownership', byQid.get(q), c.id, 'Listed as the parent company', c.qid)
 }
-console.log(`${reviewed} reviewed quotes, ${quotes - reviewed} more investors named in them + ${manual} hand-checked rows + ${evidence.length - quotes - manual} Wikidata records`)
+console.log(`${reviewed} reviewed quotes, ${extra} more investors named in them + ${manual} hand-checked rows + ${evidence.length - reviewed - extra - manual} Wikidata records`)
+
+// Citations that no longer open, or no longer show the fact. The citation itself stays as it was: an archived copy goes beside it, or another source after it.
+const checked = new Map(csvParse(text('./manual/citations.csv')).map((c) => [c.url, c])), met = new Set()
+for (const e of evidence) {
+  const known = e.cited.map((c) => checked.get(c.url)).filter(Boolean)
+  if (!known.length) continue
+  for (const c of known) met.add(c.url)
+  e.cited = e.cited.map((c) => ({ ...c, ...(checked.get(c.url)?.archive && { archive: checked.get(c.url).archive }) }))
+  addSupport(e, known.filter((c) => c.source).map((c) => citing(c.source, c.source_date, c.gives)))
+}
+for (const url of checked.keys()) if (!met.has(url)) throw new Error(`No record cites ${url}`)
 
 // One line per pair and type, however many pieces of evidence support it.
 const TWO_WAY = new Set(['partnership', 'rival', 'legal'])
@@ -158,7 +174,14 @@ for (const r of csvParse(text('./cache/epoch_revenue_reports.csv'))) {
   if (!usable(r) || !/Full company/i.test(r.Scope || 'Full company') || !+r['Annualized revenue (USD)'] || !r.Date) continue
   ;((series[EPOCH[r.Company]] ??= {}).revenue ??= []).push({ date: r.Date, value: +r['Annualized revenue (USD)'], source: src(r) })
 }
-for (const s of Object.values(series)) for (const k of Object.keys(s)) s[k].sort((a, b) => a.date.localeCompare(b.date))
+// Figures whose source is gone, traced to one that still opens. A figure that turns out not to be what it says is left out, and the page says so.
+for (const f of csvParse(text('./manual/series_sources.csv'))) {
+  const list = series[f.company][f.measure], at = list.findIndex((p) => p.date === f.date)
+  if (at < 0) throw new Error(`No ${f.measure} figure for ${f.company} on ${f.date}`)
+  if (f.left_out) { list.splice(at, 1); ((series[f.company].leftOut ??= {})[f.measure] ??= []).push(f.left_out) }
+  else Object.assign(list[at], { source: f.source, gives: f.gives })
+}
+for (const s of Object.values(series)) for (const k of ['valuation', 'revenue']) s[k]?.sort((a, b) => a.date.localeCompare(b.date))
 const rounds = Object.fromEntries(csvParse(text('./manual/rounds.csv')).map(({ id, ...r }) => [id, r]))
 
 // Fixed map positions, worked out once so every visitor sees the same map.
@@ -185,7 +208,7 @@ for (const e of evidence) {
 }
 if (errors.length) { console.error(errors.join('\n')); process.exit(1) }
 const companies = [...byId.values()].map((c) => ({ ...c, degree: c.degree ?? 0 }))
-const stats = { companies: companies.length, linked: nodes.length, pairs: new Set(linked.map((l) => [l.from, l.to].sort().join('|'))).size, evidence: evidence.length, quotes, kept: reviewed, named: quotes - reviewed, manual: evidence.length - quotes, sentences, reviewed: raw.length, rejected: Object.keys(rejected).length, relabelled: Object.keys(fixed).length, collected: '2026-12-22' }
+const stats = { companies: companies.length, linked: nodes.length, pairs: new Set(linked.map((l) => [l.from, l.to].sort().join('|'))).size, evidence: evidence.length, quotes, kept: reviewed, replaced, named: extra, manual: evidence.length - reviewed - extra, sentences, reviewed: raw.length, rejected: Object.keys(rejected).length, relabelled: Object.keys(fixed).length, collected: '2026-12-22' }
 const out = (f, d) => { fs.writeFileSync(new URL(`../public/data/${f}`, import.meta.url), JSON.stringify(d)); return `${f} ${(JSON.stringify(d).length / 1024).toFixed(0)} KB` }
 checkEvidence(linked, evidence)
 console.log(out('atlas.json', { stats, companies, links: linked, series, rounds, fundingRounds, evidenceVersion: fingerprint(JSON.stringify(evidence)) }), '|', out('evidence.json', evidence))

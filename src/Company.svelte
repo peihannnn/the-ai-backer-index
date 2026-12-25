@@ -35,7 +35,7 @@
   const about = $derived(company.description && `${company.description[0].toUpperCase()}${company.description.slice(1)}.`)
   const series = $derived(atlas.series[company.id]), value = $derived(series?.valuation?.at(-1)), round = $derived(atlas.rounds[company.id])
   const month = (d) => new Date(d).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' })
-  const trends = $derived([['Valuation', series?.valuation], ['Estimated annualized revenue', series?.revenue, 'The pace at that date, scaled to a full year. Not what it earned in a calendar year.']].filter(([, p]) => p?.length > 1))
+  const trends = $derived([['Valuation', series?.valuation, '', series?.leftOut?.valuation], ['Estimated annualized revenue', series?.revenue, 'The pace at that date, scaled to a full year. Not what it earned in a calendar year.', series?.leftOut?.revenue]].filter(([, p]) => p?.length > 1))
   // "More than CNY 5B" mid-sentence loses its capital; "$35B" and "CNY 5B" keep theirs. A figure we don't have is left out, never guessed at.
   const soft = (s) => s.replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase())
   // The address can name a company we have no tie to. Say so, rather than quietly showing another.
@@ -54,7 +54,7 @@
       <h3 tabindex="-1">{describe(atlas, l)}</h3>
       {#if p.quote}<blockquote>“{p.quote}”</blockquote>{:else}<p class="note">{p.note}.</p>{/if}
       {#if l.type === 'investment'}<p class="from">{r.date ? `${r.date}${r.dated ? '' : ' (date of the report)'}` : 'Date not recorded'}{r.status ? `. ${r.status}` : ''}. Contribution: {partOf(r)}.</p>{#each r.says as line (line)}<p class="from">{line}</p>{/each}{/if}
-      <p class="from">{p.reported ? 'Press report' : 'Source'}: {#each p.sources as s, i (s.url)}{s.extra ? ', also ' : i ? (p.quote ? ', citing ' : ' and ') : ''}<a href={s.url} target="_blank" rel="noreferrer">{s.text}</a>{/each}{p.alone ? ' (no outside source given)' : ''}</p>
+      <p class="from">{p.reported ? 'Press report' : 'Source'}: {#each p.sources as s, i (s.url)}{s.extra ? ', also ' : i ? (p.quote ? ', citing ' : ' and ') : ''}<a href={s.url} target="_blank" rel="noreferrer">{s.text}</a>{#if s.archive}{' '}(<a href={s.archive} target="_blank" rel="noreferrer">archived copy<span class="sr"> of {s.text}</span></a>){/if}{/each}{p.alone ? ' (no outside source given)' : ''}</p>
       {#if l.evidence.length > 1}<details><summary>All {l.evidence.length} pieces of evidence</summary>{#each l.evidence as i (i)}<Quote item={evidence[i]} companies={[company, other.company]} />{/each}</details>{/if}
     </div>
   {/each}{/if}
@@ -99,7 +99,7 @@
     </div>
   {/if}
 
-  {#if trends.length}<section class="numbers"><h2>{name} in numbers</h2><div>{#each trends as [title, points, note] (title)}<Trend {title} {points} {note} />{/each}</div></section>{/if}
+  {#if trends.length}<section class="numbers"><h2>{name} in numbers</h2><div>{#each trends as [title, points, note, leftOut] (title)}<Trend {title} {points} {note} {leftOut} />{/each}</div></section>{/if}
 
   <section class="onward">
     <h2>Keep going</h2>

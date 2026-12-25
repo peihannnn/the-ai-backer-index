@@ -195,6 +195,8 @@ h3 { font-size: 17px; }
 .trend circle.on { fill: var(--money); }
 .trend .axis { stroke: var(--rule); }
 .trend text { font-size: 12px; fill: var(--muted); }
+.trend td { vertical-align: baseline; } .trend td:not(:last-child) { padding-right: 14px; white-space: nowrap; }
+.trend td small { font-size: 14px; color: var(--muted); }
 table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
 td { padding: 4px 0; border-bottom: 1px solid var(--rule); }
 

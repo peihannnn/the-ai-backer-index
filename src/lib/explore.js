@@ -29,8 +29,9 @@ export function exploreHash({ focus, pair, type, from, record, filter, also, vie
   if (view) q.set('view', view)
   return `#/sea/${focus}${pair ? `/${pair}` : ''}${q.size ? `?${q}` : ''}`
 }
-// The same record gets the same key however the data is ordered.
+// The same record gets the same key however the data is ordered. A record whose words had to be replaced carries the key it had before.
 export function recordKey(e) {
+  if (e.key) return e.key
   let h = 0xcbf29ce484222325n
   for (const ch of [e.type, e.from, e.to, e.quote ?? e.note, e.page ?? e.cited[0]?.url].join('|')) h = BigInt.asUintN(64, (h ^ BigInt(ch.codePointAt(0))) * 0x100000001b3n)
   return h.toString(36)
@@ -188,7 +189,7 @@ export function whenOf(e) {
   return { event: m ? (m[1] ? m[0].replace(/^\w+ /, '') : m[0]) : null, published: day(e.cited[0]?.date) }
 }
 export const sourcesOf = (e) => [
-  ...e.cited.filter((c, i) => e.cited.findIndex((d) => d.url === c.url) === i).map((c) => ({ name: (c.publisher || new URL(c.url).hostname).replace(/^www\./, ''), title: c.title, date: e.quote || e.date ? day(c.date) : null, url: c.url, gives: c.gives ?? null })),
+  ...e.cited.filter((c, i) => e.cited.findIndex((d) => d.url === c.url) === i).map((c) => ({ name: (c.publisher || new URL(c.url).hostname).replace(/^www\./, ''), title: c.title, date: e.quote || e.date ? day(c.date) : null, url: c.url, gives: c.gives ?? null, archive: c.archive ?? null })),
   ...(e.quote ? [{ name: `Wikipedia: ${e.page}`, title: 'The version quoted here', date: null, url: e.pageUrl }] : []),
   // Sources we added ourselves. They are never part of what a quotation cites.
   ...(e.support ?? []).map((c) => ({ name: c.publisher, title: c.title, date: day(c.date), url: c.url, gives: c.gives, extra: true })),
@@ -203,6 +204,7 @@ const VAGUE = /\b(?:up to|commit\w*|cumulative|as of|total funding of|in total|t
 const OWN = /\b(?:investment of|(?:billion|million) investment|in investment from)\b|\bBy [\w ]*\d{4}, [\w ]+ had raised\b|\([$€£¥][^)]* in a /
 export function figuresOf(e, investor) {
   if (e.type !== 'investment') return null
+  if (e.round) return { round: e.round.name, total: e.round.total, valuation: null, share: null }
   if (!e.quote) { const m = e.note.match(/, (.*?): (.+)$/) ?? e.note.match(/, (.*)$/); return m && !/^Listed/.test(e.note) ? { round: m[1], total: null, valuation: null, share: m[2] ?? null } : null }
   // "bringing its total funding to $83.3 million" is not this round.
   const q = e.quote.replace(new RegExp(`,? (?:and )?(?:bringing|bring|for a total|raising its total)[^.;]*`, 'g'), ''), all = [...q.matchAll(new RegExp(SUM, 'g'))]
