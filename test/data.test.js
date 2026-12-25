@@ -2,9 +2,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { SIZE, poseBody, single } from '../src/lib/octopus.js'
-import { CATEGORIES, WORLD, layoutWorld, shortName, touch, world } from '../src/lib/world.js'
-import { LABELS, PAIRS, PICKS, backersOf, connected, landscape, proofOf, proofs, sharedBackers, sheets, topBackers } from '../src/lib/journey.js'
+import { KINDS, whoId } from '../src/lib/kinds.ts'
+import { CATEGORIES } from '../src/lib/world.js'
+import { topBackers } from '../src/lib/journey.js'
 import { GROUPS, LENSES, TIES, tieOf, buildAtlas, findPath, markNames, neighbours, search, sideOf, visibleLinks } from '../src/lib/atlas.js'
 const read = (f) => JSON.parse(readFileSync(new URL(`../public/data/${f}`, import.meta.url)))
 const data = read('atlas.json'), evidence = read('evidence.json'), atlas = buildAtlas(data)
@@ -61,66 +61,6 @@ test('each link goes on one side of a company page', () => {
 test('every category has a colour', () => { for (const c of data.companies) assert.ok(GROUPS[c.group], c.group) })
 
 const has = (type, from, to) => data.links.some((l) => l.type === type && l.from === from && l.to === to)
-test('arms move but never stretch, leave the body or go off the page', () => {
-  for (const [rig, box] of [[single, { x: 0, y: 0, ...SIZE }], [world, WORLD]]) rig.rest.forEach((rest, arm) => { for (let time = 0; time < 40; time += 0.7) {
-    const line = rig.pose(arm, time)
-    assert.deepEqual([line[0].x, line[0].y], [rest[0].x, rest[0].y])
-    for (const p of line) assert.ok(p.x > box.x - 60 && p.x < box.x + box.w + 60 && p.y > -40 && p.y < box.h, `arm ${arm} at ${time}: ${p.x},${p.y}`)
-    assert.ok(Math.abs(line.at(-1).s - (rest.length - 2) * 6) < 1)
-  } })
-  assert.ok(poseBody(3).every((p) => p.r > 0))
-})
-test('every linked company sits on the arm of its category, and names never overlap', () => {
-  const linked = atlas.companies.filter((c) => c.degree)
-  const { labels, heads, seats } = layoutWorld(atlas, 1.33, (text, size) => text.length * size * 0.55)
-  assert.equal(seats.size, linked.length)
-  for (const c of linked) assert.equal(CATEGORIES[seats.get(c.id).arm].group, c.group)
-  CATEGORIES.forEach((c, arm) => assert.ok(labels.filter((l) => l.arm === arm).length >= 5, `${c.name} shows too few names`))
-  const all = [...heads, ...labels]
-  all.forEach((a, i) => all.slice(i + 1).forEach((b) => assert.ok(!touch(a, b), `${a.name} overlaps ${b.name}`)))
-})
-test('every link has a source, and the chosen pairs connect with quoted proof', () => {
-  const all = connected(atlas)
-  assert.ok(all.size > 290)
-  for (const id of all) for (const n of neighbours(atlas, id)) assert.ok(all.has(n.company.id))
-  for (const l of atlas.links) assert.ok(l.evidence.every((i) => evidence[i].cited.length || evidence[i].pageUrl), `${l.from} ${l.to}`)
-  for (const [a, b] of PAIRS) {
-    const path = findPath(atlas, a, b)
-    assert.ok(path.length >= 2 && path.length <= 4, `${a} ${b} ${path.length}`)
-    for (const s of path) { const best = proofs(atlas, evidence, s.from, s.to)[0].item; assert.ok(best.quote && (best.cited.length || best.pageUrl), `${s.from} ${s.to}`) }
-  }
-})
-
-test('the arms hold every linked company, readable and apart', () => {
-  for (const unit of [0.8, 1, 1.35, 1.6]) for (const id of ['anthropic', 'openai', 'nvidia', 'boyu-capital', 'tencent', 'microsoft']) {
-    const all = sheets(atlas, id, 'mistral-ai', unit), names = all.flat().map((s) => s.id)
-    assert.deepEqual(names.toSorted(), neighbours(atlas, id).map((n) => n.company.id).toSorted(), `${id} at ${unit}`)
-    if (names.includes('mistral-ai')) assert.ok(all[0].some((s) => s.id === 'mistral-ai'))
-    for (const spots of all) for (const [i, a] of spots.entries()) for (const b of spots.slice(i + 1)) assert.ok(a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y, `${a.id} ${b.id} at ${unit}`)
-  }
-  for (const p of landscape(atlas).values()) assert.ok(p.x >= 0 && p.x <= 1 && p.y >= 0 && p.y <= 1)
-})
-
-test('the landing page can answer its question for every company it names', () => {
-  assert.equal(PICKS.length, 8)
-  assert.deepEqual(LABELS, PICKS.map((id) => shortName(atlas.byId.get(id))))
-  for (const id of PICKS) assert.ok(data.links.filter((l) => l.type === 'investment' && l.to === id).length >= 5, id)
-})
-
-test('"See all" leads to exactly the investors the landing page counted', () => {
-  for (const id of PICKS) {
-    const listed = neighbours(atlas, id, atlas.linksOf.get(id).filter((l) => sideOf(l, id) === 'investors')).map((n) => n.company.id)
-    assert.deepEqual(listed.toSorted(), backersOf(atlas, id).map((b) => b.id).toSorted(), id)
-  }
-})
-
-test('the landing page can show a source for every investor, and counts the shared ones right', () => {
-  for (const id of PICKS) for (const b of backersOf(atlas, id)) { const p = proofOf(evidence, b.link); assert.ok((p.quote || p.note) && p.sources.length && p.sources.every((s) => s.text && s.url.startsWith('http')), `${b.id} > ${id}`) }
-  const count = (from) => PICKS.filter((to) => data.links.some((l) => l.type === 'investment' && l.from === from && l.to === to)).length
-  const most = Math.max(...data.companies.map((c) => count(c.id)))
-  assert.deepEqual(sharedBackers(atlas).map((b) => b.id).sort(), data.companies.map((c) => c.id).filter((id) => count(id) === most).sort())
-})
-
 test('every link has a place on the company page and under one map filter', () => {
   for (const l of data.links) {
     for (const id of [l.from, l.to]) assert.ok(TIES.some((t) => t.id === tieOf(l, id)), l.type)
@@ -138,12 +78,11 @@ test('the biggest backers are counted once per company, and every one has its pr
   })
 })
 
-test('every connected company belongs to a creature family that says what it stands for', async () => {
-  const { KINDS } = await import('../src/lib/creatures.js'), { KINDS: LABELS, whoId } = await import('../src/lib/kinds.ts')
-  const groups = new Set(JSON.parse(readFileSync(new URL('../public/data/atlas.json', import.meta.url))).companies.map((c) => c.group))
-  for (const g of groups) assert.ok(KINDS[g]?.family && KINDS[g].why && KINDS[g].species.length, g)
-  assert.deepEqual(Object.keys(LABELS), Object.keys(KINDS)); for (const g of groups) assert.ok(LABELS[g]?.label, g)
-  assert.equal(new Set(Object.keys(LABELS).map(whoId)).size, Object.keys(LABELS).length)
+test('every category has a label, a name and an address of its own', () => {
+  const groups = [...new Set(data.companies.map((c) => c.group))].sort()
+  assert.deepEqual(Object.keys(KINDS).sort(), groups); assert.deepEqual(CATEGORIES.map((c) => c.group).sort(), groups)
+  for (const g of groups) assert.ok(KINDS[g].label, g)
+  assert.equal(new Set(groups.map(whoId)).size, groups.length)
 })
 
 test('a funding sentence credits the lead, every named investor, and the right fund', () => {

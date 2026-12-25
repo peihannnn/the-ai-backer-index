@@ -4,11 +4,10 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { buildAtlas } from '../src/lib/atlas.js'
 import { openingRecord, partOf, readLink as readAny, recordKey } from '../src/lib/explore.js'
-import { proofOf as companyProof } from '../src/lib/journey.js'
 import { proofOf } from '../src/lib/proof.ts'
 import { QUESTIONS } from '../src/lib/questions.ts'
 import { summarize } from '../src/lib/summary.ts'
-import type { Atlas, EvidenceRecord, FundingRounds, Link } from '../src/lib/types.ts'
+import type { Atlas, EvidenceRecord, FundingRounds, Link, Quotation } from '../src/lib/types.ts'
 
 const read = (name: string) => JSON.parse(readFileSync(new URL(`../public/data/${name}.json`, import.meta.url), 'utf8'))
 const atlas = buildAtlas(read('atlas')) as unknown as Atlas, evidence = read('evidence') as EvidenceRecord[]
@@ -117,12 +116,11 @@ test('no figure is borrowed from a record of another stage', () => {
 })
 test('Compare, Explore and Company open the same record and say the same about it', () => {
   for (const l of links) {
-    const at = `${l.from} > ${l.to}`, r = openingRecord(atlas, evidence, l)!, p = proof(l), c = companyProof(evidence, l, r.e)
+    const at = `${l.from} > ${l.to}`, r = openingRecord(atlas, evidence, l)!, p = proof(l), page = r.e.quote ? [(r.e as Quotation).pageUrl] : []
     assert.equal(p.now, r.key, at)
-    assert.equal(c.quote?.replace(/…$/, '') ?? null, r.e.quote ?? null, at)
     assert.deepEqual([p.dateNote ?? null, p.contribution?.value ?? p.gap!.label], [r.status ?? (r.date && !r.dated ? 'date of the report' : null), r.contribution?.amount ?? r.gap!.label], at)
     assert.deepEqual([p.round?.value, p.valuation?.value], [r.total?.value, r.valuation?.value], at)
-    assert.deepEqual(new Set(c.sources.map((s) => (s as { url: string }).url)), new Set(p.passages[0]!.sources.map((s) => s.url)), at)
+    assert.deepEqual(new Set(p.passages[0]!.sources.map((s) => s.url)), new Set([...page, ...[...r.e.cited, ...(r.e.support ?? [])].map((c) => c.url)]), at)
   }
 })
 test('money that was only promised or proposed says so, and never opens before money that was invested', () => {
