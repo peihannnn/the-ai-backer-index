@@ -1,5 +1,5 @@
 {
- "_help": "Every extracted quote was read by a reviewer. rejected: removed from the site. fixed: right quote, wrong label or direction. rounds: quotes that describe the same funding round share an id, so one investment is not counted twice. stage: what the source supports, if the words of the quote alone would mislead. standings: quotes about money that was promised, proposed or partly conditional when they were written. rewritten: the quoted page is gone, so our own note from another source stands in its place; the record keeps its address. deletedPages: Wikipedia articles we no longer link to.",
+ "_help": "Every extracted quote was read by a reviewer. rejected: removed from the site. fixed: right quote, wrong label or direction. rounds: quotes that describe the same funding round share an id, so one investment is not counted twice. stage: what the source supports, if the words of the quote alone would mislead. standings: quotes about money that was promised, proposed or partly conditional when they were written. rewritten: the quoted page is gone, so our own note from another source stands in its place; the record keeps its address. deletedPages: Wikipedia articles we no longer link to. unconfirmed: investments we could not support with a second source; kept under their address, but never counted as investments.",
  "notInvestors": {
   "y-combinator|palantir": "Y Combinator supported other companies in that sentence",
   "capital-group|x-square-robot": "Shenzhen Capital Group is a different firm"
@@ -172,6 +172,9 @@
   }
  },
   "standings": {
+    "fb1cd2d": { "detail": "Qiming’s own announcement, which uses WeRide’s earlier name, Jingchi, says Qiming led the round and Nvidia’s GPU Ventures made a strategic investment.", "source": "https://www.qimingvc.com/en/node/2698", "source_date": "2017-09-26", "gives": "the round, its lead and Nvidia’s part", "why": "A completed investment, so it keeps no other label. The cited Gasgoo page never mentions this round. Global Venturing, January 14, 2021, confirms WeRide was then known as Jingchi" },
+    "fda08f0": { "detail": "Qiming’s own announcement, which uses WeRide’s earlier name, Jingchi, says Qiming led the round and Nvidia’s GPU Ventures made a strategic investment.", "source": "https://www.qimingvc.com/en/node/2698", "source_date": "2017-09-26", "gives": "the round, its lead and Nvidia’s part", "why": "A completed investment, so it keeps no other label. The cited Gasgoo page never mentions this round. Global Venturing, January 14, 2021, confirms WeRide was then known as Jingchi" },
+    "06e3b2d": { "detail": "Amazon Translate was announced on November 29, 2017, three months after DeepL’s launch, so it can’t have been in the launch tests. The article cited here names Google, Microsoft and Facebook.", "source": "https://aws.amazon.com/blogs/aws/introducing-amazon-translate-real-time-text-language-translation/", "source_date": "2017-11-29", "gives": "the date Amazon Translate was announced", "why": "OnMSFT, August 30, 2017: 100 sentences translated by DeepL, Google Translate, Microsoft Translator and Facebook" },
     "79b7084": { "standing": "commitment", "contribution": { "amount": "up to $4B", "status": "committed" }, "why": "Amazon's release says it 'will invest up to $4 billion'; it gives no paid amount" },
     "16ec651": { "standing": "commitment", "contribution": { "amount": "up to $5B", "status": "committed" }, "detail": "AMD’s own release says it has committed to invest in the future.", "why": "AMD's release: 'has committed to make a strategic equity investment of up to $5 billion in Anthropic in the future'" },
     "7ab44b8": { "contribution": { "amount": "$500M" }, "detail": "Google also committed $1.5B more, to be invested over time.", "source": "https://www.cnbc.com/2023/10/27/google-commits-to-invest-2-billion-in-openai-competitor-anthropic.html", "source_date": "2023-10-27", "gives": "the two parts", "why": "Two things in one sentence: $500 million invested upfront and $1.5 billion promised. An Anthropic spokesperson confirmed both to CNBC" },
@@ -213,6 +216,9 @@
       },
       "detail": "TechCrunch, citing people with knowledge of the deal, reports a valuation of $300 million post-money."
     }
+  },
+  "unconfirmed": {
+    "d2973bf": { "detail": "We couldn’t confirm that Sinovation was in this round, so this record isn’t counted as an investment. The page Wikipedia cites doesn’t mention the round. Qiming’s announcement names only Qiming and Nvidia’s GPU Ventures, and says others took part without naming them.", "source": "https://www.qimingvc.com/en/node/2698", "source_date": "2017-09-26", "gives": "the round", "why": "AVCJ, Global Venturing and IHS Markit, September 2017, do not name Sinovation either. Global Venturing, January 14, 2021, does name it in the later Series B" }
   },
   "deletedPages": {
     "Emergent Labs": "Wikipedia deleted the article on 2026-12-24, because a banned user had created it"

@@ -13,7 +13,7 @@
   // A long history is easier to read in years.
   const years = $derived(list.length > 4 ? [...Map.groupBy(list, (r) => r.year ?? 'No date')] : [[null, list]])
   const noun = (l) => kindOf(l).toLowerCase() + (pair.links.filter((m) => m.type === l.type).length > 1 ? ` by ${shortName(atlas.byId.get(l.from))}` : '')
-  const ALSO = { partnership: 'a business partner', supply: 'tied by chips and cloud', acquisition: 'tied by an acquisition', ownership: 'tied by ownership', people: 'tied by shared people', rival: 'a rival', legal: 'in a lawsuit', investment: 'tied by an investment' }
+  const ALSO = { partnership: 'a business partner', supply: 'tied by chips and cloud', acquisition: 'tied by an acquisition', ownership: 'tied by ownership', people: 'tied by shared people', rival: 'a rival', legal: 'in a lawsuit', unconfirmed: 'in an unconfirmed record', investment: 'tied by an investment' }
   const view = (g) => FILTERS.find((f) => f.id === g).name
   const names = (rs) => new Intl.ListFormat('en').format([...new Set(rs.map((r) => r.brief ?? 'undated'))])
   // Copying can be refused, so the address can always be selected by hand.

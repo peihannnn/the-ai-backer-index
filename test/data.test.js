@@ -156,6 +156,6 @@ test('no investor named in a funding quote is missing from the data', () => {
   const investors = data.companies.filter((c) => c.group === 'Investors' && c.name.length > 3)
   for (const e of evidence) if (e.type === 'investment' && e.quote) for (const c of investors) {
     if (!e.quote.includes(c.name) || [e.from, e.to].includes(c.id) || corrections.notInvestors[`${c.id}|${e.to}`]) continue
-    assert.ok(has('investment', c.id, e.to), `${c.name} > ${e.to}: ${e.quote}`)
+    assert.ok(has('investment', c.id, e.to) || has('unconfirmed', c.id, e.to), `${c.name} > ${e.to}: ${e.quote}`)
   }
 })

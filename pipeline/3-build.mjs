@@ -10,7 +10,7 @@ const text = (p) => fs.readFileSync(new URL(p, import.meta.url), 'utf8')
 const json = (p) => JSON.parse(text(p))
 const { companies: found, evidence: raw, sentences } = json('./cache/evidence.json')
 const { facts, labels } = json('./cache/wikidata.json')
-const { rejected, fixed, notInvestors, rounds: sameRound, standings, rewritten, deletedPages } = json('./corrections.json')
+const { rejected, fixed, notInvestors, rounds: sameRound, standings, rewritten, deletedPages, unconfirmed } = json('./corrections.json')
 const labelOf = (q) => labels[q]?.label ?? facts[q]?.label ?? null
 
 const EUROPE = new Set(['United Kingdom', 'France', 'Germany', 'Netherlands', 'Kingdom of the Netherlands', 'Sweden', 'Norway', 'Denmark', 'Finland', 'Spain', 'Italy', 'Poland', 'Switzerland', 'Belgium', 'Austria', 'Ireland', 'Estonia', 'Czech Republic', 'Ukraine', 'Portugal', 'Luxembourg', 'Romania', 'Greece'])
@@ -80,12 +80,15 @@ for (const e of raw) {
   if (round?.stage) explain(made, round.id, round.stage)
   Object.assign(made, standing && { standing }, contribution && { contribution }, detail && { detail })
   if (source) addSupport(made, [citing(source, source_date, gives)])
+  // Its own kind of tie, so that nothing that counts investments can count it. The address stays the same.
+  const doubt = unconfirmed[e.key]
+  if (doubt) { Object.assign(made, { key: recordKey(made), type: 'unconfirmed', detail: doubt.detail }); addSupport(made, [citing(doubt.source, doubt.source_date, doubt.gives)]) }
   // The page it quoted is gone. Our own note takes its place, from a source we have read, under the address people may have shared.
   const again = rewritten[e.key]
   if (again) evidence[evidence.length - 1] = { key: recordKey(made), type: made.type, from: made.from, to: made.to, year: made.year, reported: false, note: again.note, date: again.date, round: again.round, ...(again.detail && { detail: again.detail }), cited: [{ ...citing(again.source, again.date), title: again.title }] }
 }
 const reviewed = evidence.length, replaced = Object.keys(rewritten).length
-if (evidence.some((e) => deletedPages[e.page]) || evidence.filter((e) => e.key).length !== replaced) throw new Error('A record still quotes a deleted page, or a rewritten one was not found.')
+if (evidence.some((e) => deletedPages[e.page]) || evidence.filter((e) => e.key).length !== replaced + Object.keys(unconfirmed).length) throw new Error('A record still quotes a deleted page, or a rewritten or unconfirmed one was not found.')
 
 // 2. Funding rows checked by hand in version 1. They have a source but no quote.
 const SAME = { xai: 'xai-spacexsi', moonshot: 'moonshot-ai-kimi', zhipu: 'zhipu-z-ai', mistral: 'mistral-ai', 'andreessen-horowitz': 'andreessen-horowitz', fidelity: 'fidelity-investments', 'd-e-shaw-ventures': 'd-e-shaw-co', coatue: 'coatue-management', dragoneer: 'dragoneer-investment-group', altimeter: 'altimeter-capital', iconiq: 'iconiq-capital', ivp: 'institutional-venture-partners', lightspeed: 'lightspeed-venture-partners', hillhouse: 'hillhouse-investment', micron: 'micron-technology', temasek: 'temasek', 'jane-street': 'jane-street-capital' }
@@ -138,15 +141,20 @@ for (const c of found) {
   for (const q of new Set(f.P8324)) add('investment', byQid.get(q), c.id, 'Listed as a funder', c.qid)
   for (const q of new Set(f.P749)) add('ownership', byQid.get(q), c.id, 'Listed as the parent company', c.qid)
 }
-console.log(`${reviewed} reviewed quotes, ${extra} more investors named in them + ${manual} hand-checked rows + ${evidence.length - reviewed - extra - manual} Wikidata records`)
+// 4. Our own notes on rounds we looked up later. Last, so no other record moves. A round's size is never written as one investor's part.
+for (const n of csvParse(text('./manual/notes.csv'))) {
+  if (!byId.has(n.from) || !byId.has(n.to)) throw new Error(`Unknown company in notes.csv: ${n.from} > ${n.to}`)
+  evidence.push({ type: 'investment', from: n.from, to: n.to, year: +n.date.slice(0, 4), reported: false, note: n.note, date: n.date, round: { name: n.round, total: n.total }, ...(n.detail && { detail: n.detail }), cited: [{ ...citing(n.source, ''), title: n.title }], ...(n.support && { support: [citing(n.support, n.support_date, n.support_gives)] }) })
+}
+console.log(`${reviewed} reviewed quotes, ${extra} more investors named in them + ${manual} hand-checked rows + ${evidence.length - reviewed - extra - manual} Wikidata records and later notes`)
 
-// Citations that no longer open, or no longer show the fact. The citation itself stays as it was: an archived copy goes beside it, or another source after it.
+// Citations that no longer open, or no longer show the fact. The citation itself stays as it was: an archived copy goes beside it, or another source after it. One that never showed the fact is dropped.
 const checked = new Map(csvParse(text('./manual/citations.csv')).map((c) => [c.url, c])), met = new Set()
 for (const e of evidence) {
   const known = e.cited.map((c) => checked.get(c.url)).filter(Boolean)
   if (!known.length) continue
   for (const c of known) met.add(c.url)
-  e.cited = e.cited.map((c) => ({ ...c, ...(checked.get(c.url)?.archive && { archive: checked.get(c.url).archive }) }))
+  e.cited = e.cited.filter((c) => !checked.get(c.url)?.drop).map((c) => ({ ...c, ...(checked.get(c.url)?.archive && { archive: checked.get(c.url).archive }) }))
   addSupport(e, known.filter((c) => c.source).map((c) => citing(c.source, c.source_date, c.gives)))
 }
 for (const url of checked.keys()) if (!met.has(url)) throw new Error(`No record cites ${url}`)
@@ -159,6 +167,8 @@ evidence.forEach((e, i) => {
   const key = `${e.type}|${e.from}|${e.to}`
   if (!links.has(key)) links.set(key, { type: e.type, from: e.from, to: e.to, evidence: [] })
   links.get(key).evidence.push(i)
+  // Shared addresses call it an investment. This is how the site knows which record they mean.
+  if (e.type === 'unconfirmed') (links.get(key).moved ??= []).push(recordKey(e))
 })
 
 // Epoch AI: valuations and revenue over time.

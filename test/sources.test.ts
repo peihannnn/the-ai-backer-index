@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { buildAtlas } from '../src/lib/atlas.js'
 import { figuresOf, readLink as readAny, recordKey, sourcesOf } from '../src/lib/explore.js'
+import { compareInvestors, investorsOf } from '../src/lib/compare.ts'
 import { forward } from '../src/lib/moved.ts'
 import { proofOf } from '../src/lib/proof.ts'
 import type { Atlas, EvidenceRecord, Link } from '../src/lib/types.ts'
@@ -14,11 +15,11 @@ const series = (atlas as unknown as { series: Record<string, { revenue: { date: 
 const readLink = readAny as (a: Atlas, e: EvidenceRecord[], l: Link) => { key: string; contribution: unknown; total: { value: string } | null; gap: { label: string } }[]
 const linkOf = (from: string, to: string) => atlas.links.find((l) => l.type === 'investment' && l.from === from && l.to === to)!
 
-test('every record address that was ever shared still opens a record of the same tie', () => {
+test('every record address that was ever shared still opens the same record', () => {
   // Written on December 25, 2026. Add to it, never take away.
   for (const [tie, keys] of Object.entries(read('test/fixtures/shared-links.json') as Record<string, string[]>)) {
-    const [type, from, to] = tie.split(' '), link = atlas.links.find((l) => l.type === type && l.from === from && l.to === to)
-    const now = new Set(link?.evidence.map((i) => recordKey(evidence[i]!)))
+    const [type, from, to] = tie.split(' '), of = (t: string) => atlas.links.find((l) => l.type === t && l.from === from && l.to === to), found = [of(type!), type === 'investment' ? of('unconfirmed') : undefined]
+    const now = new Set(found.flatMap((l) => l?.evidence.map((i) => recordKey(evidence[i]!)) ?? []))
     for (const key of keys) assert.ok(now.has(key), `${tie} ${key}`)
   }
   assert.equal(new Set(evidence.map(recordKey)).size, evidence.length)
@@ -46,10 +47,40 @@ test('a round written on a note is read as the round, whatever the words are', (
 
 test('an archived copy is of the very page that is cited, which stays as it was', () => {
   const all = evidence.flatMap((e) => [...e.cited, ...(e.support ?? [])]).filter((c) => c.archive)
-  assert.equal(new Set(all.map((c) => c.url)).size, 11)
+  assert.equal(new Set(all.map((c) => c.url)).size, 10)
   for (const c of all) assert.match(c.archive!, /^https:\/\/web\.archive\.org\/web\/\d{14}\//)
   for (const c of all) assert.equal(c.archive!.replace(/^https:\/\/web\.archive\.org\/web\/\d{14}\//, ''), c.url)
   for (const e of evidence) for (const s of sourcesOf(e)) assert.equal((s as { archive?: string | null }).archive ?? null, [...e.cited, ...(e.support ?? [])].find((c) => c.url === s.url)?.archive ?? null)
+})
+
+test('Sinovation and WeRide: the 2017 record is unconfirmed, the 2021 one is an investment, and only that one is counted', () => {
+  const between = atlas.links.filter((l) => l.from === 'sinovation-ventures' && l.to === 'weride')
+  assert.deepEqual(between.map((l) => [l.type, l.evidence.length]).sort(), [['investment', 1], ['unconfirmed', 1]])
+  const [old, now] = ['unconfirmed', 'investment'].map((t) => between.find((l) => l.type === t)!) as [Link, Link], e = evidence[old.evidence[0]!]!, n = evidence[now.evidence[0]!]!
+  assert.equal(recordKey(e), '1ou9x10izhf6r'); assert.deepEqual(old.moved, ['1ou9x10izhf6r'])
+  assert.match(e.quote!, /^In September 2017/); assert.match(e.detail!, /couldn’t confirm/)
+  assert.ok(n.note && !n.quote && n.date === '2021-01-14' && n.cited[0]!.url === 'https://www.chuangxin.com/blog/b2-b3')
+  assert.deepEqual(investorsOf('weride', atlas.links).sort(), ['nvidia', 'qiming-venture-partners', 'sinovation-ventures'])
+  // Every count of investments, and Compare, sees one record, never the unconfirmed one.
+  const [r] = readLink(atlas, evidence, now)
+  assert.equal(r!.contribution, null); assert.equal(r!.gap.label, 'Amount unavailable'); assert.equal(r!.total!.value, '$310M')
+  const { shared, rightOnly } = compareInvestors('openai', 'weride', atlas.links)
+  assert.deepEqual([...shared, ...rightOnly].find((i) => i.id === 'sinovation-ventures')!.rightEvidence, now.evidence)
+  const p = proofOf(atlas, evidence, 'sinovation-ventures', 'weride', now.evidence)!
+  assert.equal(p.records.length, 1); assert.equal(p.round!.value, '$310M'); assert.equal(p.contribution, null)
+  for (const from of ['qiming-venture-partners', 'nvidia']) assert.ok(evidence[linkOf(from, 'weride').evidence[0]!]!.support!.some((c) => c.url === 'https://www.qimingvc.com/en/node/2698'))
+})
+
+test('a shared address of either Sinovation record opens that record', () => {
+  for (const [a, b, filter] of [['weride', 'sinovation-ventures', 'funded'], ['sinovation-ventures', 'weride', 'backs']]) assert.equal(forward(`#/sea/${a}/${b}?type=investment&from=sinovation-ventures&record=1ou9x10izhf6r&filter=${filter}`, atlas), `#/sea/${a}/${b}?type=unconfirmed&from=sinovation-ventures&record=1ou9x10izhf6r&filter=other`)
+  const key = recordKey(evidence[linkOf('sinovation-ventures', 'weride').evidence[0]!]!)
+  for (const record of [`&record=${key}`, '']) assert.equal(forward(`#/sea/weride/sinovation-ventures?type=investment&from=sinovation-ventures${record}&filter=funded`, atlas), null)
+})
+
+test('DeepL’s launch tests: the page that never showed them is gone, and Amazon’s part carries a warning', () => {
+  const of = (a: string, b: string) => evidence.filter((e) => e.type === 'rival' && [e.from, e.to].sort().join() === [a, b].sort().join() && e.quote?.startsWith('At its launch'))
+  for (const other of ['google', 'microsoft', 'amazon']) { const [e] = of('deepl', other); assert.ok(e!.cited.length === 2 && !e!.cited.some((c) => c.url.includes('bortecin'))); assert.equal(!!e!.detail, other === 'amazon') }
+  assert.match(of('deepl', 'amazon')[0]!.detail!, /November 29, 2017/)
 })
 
 test('a source we added is never passed off as one the quotation cites', () => {

@@ -8,7 +8,7 @@ const read = (f: string): unknown => JSON.parse(readFileSync(new URL(`../public/
 const { companies, links } = read('atlas.json') as { companies: Company[]; links: Link[] }
 const evidence = read('evidence.json') as EvidenceRecord[]
 // A Record needs every member, so a new kind of link can't be added to the type and forgotten here.
-const KINDS: Record<LinkType, true> = { investment: true, supply: true, partnership: true, acquisition: true, ownership: true, people: true, rival: true, legal: true }
+const KINDS: Record<LinkType, true> = { investment: true, supply: true, partnership: true, acquisition: true, ownership: true, people: true, rival: true, legal: true, unconfirmed: true }
 
 test('companies match their type', () => {
   for (const c of companies) {

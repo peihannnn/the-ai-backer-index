@@ -29,7 +29,7 @@ export function exploreHash({ focus, pair, type, from, record, filter, also, vie
   if (view) q.set('view', view)
   return `#/sea/${focus}${pair ? `/${pair}` : ''}${q.size ? `?${q}` : ''}`
 }
-// The same record gets the same key however the data is ordered. A record whose words had to be replaced carries the key it had before.
+// The same record gets the same key however the data is ordered. A record whose words or type had to change carries the key it had before.
 export function recordKey(e) {
   if (e.key) return e.key
   let h = 0xcbf29ce484222325n
@@ -38,11 +38,12 @@ export function recordKey(e) {
 }
 
 // ---- What a line says
-export const ONE_WAY = new Set(['investment', 'supply', 'acquisition', 'ownership', 'people'])
-export const VERB = { investment: 'invested in', supply: 'supplied', partnership: 'partnered with', acquisition: 'acquisition of', ownership: 'parent of', people: 'staff went to', rival: 'competes with', legal: 'legal dispute with' }
+export const ONE_WAY = new Set(['investment', 'supply', 'acquisition', 'ownership', 'people', 'unconfirmed'])
+export const VERB = { investment: 'invested in', supply: 'supplied', partnership: 'partnered with', acquisition: 'acquisition of', ownership: 'parent of', people: 'staff went to', rival: 'competes with', legal: 'legal dispute with', unconfirmed: 'unconfirmed' }
 const CLAIM = {
   acquisition: (a, b) => `${a} acquired or agreed to acquire ${b}`, ownership: (a, b) => `${b} is, or was, part of ${a}`,
   people: (a, b) => `People from ${a} founded or joined ${b}`, legal: (a, b) => `${a} and ${b} have been in a legal dispute`, supply: (a, b) => `${a} supplied technology to ${b}`,
+  unconfirmed: (a, b) => `Unconfirmed investment by ${a} in ${b}`,
 }
 export const claimOf = (atlas, l) => { const [a, b] = [l.from, l.to].map((id) => shortName(atlas.byId.get(id))); return CLAIM[l.type]?.(a, b) ?? `${a} ${VERB[l.type]} ${b}` }
 

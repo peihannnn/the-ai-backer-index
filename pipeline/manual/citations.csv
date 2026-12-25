@@ -1,4 +1,4 @@
-url,archive,source,source_date,gives,why
+url,archive,source,source_date,gives,why,drop
 https://www.zdnet.com/article/snowflake-raises-450-million-in-another-vc-round-valued-at-3-5-billion/,https://web.archive.org/web/20250328182703/https://www.zdnet.com/article/snowflake-raises-450-million-in-another-vc-round-valued-at-3-5-billion/,,,,404 on 2026-12-24
 https://www.recode.net/2018/6/4/17424664/github-microsoft-sale-andreessen-horowitz-returns-billions,https://web.archive.org/web/20190403133938/https://www.recode.net/2018/6/4/17424664/github-microsoft-sale-andreessen-horowitz-returns-billions,,,,the site's certificate has expired
 https://a16z.com/2018/06/04/microsoft-buys-github-for-7-5-billion/,https://web.archive.org/web/20190413171756/https://a16z.com/2018/06/04/microsoft-buys-github-for-7-5-billion/,,,,404 on 2026-12-24
@@ -6,7 +6,7 @@ https://money.cnn.com/2016/08/05/technology/chris-urmson-google/index.html,https
 https://www.channelnomics.com/2019/10/23/servicenow-shakeup-no-one-saw-this-coming/,https://web.archive.org/web/20201029201209/https://www.channelnomics.com/2019/10/23/servicenow-shakeup-no-one-saw-this-coming/,,,,404 on 2026-12-24
 https://autonews.gasgoo.com/m/70019219.html,https://web.archive.org/web/20250603232004/https://autonews.gasgoo.com/m/70019219.html,,,,404 and later 403 on 2026-12-24
 https://www.connexionfrance.com/French-news/New-online-translator-more-powerful-than-Google,https://web.archive.org/web/20211025220423/https://www.connexionfrance.com/French-news/New-online-translator-more-powerful-than-Google,,,,404 on 2026-12-24
-http://bortecin.com/interviews.aspx,https://web.archive.org/web/20220126172223/http://bortecin.com/interviews.aspx,,,,404 on 2026-12-24
+http://bortecin.com/interviews.aspx,,,,,"its archived copy names DeepL once, about its training data, and compares it with nobody",yes
 https://www.multiverse.io/en-GB/blog/apprenticeship-startup-whitehat-raises--4-million-in-seed-funding-from-lightspeed-venture-partners-,https://web.archive.org/web/20260420100414/https://www.multiverse.io/en-GB/blog/apprenticeship-startup-whitehat-raises--4-million-in-seed-funding-from-lightspeed-venture-partners-,,,,404 on 2026-12-24
 http://tsi.brooklaw.edu/cases/waymo-llc-v-uber-technologies-inc-ottomotto-llc-otto-trucking-llc,https://web.archive.org/web/20210921222524/http://tsi.brooklaw.edu/cases/waymo-llc-v-uber-technologies-inc-ottomotto-llc-otto-trucking-llc,,,,the server cannot be reached
 https://gigaom.com/2013/09/25/databricks-raises-14m-from-andreessen-horowitz-wants-to-take-on-mapreduce-with-spark/,https://web.archive.org/web/20220128192140/https://gigaom.com/2013/09/25/databricks-raises-14m-from-andreessen-horowitz-wants-to-take-on-mapreduce-with-spark/,,,,404 on 2026-12-24

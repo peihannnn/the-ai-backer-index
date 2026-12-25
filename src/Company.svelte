@@ -53,7 +53,7 @@
     <div class="tie-proof">
       <h3 tabindex="-1">{describe(atlas, l)}</h3>
       {#if p.quote}<blockquote>“{p.quote}”</blockquote>{:else}<p class="note">{p.note}.</p>{/if}
-      {#if l.type === 'investment'}<p class="from">{r.date ? `${r.date}${r.dated ? '' : ' (date of the report)'}` : 'Date not recorded'}{r.status ? `. ${r.status}` : ''}. Contribution: {partOf(r)}.</p>{#each r.says as line (line)}<p class="from">{line}</p>{/each}{/if}
+      {#if l.type === 'investment'}<p class="from">{r.date ? `${r.date}${r.dated ? '' : ' (date of the report)'}` : 'Date not recorded'}{r.status ? `. ${r.status}` : ''}. Contribution: {partOf(r)}.</p>{/if}{#each r.says as line (line)}<p class="from">{line}</p>{/each}
       <p class="from">{p.reported ? 'Press report' : 'Source'}: {#each p.sources as s, i (s.url)}{s.extra ? ', also ' : i ? (p.quote ? ', citing ' : ' and ') : ''}<a href={s.url} target="_blank" rel="noreferrer">{s.text}</a>{#if s.archive}{' '}(<a href={s.archive} target="_blank" rel="noreferrer">archived copy<span class="sr"> of {s.text}</span></a>){/if}{/each}{p.alone ? ' (no outside source given)' : ''}</p>
       {#if l.evidence.length > 1}<details><summary>All {l.evidence.length} pieces of evidence</summary>{#each l.evidence as i (i)}<Quote item={evidence[i]} companies={[company, other.company]} />{/each}</details>{/if}
     </div>

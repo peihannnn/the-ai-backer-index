@@ -132,7 +132,7 @@ test('February and March 2026 are one investment by Nvidia, and October 2024 is 
 test('the March record keeps the source of the amount and names the source of the closing', () => {
   assert.deepEqual(sourcesOf(nvidia[0].e).map((s) => [s.name, s.date, s.gives]), [['techcrunch.com', 'February 27, 2026', 'the amount'], ['openai.com', 'March 31, 2026', 'the closing'], ['openai.com', 'February 27, 2026', 'the amount']])
   // No record may say "closed" on the word of a page published before the closing.
-  for (const e of evidence.filter((e) => e.date)) assert.ok(e.cited.some((c) => c.date === e.date), e.note)
+  for (const e of evidence.filter((e) => e.date)) assert.ok([...e.cited, ...(e.support ?? []).filter((c) => /^the date/.test(c.gives))].some((c) => c.date === e.date), e.note)
 })
 test('records that only look alike are flagged, not merged', () => {
   const make = (quote, url, more) => readRecord({ type: 'investment', from: 'a', to: 'b', quote, cited: [{ url, publisher: 'x', date: 'May 1, 2024' }], page: 'B', pageUrl: 'https://x.org', ...more }, ['Acme'])

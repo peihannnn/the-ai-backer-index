@@ -1,11 +1,11 @@
 // Lookups over the generated database. No browser code, so tests can use it.
 // The four kinds of tie. The company page and the map use the same names.
-const BUSINESS = ['partnership', 'supply', 'acquisition', 'ownership'], OTHER = ['people', 'rival', 'legal']
+const BUSINESS = ['partnership', 'supply', 'acquisition', 'ownership'], OTHER = ['people', 'rival', 'legal', 'unconfirmed']
 export const TIES = [
   { id: 'funded', name: 'Funded by', note: 'Investors found in our sources. This is not a full list.', money: true },
   { id: 'backs', name: 'Invests in', note: 'Companies here that it put money into.', money: true },
   { id: 'business', name: 'Business ties', note: 'Partners, suppliers, customers, owners and acquisitions.' },
-  { id: 'other', name: 'Other ties', note: 'Shared people, rivals and lawsuits.' },
+  { id: 'other', name: 'Other ties', note: 'Shared people, rivals, lawsuits and unconfirmed investments.' },
 ]
 export const tieOf = (link, id) => (link.type === 'investment' ? (link.to === id ? 'funded' : 'backs') : BUSINESS.includes(link.type) ? 'business' : 'other')
 export const LENSES = [
@@ -28,7 +28,7 @@ export const SHAPES = { 'Model labs': 'M1 1h10v10H1z', 'Big tech': 'M6 0l6 11H0z
 const TWO_WAY = new Set(['partnership', 'rival', 'legal'])
 export const sideOf = (link, id) => (TWO_WAY.has(link.type) ? 'beside' : link.to !== id ? 'out' : link.type === 'investment' ? 'investors' : 'in')
 
-const KIND = { investment: 'Investment', acquisition: 'Acquisition', ownership: 'Ownership', supply: 'Chips and cloud', people: 'Shared people', partnership: 'Partnership', rival: 'Rivals', legal: 'Lawsuit' }
+const KIND = { investment: 'Investment', acquisition: 'Acquisition', ownership: 'Ownership', supply: 'Chips and cloud', people: 'Shared people', partnership: 'Partnership', rival: 'Rivals', legal: 'Lawsuit', unconfirmed: 'Unconfirmed investment' }
 export const kindOf = (link) => KIND[link.type]
 
 // A plain sentence for each kind of link, read from one company to the other.
@@ -41,6 +41,7 @@ const SAYS = {
   partnership: (a, b) => `${a} and ${b} have worked together`,
   rival: (a, b) => `${a} and ${b} have competed`,
   legal: (a, b) => `${a} and ${b} have been in a legal dispute`,
+  unconfirmed: (a, b) => `Unconfirmed investment by ${a} in ${b}`,
 }
 
 export function buildAtlas({ stats, companies, links, series, rounds, fundingRounds = {}, evidenceVersion }) {

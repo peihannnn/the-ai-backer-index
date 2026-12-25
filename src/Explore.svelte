@@ -253,7 +253,7 @@
   .stage svg { position: absolute; inset: 0; overflow: visible; }
   .line { fill: none; stroke: #7d7362; stroke-width: 1.6; }
   .line.partnership, .duo .partnership { stroke-dasharray: 9 7; }
-  .line:is(.rival, .legal), .duo :is(.rival, .legal) { stroke-dasharray: 2 6; }
+  .line:is(.rival, .legal, .unconfirmed), .duo :is(.rival, .legal, .unconfirmed) { stroke-dasharray: 2 6; }
   .line.near { stroke: var(--red); stroke-width: 2.6; }
   .line.hot { stroke: var(--red); stroke-width: 3.6; }
   .tip { fill: #7d7362; stroke: none; }

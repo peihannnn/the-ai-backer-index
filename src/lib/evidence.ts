@@ -11,7 +11,7 @@ export function fingerprint(text: string): string {
   return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36)
 }
 
-const TYPES: Record<LinkType, true> = { investment: true, supply: true, partnership: true, acquisition: true, ownership: true, people: true, rival: true, legal: true }
+const TYPES: Record<LinkType, true> = { investment: true, supply: true, partnership: true, acquisition: true, ownership: true, people: true, rival: true, legal: true, unconfirmed: true }
 type Loose = Record<string, unknown>
 const object = (x: unknown): x is Loose => typeof x === 'object' && x !== null && !Array.isArray(x)
 const text = (x: unknown): x is string => typeof x === 'string' && x !== ''

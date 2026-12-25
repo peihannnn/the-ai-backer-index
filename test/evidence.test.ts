@@ -16,7 +16,7 @@ const refuses = (list: unknown, why: RegExp) => {
 
 test('the two files in public/data belong together', () => {
   assert.equal(fingerprint(sent), atlas.evidenceVersion)
-  assert.equal(readEvidence(atlas, sent).length, 865)
+  assert.equal(readEvidence(atlas, sent).length, 866)
 })
 test('an empty list is refused', () => refuses([], /missing/))
 test('anything that is not a list is refused', () => { for (const x of [null, {}, 'evidence', 3, { records: copy() }]) refuses(x, /not a list/) })
@@ -32,7 +32,7 @@ test('a malformed record is refused, whichever part of it is broken', () => {
   ]) refuses(list, /is not complete/)
 })
 test('missing and extra records are refused', () => {
-  refuses(copy().slice(0, -1), /record 864 is missing/)
+  refuses(copy().slice(0, -1), /record 865 is missing/)
   refuses(copy().toSpliced(643, 1), /is about|missing/)
   refuses([...copy(), copy()[0]], /belong to no link/)
 })

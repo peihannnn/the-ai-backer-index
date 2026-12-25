@@ -1,6 +1,6 @@
 // The shape of the dataset in public/data. test/types.test.ts checks these against the real files.
 
-export type LinkType = 'investment' | 'supply' | 'partnership' | 'acquisition' | 'ownership' | 'people' | 'rival' | 'legal'
+export type LinkType = 'investment' | 'supply' | 'partnership' | 'acquisition' | 'ownership' | 'people' | 'rival' | 'legal' | /** Someone says one invested in the other, and we could not confirm it. Never counted as an investment. */ 'unconfirmed'
 
 export interface Company {
   id: string
@@ -24,7 +24,7 @@ export interface Citation {
 }
 
 interface RecordBase {
-  /** The key its address had before its words were replaced, so that shared links still open it. */
+  /** The key its address had before its words or its type were changed, so that shared links still open it. */
   key?: string
   type: LinkType
   from: string
@@ -60,7 +60,7 @@ export type EvidenceRecord = Quotation | EditorialNote
 export const isQuotation = (e: EvidenceRecord): e is Quotation => typeof e.quote === 'string'
 
 /** One direction of one kind of tie. `evidence` holds positions in evidence.json. */
-export interface Link { type: LinkType; from: string; to: string; evidence: number[] }
+export interface Link { type: LinkType; from: string; to: string; evidence: number[]; /** Keys of records whose shared addresses still call them investments. */ moved?: string[] }
 
 /** The counts of the last build, from pipeline/3-build.mjs. */
 export interface Stats { companies: number; linked: number; pairs: number; evidence: number; quotes: number; kept: number; /** Kept quotes whose page has since been deleted. Our own notes stand in for them. */ replaced: number; named: number; manual: number; sentences: number; reviewed: number; rejected: number; relabelled: number; collected: string }
