@@ -1,7 +1,7 @@
 // What a visitor sees while the data is on its way, when it does not come, and when they ask for it again.
 import { readFileSync } from 'node:fs'
 import type { Page } from '@playwright/test'
-import { expect, test } from './base.ts'
+import { expect, openTie, test } from './base.ts'
 
 const phone = (page: Page) => (page.viewportSize()?.width ?? 0) < 600
 const heading = (page: Page) => page.locator('main h1')
@@ -23,7 +23,7 @@ test('Explore and Company open before the evidence, and fill in when it comes', 
   await page.route(EVIDENCE, async (r) => { await new Promise<void>((go) => (send = go)); await r.continue() })
   await page.goto('./#/sea/openai?filter=funded')
   await expect(heading(page)).toContainText(phone(page) ? 'OpenAI’s investors' : 'Who invested in OpenAI?')
-  await page.locator('.field [data-id="nvidia"]').click()
+  await openTie(page, 'nvidia')
   await expect(page.locator('#claim')).toHaveText('Nvidia invested in OpenAI')
   await expect(page.getByRole('main').getByText('Opening the sources…')).toBeVisible()
   await expect(page.getByRole('main')).not.toContainText(MISSING)
@@ -42,7 +42,7 @@ test('Explore works without the evidence, and gets it in place on a second try',
   const evidence = await broken(page, EVIDENCE)
   await page.goto('./#/sea/openai?filter=funded')
   await expect(page.locator('.field [data-id]').first()).toBeVisible()
-  await page.locator('.field [data-id="nvidia"]').click()
+  await openTie(page, 'nvidia')
   await expect(page.getByText(MISSING)).toBeVisible()
   // The rest of the panel still works: other ties, the next company, the profile.
   await expect(page.getByRole('link', { name: 'View in profile' })).toBeVisible()
@@ -128,34 +128,27 @@ test('when both files fail, one Try again brings back both', async ({ page }) =>
   await expect(page.locator('dl > div').first()).toHaveText(/\$30B\s*committed$/)
 })
 
-test('pictures are sharp, no larger than needed, and as wide as the page says they are', async ({ page }) => {
+// Firefox also fetches the icon for its tab, which is not on the page.
+test('Explore needs no pictures at all, on the map, in the list or beside the evidence', async ({ page }) => {
+  const asked: string[] = []
+  page.on('request', (r) => { if (/\.(webp|png|jpe?g|avif)/.test(r.url()) && !r.url().endsWith('/apple-touch-icon.png')) asked.push(r.url()) })
   await page.goto('./#/sea/openai?filter=funded')
-  await expect.poll(() => page.evaluate(() => document.images.length > 3 && [...document.images].every((i) => i.complete && i.naturalWidth > 0))).toBe(true)
-  const pictures = await page.evaluate(() => Promise.all([...document.images].map(async (i) => {
-    // The real pixels of the file that was chosen. naturalWidth would only repeat what srcset claims.
-    const real = (await createImageBitmap(await (await fetch(i.currentSrc)).blob())), box = i.getBoundingClientRect()
-    const listed = i.srcset.split(', ').map((s) => s.split(' ')).map(([url, w]) => [new URL(url!, document.baseURI).href, parseInt(w!)] as const)
-    return { file: i.currentSrc.split('/').pop(), width: real.width, declared: listed.find(([url]) => url === i.currentSrc)?.[1], widest: Math.max(...listed.map(([, w]) => w)), drawn: Math.min(box.width, (box.height * real.width) / real.height) * devicePixelRatio }
-  })))
-  for (const p of pictures) {
-    expect(p.declared, p.file).toBe(p.width)
-    expect(p.width >= p.drawn * 0.9 || p.width === p.widest, `${p.file} drawn ${p.drawn}`).toBe(true)
-    expect(p.width, p.file).toBeLessThan(Math.max(p.drawn * 2.6, 170))
-  }
-  if (phone(page)) { await page.goto('./#/company/openai'); await expect(page.locator('.portrait')).toBeHidden() }
+  await openTie(page, 'nvidia')
+  await expect(page.locator('dl > div').first()).toHaveText(/\$30B\s*committed$/)
+  await page.goto('./#/sea/openai?filter=funded&view=list')
+  await expect(page.locator('.table')).toBeVisible()
+  await expect(page.locator('main img')).toHaveCount(0)
+  expect(asked).toEqual([])
 })
 
-test('on the map the pictures go before the evidence, unless someone asks for it', async ({ page }) => {
-  let asked = false, send = () => {}
-  const held = new Promise<void>((go) => (send = go))
-  page.on('request', (r) => { if (r.url().endsWith('evidence.json')) asked = true })
-  await page.route('**/*.webp', async (r) => { await held; await r.continue() })
-  await page.goto('./#/sea/openai?filter=funded', { waitUntil: 'commit' })
-  await expect(page.locator('.field [data-id="nvidia"]')).toBeVisible()
-  expect(asked).toBe(false)
-  await page.locator('.field [data-id="nvidia"]').click()
-  await expect(page.locator('dl > div').first()).toHaveText(/\$30B\s*committed$/)
-  send()
+test('the picture on a profile is sharp, and hidden where there is no room for it', async ({ page }) => {
+  await page.goto('./#/company/openai')
+  await expect(page.getByRole('heading', { level: 1, name: 'OpenAI' })).toBeVisible()
+  if (phone(page)) return expect(page.locator('.portrait')).toBeHidden()
+  const picture = page.locator('.portrait img')
+  await expect.poll(() => picture.evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0)).toBe(true)
+  const p = await picture.evaluate((i: HTMLImageElement) => { const box = i.getBoundingClientRect(); return { real: i.naturalWidth, drawn: Math.min(box.width, (box.height * i.naturalWidth) / i.naturalHeight) * devicePixelRatio } })
+  expect(p.real).toBeGreaterThanOrEqual(p.drawn * 0.9)
 })
 
 // ---- Evidence that arrives whole but does not belong to these companies

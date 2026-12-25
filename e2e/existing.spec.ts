@@ -1,6 +1,6 @@
 // What works today and must still work after the redesign. Written before any redesign change.
 import type { Page } from '@playwright/test'
-import { expect, test } from './base.ts'
+import { expect, openTie, test } from './base.ts'
 
 const claim = (page: Page) => page.locator('#claim')
 const dated = (page: Page, date: string) => page.locator('.pick button', { hasText: date })
@@ -9,17 +9,23 @@ const OCTOBER = '#/sea/openai/nvidia?filter=funded'
 test('the investor view says how many it shows, and of how many', async ({ page }, info) => {
   await page.goto('./#/sea/openai?filter=funded')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(info.project.name === 'phone' ? 'OpenAI’s investors' : 'Who invested in OpenAI?')
-  await expect(page.locator('.total')).toContainText(/\d+ of \d+ recorded investors/)
+  await expect(page.locator('.total')).toHaveText('28 recorded investors')
+  await expect(page.locator('.amount')).toHaveText(info.project.name === 'phone' ? '5 of 28 shown' : '10 of 28 shown')
 })
 
 test('a company opens its evidence, and closing returns to it', async ({ page }) => {
   await page.goto('./#/sea/openai?filter=funded')
-  await page.locator('[data-id="nvidia"]').click()
+  await openTie(page, 'nvidia')
   await expect(claim(page)).toHaveText('Nvidia invested in OpenAI')
   await expect(claim(page)).toBeFocused()
   await page.keyboard.press('Escape')
   await expect(claim(page)).toHaveCount(0)
   await expect(page.locator('[data-id="nvidia"]')).toBeFocused()
+  // Closing leaves the line lit. A second step lets go of it.
+  await expect(page.locator('[data-id="nvidia"]')).toHaveAttribute('aria-pressed', 'true')
+  await page.keyboard.press('Escape')
+  await expect(page.locator('[data-id="nvidia"]')).toHaveAttribute('aria-pressed', 'false')
+  await expect(page).toHaveURL(/#\/sea\/openai\?filter=funded$/)
 })
 
 test('a contribution, the round and the valuation stay apart', async ({ page }) => {

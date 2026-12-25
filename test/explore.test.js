@@ -3,8 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { buildAtlas, neighbours, tieOf } from '../src/lib/atlas.js'
 import { recordsOf } from '../src/lib/journey.js'
-import { FILTERS, ONE_WAY, VERB, along, alsoWork, briefDate, firstOf, readLink, readRecord, sameAs, claimOf, countsOf, exploreHash, partOf, figuresOf, layout, pairsOf, parseHash, recordKey, sample, sourcesOf, whenOf } from '../src/lib/explore.js'
-import { shortName } from '../src/lib/world.js'
+import { FILTERS, ONE_WAY, VERB, alsoWork, briefDate, firstOf, readLink, readRecord, sameAs, claimOf, countsOf, exploreHash, partOf, figuresOf, pairsOf, parseHash, recordKey, sourcesOf, whenOf } from '../src/lib/explore.js'
 
 const load = (f) => JSON.parse(readFileSync(new URL(`../public/data/${f}`, import.meta.url)))
 const atlas = buildAtlas(load('atlas.json')), evidence = load('evidence.json')
@@ -17,6 +16,10 @@ test('an address survives the trip there and back', () => {
   assert.deepEqual(parts, ['sea', 'openai', 'nvidia'])
   assert.deepEqual({ focus: parts[1], pair: parts[2], ...query }, s)
   assert.equal(exploreHash({ focus: 'openai', filter: 'all' }), '#/sea/openai')
+  // Chosen with the evidence closed is said only when something is chosen. Without it, a link opens the evidence, as it always has.
+  assert.equal(parseHash(exploreHash({ ...s, look: '1' })).query.look, '1')
+  assert.equal(exploreHash({ focus: 'openai', look: '1' }), '#/sea/openai')
+  assert.equal(parseHash(exploreHash(s)).query.look, undefined)
 })
 test('old addresses are read as before', () => {
   assert.deepEqual(parseHash('#/sea').parts, ['sea'])
@@ -45,53 +48,6 @@ test('OpenAI and Nvidia: once in Overview, and under both filters', () => {
   const pair = pairsOf(atlas, 'openai').filter((p) => p.id === 'nvidia')
   assert.equal(pair.length, 1); assert.equal(pair[0].link.type, 'investment'); assert.deepEqual(pair[0].groups, ['funded', 'business'])
   assert.equal(pairsOf(atlas, 'openai', 'business').find((p) => p.id === 'nvidia').link.type, 'partnership')
-})
-test('the first view of OpenAI', () => {
-  const shown = sample(pairsOf(atlas, 'openai'), 'all', false), at = Object.fromEntries(shown.map((p) => [p.id, p]))
-  for (const id of ['microsoft', 'nvidia']) { assert.equal(at[id].group, 'funded'); assert.equal(at[id].link.to, 'openai') }
-  assert.equal(at.harvey.group, 'backs'); assert.equal(at.harvey.link.from, 'openai')
-})
-test('the sample: a fair size, a place for each group, and always the chosen one', () => {
-  for (const c of atlas.companies.filter((c) => c.degree)) for (const small of [false, true]) for (const f of FILTERS) {
-    const pairs = pairsOf(atlas, c.id, f.id); if (!pairs.length) continue
-    const shown = sample(pairs, f.id, small)
-    assert.ok(shown.length && shown.length <= (small ? 6 : 10), `${c.id} ${f.id} ${shown.length}`)
-    if (f.id === 'all') assert.deepEqual(new Set(shown.map((p) => p.group)), new Set(pairs.map((p) => p.group)), c.id)
-    const last = pairs.at(-1).id
-    assert.ok(sample(pairs, f.id, small, last).some((p) => p.id === last))
-  }
-})
-
-// A stand-in for the browser's own measuring, a little wider than the real letters.
-const measure = (text, size) => text.length * size * 0.56
-test('nothing overlaps on the map, for any company at any size', () => {
-  const problems = []
-  const box = (n, small) => ({ l: n.x - n.wide / 2, r: n.x + n.wide / 2, t: n.y, b: n.y + n.high })
-  const cross = (a, b, slack = 1) => a.l < b.r - slack && b.l < a.r - slack && a.t < b.b - slack && b.t < a.b - slack
-  for (const [w, h0, small] of [[1360, 610, false], [950, 610, false], [950, 505, false], [1286, 505, false], [580, 505, true], [944, 505, false], [896, 505, false], [820, 505, true], [350, 580, true], [335, 520, true], [320, 520, true], [280, 520, true], [700, 700, true]])
-    for (const c of atlas.companies.filter((c) => c.degree)) for (const f of FILTERS) {
-      const pairs = pairsOf(atlas, c.id, f.id); if (!pairs.length) continue
-      const draw = (h) => layout({ shown: sample(pairs, f.id, small), name: shortName(c), w, h, small, filter: f.id, measure }), first = draw(h0), h = w < 500 ? Math.max(h0, first.need) : h0, m = draw(h)
-      const say = (what) => problems.push(`${w}x${h} ${c.id} ${f.id}: ${what}`)
-      const o = m.focus, hubs = [{ l: o.x - o.art * 0.6, r: o.x + o.art * 0.6, t: o.y, b: o.y + o.art }, { ...box(o), t: o.y + o.art }], nodes = m.nodes.map((n) => ({ id: n.id, ...box(n) }))
-      const verbs = m.edges.map((e) => { const [x, y] = along(e.c, e.t), wide = e.verb - 2, l = e.beside ? x + 8 : x - wide / 2; return { id: e.id, l, r: l + wide, t: y - 10, b: y + 10 } })
-      assert.equal(m.nodes.length, m.edges.length)
-      nodes.forEach((a, i) => {
-        if (a.l < -2 || a.r > w + 2 || a.t < -4 || a.b > h + 4) say(`${a.id} is off the page`)
-        if (hubs.some((h) => cross(a, h))) say(`${a.id} is on the centre`)
-        for (const b of nodes.slice(i + 1)) if (cross(a, b)) say(`${a.id} is on ${b.id}`)
-        for (const v of verbs) if (v.l < -4 || v.r > w + 4) say(`the verb of ${v.id} is cut`); else if (cross(a, v, 4)) say(`the verb of ${v.id} is on ${a.id}`)
-        for (const e of m.edges) if (e.id !== a.id) for (let t = 0; t <= 1; t += 0.05) { const [x, y] = along(e.c, t); if (x > a.l + 3 && x < a.r - 3 && y > a.t + 3 && y < a.b - 3) { say(`the line of ${e.id} crosses ${a.id}`); break } }
-      })
-      verbs.forEach((a, i) => { if (hubs.some((h) => cross(a, h, 4))) say(`the verb of ${a.id} is on the centre`); for (const b of verbs.slice(i + 1)) if (cross(a, b)) say(`the verbs of ${a.id} and ${b.id} meet`) })
-      for (const n of m.nodes) { if (n.group === 'funded' && n.y + n.high / 2 > m.focus.y + m.focus.high) say(`${n.id} invested, but is below`); if (n.group === 'backs' && n.y + n.high < m.focus.y) say(`${n.id} got the money, but is above`) }
-    }
-  const kinds = Object.entries(Object.groupBy(problems, (p) => p.split(' ')[0] + ' ' + p.split(' ')[2] + ' ' + p.replace(/^[^:]*: /, '').replace(/(?<=of |^)[\w-]+(?= )|(?<=(?:on|and|crosses) )(?!the centre)[\w-]+/g, 'x'))).map(([k, l]) => `${l.length} ${k}, such as ${l[0]}`)
-  assert.equal(problems.length, 0, kinds.join('\n'))
-})
-test('the same company is drawn the same way every time', () => {
-  const draw = () => JSON.stringify(layout({ shown: sample(pairsOf(atlas, 'openai'), 'all', false), name: 'OpenAI', w: 1360, h: 610, small: false, filter: 'all', measure }).edges)
-  assert.equal(draw(), draw())
 })
 test('arrows go from who acted to who received', () => {
   for (const t of ['partnership', 'rival', 'legal']) assert.ok(!ONE_WAY.has(t))

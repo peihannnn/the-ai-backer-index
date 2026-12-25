@@ -1,8 +1,7 @@
-// The logic behind Explore: addresses, which neighbours to show, where they go, and what a
-// piece of evidence says about money. No browser code, so tests can use it.
+// The logic behind Explore: addresses, the companies one is tied to, and what a piece of evidence
+// says about money. No browser code, so tests can use it.
 import { TIES, neighbours, otherEnd, tieOf } from './atlas.js'
 import { recordsOf } from './journey.js'
-import { KINDS } from './creatures.js'
 import { shortName } from './world.js'
 
 export const START = 'openai'
@@ -20,13 +19,15 @@ export function parseHash(hash) {
   const [path, query = ''] = hash.replace(/^#\/?/, '').split('?')
   return { parts: path.split('/').map((p) => { try { return decodeURIComponent(p) } catch { return p } }), query: Object.fromEntries(new URLSearchParams(query)) }
 }
-/** @param {{ focus?: string, pair?: string, type?: string, from?: string, record?: string, filter?: string, also?: string, view?: string }} state */
-export function exploreHash({ focus, pair, type, from, record, filter, also, view }) {
+/** @param {{ focus?: string, pair?: string, type?: string, from?: string, record?: string, filter?: string, also?: string, view?: string, look?: string }} state */
+export function exploreHash({ focus, pair, type, from, record, filter, also, view, look }) {
   const q = new URLSearchParams()
   if (pair && type) { q.set('type', type); if (from) q.set('from', from); if (record) q.set('record', record) }
   if (filter && filter !== 'all') q.set('filter', filter)
   if (also && filter === 'funded') q.set('also', also)
   if (view) q.set('view', view)
+  // Chosen on the map, with the evidence closed.
+  if (pair && look) q.set('look', look)
   return `#/sea/${focus}${pair ? `/${pair}` : ''}${q.size ? `?${q}` : ''}`
 }
 // The same record gets the same key however the data is ordered. A record whose words or type had to change carries the key it had before.
@@ -59,124 +60,6 @@ export function pairsOf(atlas, focus, filter = 'all') {
 // Investors that also have a recorded partnership or supply deal with the same company.
 export const alsoWork = (pairs) => pairs.filter((p) => p.links.some((l) => l.type === 'partnership' || l.type === 'supply'))
 export const countsOf = (atlas, focus) => Object.fromEntries(FILTERS.map((f) => [f.id, pairsOf(atlas, focus, f.id).length]))
-
-// A sample with a place for every kind of tie. A chosen pair is always in it.
-export function sample(pairs, filter, small, keep = null) {
-  const by = Object.fromEntries(ORDER.map((g) => [g, pairs.filter((p) => p.group === g)])), n = (g) => by[g].length
-  let room
-  if (filter !== 'all') room = { [filter]: small ? 3 : ['funded', 'backs'].includes(filter) ? 7 : 5 }
-  else if (small) {
-    const below = ['backs', 'business', 'other'].filter(n)
-    room = Object.fromEntries(below.map((g) => [g, 1])); room.funded = 3
-    if (below.length < 3 && below.length) room[below[0]] += n('funded') ? 1 : 3 - below.length
-  } else {
-    const rows = !!n('funded') + !!n('backs'), side = rows === 2 ? 1 : rows ? 2 : 3
-    const alone = !n('business') && !n('other') ? 7 : 5
-    room = { funded: n('backs') ? 3 : alone, backs: n('funded') ? 2 : alone, business: side, other: side }
-  }
-  return ORDER.flatMap((g) => {
-    const some = by[g].slice(0, room[g] ?? 0), kept = by[g].find((p) => p.id === keep)
-    if (kept && !some.includes(kept)) { if (some.length) some[some.length - 1] = kept; else some.push(kept) }
-    return some
-  })
-}
-
-// ---- Where everything goes. measure(text, font size) gives a width, so names never run into each other.
-const SPREAD = { 1: [0.5], 2: [0.27, 0.73], 3: [0.17, 0.5, 0.83], 4: [0.12, 0.37, 0.63, 0.88], 5: [0.1, 0.3, 0.5, 0.7, 0.9] }
-export function wrap(name, room, size, measure) {
-  const lines = ['']
-  for (const word of name.split(' ')) { const next = `${lines.at(-1)} ${word}`.trim(); if (lines.at(-1) && measure(next, size) > room) lines.push(word); else lines[lines.length - 1] = next }
-  return lines
-}
-export function layout({ shown, name, w, h, small, filter, measure, says = null }) {
-  // The smallest phones get smaller names, so three still fit side by side.
-  const size = small ? (w < 310 ? 12.5 : 15) : 18, art = small ? (w < 310 ? 64 : 74) : Math.max(66, Math.min(116, h * 0.15)), hero = small ? 112 : Math.max(112, Math.min(168, h * 0.225)), heroSize = small ? 26 : 32
-  const place = (p, x, y, room, kindRow = !small) => { const lines = wrap(shortName(p.company), room, size, measure), text = Math.max(...lines.map((l) => measure(l, size)), kindRow ? measure(KINDS[p.company.group].label, 14) : 0, 60); return { ...p, x, y, art, lines, wide: Math.max(art * 1.25, text + 8), high: art + 6 + lines.length * size * 1.18 + (kindRow ? 19 : 0) } }
-  const nameLines = wrap(name, w * 0.42, heroSize, measure), focus = { x: w / 2, y: 0, art: hero, lines: nameLines, size: heroSize, wide: Math.max(hero, ...nameLines.map((l) => measure(l, heroSize) * 1.04)), high: hero + 4 + nameLines.length * heroSize * 1.1 + (small ? 0 : 20) }
-  const of = (g) => shown.filter((p) => p.group === g)
-  let top = of('funded'), bottom = of('backs'), left = of('business'), right = of('other'), far = []
-  if (small) { bottom = [...bottom, ...left, ...right]; left = []; right = [] }
-  // One kind of money tie on its own: a row of five, and one more at each side.
-  if (top.length > 5) { left = top.slice(5, 6); right = top.slice(6); top = top.slice(0, 5) }
-  if (bottom.length > 5) { left = bottom.slice(5, 6); right = bottom.slice(6); bottom = bottom.slice(0, 5) }
-  const mirror = filter === 'other' ? -1 : 1, columns = !small && (filter === 'business' || filter === 'other')
-  // Every line says the same thing in a view of money, so one key explains them all.
-  const plain = filter === 'funded' || filter === 'backs'
-  const nodes = [], edges = []
-  // The height a phone's map would like. The page scrolls, so it can have it.
-  let need = 0, roof = null
-  // The best connected sits in the middle of a row, the next ones outwards.
-  const row = (list, y, up) => {
-    // Only the middle has room for a very long name.
-    const edge = list.length > 2 ? 2 * (SPREAD[list.length]?.[0] ?? 0.5) * w : Infinity, long = list.findIndex((p) => place(p, 0, 0, edge).wide > edge)
-    if (long > 0) list = [list[long], ...list.filter((_, i) => i !== long)]
-    if (small && long >= 0 && place(list[0], 0, 0, edge).wide > 0.33 * w + 18) list = list.slice(0, -1)
-    const xs = SPREAD[list.length] ?? [], order = xs.map((x, i) => i).sort((a, b) => Math.abs(xs[a] - 0.5) - Math.abs(xs[b] - 0.5) || a - b), step = xs.length > 1 ? (xs[1] - xs[0]) * w - 18 : w * 0.5
-    list.forEach((p, i) => { const slot = order[i], n = place(p, xs[slot] * w, y, Math.min(step, 200, 2 * Math.min(xs[slot], 1 - xs[slot]) * w - 6)); if (up) n.y = y - n.high; nodes.push({ ...n, side: up ? 'bottom' : 'top', out: Math.abs(slot - (xs.length - 1) / 2) }) })
-  }
-  if (columns) {
-    const list = [...left, ...right], near = list.slice(0, 2); far = list.slice(2)
-    focus.x = w / 2 + mirror * w * (list.length > 2 ? 0.3 : 0.2); focus.y = (h - focus.high) / 2
-    const cy = focus.y + focus.art / 2
-    near.forEach((p, i) => { const n = place(p, w / 2 - mirror * w * (far.length ? 0.07 : 0.25), 0, 150); n.y = (near.length === 1 ? cy : cy + (i ? 1 : -1) * Math.min(h * 0.2, cy * 0.55)) - n.high / 2 + (near.length > 1 ? (i ? 14 : -14) : 0); nodes.push({ ...n, side: 'near' }) })
-    far.forEach((p, i) => { const n = place(p, w / 2 - mirror * w * 0.385, 0, 150), at = far.length === 1 ? 0 : far.length === 2 ? i * 2 - 1 : [0, -1, 1][i]; n.y = at < 0 ? 0 : at > 0 ? h - n.high : cy - n.high / 2; nodes.push({ ...n, side: 'far', at }) })
-  } else {
-    const high = (list) => Math.max(0, ...list.map((p) => place(p, 0, 0, Math.min(200, ((SPREAD[list.length]?.[1] ?? 1) - (SPREAD[list.length]?.[0] ?? 0)) * w - 18)).high))
-    const sides = Math.max(left.length, right.length), pitch = Math.max(art + 66, ...[...left, ...right].map((p) => place(p, 0, 0, 180).high + 12)), mid = Math.max(focus.high, sides * pitch), a = high(top), b = high(bottom), rows = !!top.length + !!bottom.length
-    need = Math.ceil(a + b + mid + rows * 84)
-    const gap = rows ? Math.min(small ? 104 : 130, (h - a - b - mid) / rows) : 0, start = Math.max(0, (h - a - b - mid - gap * rows) / 2)
-    const midTop = start + a + (top.length ? gap : 0)
-    focus.y = midTop + (mid - focus.high) / 2; roof = midTop
-    row(top, start + a, true); row(bottom, midTop + mid + (bottom.length ? gap : 0), false)
-    const cy = sides > 1 ? midTop + mid / 2 : focus.y + focus.art / 2
-    for (const [list, x] of [[left, Math.max(w * 0.1, 76)], [right, w - Math.max(w * 0.1, 76)]]) list.forEach((p, i) => { const n = place(p, x, 0, Math.min(180, 2 * Math.min(x, w - x))); n.y = cy + (i - (list.length - 1) / 2) * pitch - (list.length > 1 ? n.high / 2 : art / 2); nodes.push({ ...n, side: x < w / 2 ? 'left' : 'right', at: i - (list.length - 1) / 2 }) })
-  }
-  const f = focus, fm = f.y + f.art / 2, half = f.art * 0.6
-  for (const n of nodes) {
-    const s = Math.sign(n.x - f.x), cx = n.x, below = n.y + n.high + 5, side = n.x - s * (n.wide / 2 + 8), my = n.y + n.art / 2
-    // Four points of a curve from the neighbour to the focus, and how far along the label sits.
-    let c, t = 0.5
-    if (n.side === 'bottom') {
-      const g = f.y - below
-      if (!s || !n.out) c = [[cx, below], [cx, below + g / 3], [cx, below + (g * 2) / 3], [cx, f.y - 6]]
-      else if (n.out <= 1 && nodes.filter((m) => m.side === 'bottom').length > 3) c = [[cx, below], [cx, below + g * 0.55], [f.x + s * half * 1.1, below + g * 0.45], [f.x + s * half * 0.55, f.y + 4]]
-      else c = [[cx, below], [cx, below + (roof - below) * 0.8], [f.x + s * (half + Math.abs(cx - f.x) * 0.42), Math.min(f.y + f.art * 0.02, roof + 14)], [f.x + s * (half + 6), f.y + f.art * (small ? 0.12 : 0.24)]]
-    } else if (n.side === 'top') {
-      const fb = f.y + f.high + 5, g = n.y - 6 - fb
-      if (!s || !n.out) c = [[cx, n.y - 6], [cx, n.y - 6 - g / 3], [cx, fb + g / 3], [cx, fb]]
-      else c = [[cx, n.y - 6], [cx, n.y - 6 - g * 0.7], [f.x + s * (Math.abs(cx - f.x) * 0.55 + 30), fb + (n.out > 1 ? 0 : g * 0.2)], [f.x + s * Math.min(f.wide / 2 + 6, Math.abs(cx - f.x) * 0.6), fb - (n.out > 1 ? 22 : 8)]]
-    } else if (n.side === 'far' && n.at) {
-      const up = n.at < 0, y = up ? n.y + 22 : n.y + n.high - 22, ey = up ? f.y - 6 : f.y + f.high + 6
-      c = [[side, y], [cx - s * w * 0.42, y + n.at * 12], [f.x, y + n.at * 6], [f.x, ey]]; t = 0.3
-    } else {
-      const ey = n.side === 'far' ? fm : fm + (n.side === 'near' ? Math.sign(my - fm) * 34 : n.at * 34), ex = f.x + s * (half + 6)
-      c = [[side, my], [side - s * Math.abs(side - ex) * 0.4, my], [ex + s * Math.abs(side - ex) * 0.4, ey], [ex, ey]]
-      if (n.side === 'far') t = 0.22
-    }
-    edges.push({ id: n.id, c, t, verb: plain ? 0 : measure(VERB[n.link.type], 14) * 0.94 + (small ? 8 : 12), says: says ? measure(says(n), 15) + 26 : 0 })
-  }
-  // Each verb slides along its line until it is clear of every name, picture and other verb.
-  // On a short upright line it sits beside it instead, so the arrow stays whole.
-  const full = [{ l: f.x - f.art * 0.6, r: f.x + f.art * 0.6, t: f.y, b: f.y + f.art }, { l: f.x - f.wide / 2, r: f.x + f.wide / 2, t: f.y + f.art, b: f.y + f.high }, ...nodes.map((n) => ({ l: n.x - n.wide / 2, r: n.x + n.wide / 2, t: n.y, b: n.y + n.high }))]
-  for (const e of edges) { const [a, , , b] = e.c; e.beside = Math.abs(a[0] - b[0]) < 2 && Math.abs(a[1] - b[1]) < (small ? 44 : 70) }
-  const TRY = [0.42, 0.35, 0.28, 0.58, 0.21, 0.65, 0.14, 0.72, 0.8, 0.88]
-  const clear = (v) => v.l >= 0 && v.r <= w && !full.some((o) => v.l < o.r && o.l < v.r && v.t < o.b && o.t < v.b)
-  const dots = new Map(edges.map((e) => [e, Array.from({ length: 41 }, (_, i) => along(e.c, i / 40))]))
-  if (!plain) for (const e of edges.toSorted((a, b) => b.beside - a.beside)) {
-    const at = (t) => { const [x, y] = along(e.c, t), l = e.beside ? x + 8 : x - e.verb / 2; return { l, r: l + e.verb, t: y - 11, b: y + 11 } }
-    // Best of all is a place that no other line runs through.
-    const alone = (t) => { const v = at(t); return clear(v) && !edges.some((o) => o !== e && dots.get(o).some(([x, y]) => x > v.l && x < v.r && y > v.t && y < v.b)) }
-    if (!e.beside) e.t = [e.t, ...TRY].find(alone) ?? [e.t, ...TRY].find((t) => clear(at(t))) ?? e.t
-    full.push(at(e.t))
-  }
-  // The whole sentence, shown while a line is pointed at, stays on the map and off the names where it can.
-  if (says) for (const e of edges) {
-    const at = (t) => { const [x, y] = along(e.c, t), c = Math.max(e.says / 2, Math.min(w - e.says / 2, x)); return { x: c, y, l: c - e.says / 2, r: c + e.says / 2, t: y - 15, b: y + 15 } }
-    const v = at([0.5, ...TRY].find((t) => clear(at(t))) ?? 0.5); e.at = [v.x, v.y]
-  }
-  return { focus, nodes, edges, need, size }
-}
-export const along = (c, t) => [0, 1].map((i) => (1 - t) ** 3 * c[0][i] + 3 * t * (1 - t) ** 2 * c[1][i] + 3 * t * t * (1 - t) * c[2][i] + t ** 3 * c[3][i])
 
 // ---- What one piece of evidence says
 const MONTHS = 'January|February|March|April|May|June|July|August|September|October|November|December'

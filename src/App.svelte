@@ -55,13 +55,9 @@
   const page = $derived(!atlas ? 'wait' : unknown ? 'missing' : route[0] === 'company' && company ? 'company' : ['about', 'sea', 'compare'].includes(route[0]) ? route[0] : 'home')
   // Without the companies there is no page to show, only this.
   const stuck = $derived(['failed', 'retrying'].find((s) => s === loads.atlas))
-  // The map shows no evidence until a tie is chosen, so there the pictures go first. Any step the visitor takes asks for it at once.
-  async function calm() {
-    await companies; await tick()
-    await Promise.race([Promise.all([...document.images].map((i) => i.decode().catch(() => {}))), new Promise((moved) => addEventListener('hashchange', moved, { once: true }))])
-  }
+  // The map shows no evidence until a tie is chosen, so there the names are drawn first.
   // svelte-ignore state_referenced_locally
-  { (route[0] === 'sea' && !route[2] && address.query.view !== 'list' ? calm() : Promise.resolve()).then(() => load('evidence')) }
+  { (route[0] === 'sea' && !route[2] && address.query.view !== 'list' ? companies.then(() => tick()) : Promise.resolve()).then(() => load('evidence')) }
   // Searching from a profile opens a profile. From anywhere else it opens the map.
   const open = (id) => (location.hash = `#/${page === 'company' ? 'company' : 'sea'}/${id}`)
   let header = $state()
@@ -92,8 +88,8 @@
     if (y === null || !at.closest('main') || at.closest('.inspector')) return
     const settle = () => {
       if (document.activeElement !== at) return
-      if (at.closest('.picked')) { if (scrollY !== y) scrollTo(0, y); return }
-      const r = at.getBoundingClientRect(), top = document.querySelector('header').getBoundingClientRect().bottom, foot = document.querySelector('.picked')?.getBoundingClientRect().top ?? innerHeight
+      if (at.closest('.picked, .strip')) { if (scrollY !== y) scrollTo(0, y); return }
+      const r = at.getBoundingClientRect(), top = document.querySelector('header').getBoundingClientRect().bottom, foot = document.querySelector('.picked, .strip')?.getBoundingClientRect().top ?? innerHeight
       if (r.top < top) scrollBy(0, r.top - top - 8); else if (r.bottom > foot && r.height < foot - top) scrollBy(0, r.bottom - foot + 8)
     }
     settle()
