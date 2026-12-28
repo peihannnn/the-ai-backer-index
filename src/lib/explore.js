@@ -79,8 +79,8 @@ export const sourcesOf = (e) => [
   ...(e.support ?? []).map((c) => ({ name: c.publisher, title: c.title, date: day(c.date), url: c.url, gives: c.gives, extra: true })),
 ]
 
-// Money, only where the sentence states it plainly about one round. Anything unclear is left out.
-const SUM = '(?:US|C|A)?([$€£¥])\\s?(\\d[\\d,.]*)[ -]?(billion|million|trillion|[BMT]\\b)'
+// Money, only where the sentence states it plainly about one round. Anything unclear is left out. Only US dollars are written as a bare $.
+const SUM = '(?:US)?((?:[AC])?[$€£¥])\\s?(\\d[\\d,.]*)[ -]?(billion|million|trillion|[BMT]\\b)'
 const LETTER = { billion: 'B', million: 'M', trillion: 'T' }
 const show = (m, i) => `${m[0].match(/\b(?:over|more than|about|around|roughly|approximately|nearly)\b(?=[^$€£¥]*[$€£¥]\s?[\d,.]+[ -]?\w+$)/)?.[0].concat(' ') ?? ''}${m[i]}${m[i + 1].replace(/[.,]$/, '')}${LETTER[m[i + 2]] ?? m[i + 2]}`
 const VAGUE = /\b(?:up to|commit\w*|cumulative|as of|total funding of|in total|to date|combined|secondary|tender|option|loan|debt|credit|plans?|planned|expected|talks|annuali[sz]ed|revenue|acqui\w+|total funding|in funding rounds|rounds)\b/i

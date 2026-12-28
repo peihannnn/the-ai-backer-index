@@ -8,6 +8,8 @@ if (!PORTS[browser]) throw new Error(`No such browser here: ${browser}`)
 const PORT = PORTS[browser], FOLDER = `node_modules/.e2e-${browser}`
 export default defineConfig({
   testDir: 'e2e',
+  // These two test the earlier homepage and Compare, which the site no longer shows. stars.spec.ts tests the pages that took their place.
+  testIgnore: ['home.spec.ts', 'compare.spec.ts'],
   fullyParallel: true,
   workers: 4,
   forbidOnly: !!process.env.CI,

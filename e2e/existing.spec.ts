@@ -82,7 +82,7 @@ test('search finds a company by another name', async ({ page }) => {
 })
 
 // Links people may already have shared.
-for (const [address, heading] of [['#/', /Who invested in both OpenAI and Anthropic/], ['#/who/openai', /OpenAI/], ['#/who/openai/nvidia', /OpenAI/], ['#/backs/nvidia', /Nvidia/], ['#/sea', /OpenAI/], ['#/sea/most', /invest|’s investments/], ['#/sea/who-model-labs', /Anthropic/], ['#/company/nvidia', /Nvidia/], ['#/company/openai/nvidia/business', /OpenAI/], ['#/network/openai/nvidia', /OpenAI/], ['#/sea/nobody-here', /don't have that one/]] as const)
+for (const [address, heading] of [['#/', /Every investor draws/], ['#/?left=cohere&right=mistral-ai', /Who invested in both Cohere and Mistral AI/], ['#/who/openai', /OpenAI/], ['#/who/openai/nvidia', /OpenAI/], ['#/backs/nvidia', /Nvidia/], ['#/sea', /OpenAI/], ['#/sea/most', /invest|’s investments/], ['#/sea/who-model-labs', /Anthropic/], ['#/company/nvidia', /Nvidia/], ['#/company/openai/nvidia/business', /OpenAI/], ['#/network/openai/nvidia', /OpenAI/], ['#/sea/nobody-here', /don't have that one/]] as const)
   test(`${address} still opens, with no sideways scroll`, async ({ page }) => {
     await page.goto(`./${address}`)
     await expect(page.getByRole('heading', { level: 1 }).first()).toHaveAccessibleName(heading)
@@ -123,14 +123,13 @@ test('a shared link to a record whose quotation is gone opens our note, on Explo
   await expect(sheet.locator('dl')).toContainText('Amount unavailable')
   await expect(sheet.locator('.sources')).toContainText('techcrunch.com')
   await page.goto('./#/compare/emergent-labs/sarvam-ai?investor=khosla-ventures&leftRecord=2yfdo8qitpw5m')
-  await expect(page.locator('.evidence-panel')).toContainText('Khosla Ventures co-led Emergent’s $70 million Series B')
+  await expect(page.locator('[data-side="a"]')).toContainText('Khosla Ventures co-led Emergent’s $70 million Series B')
 })
 
 test('a cited page that is gone has its archived copy beside it, on every page that shows it', async ({ page }) => {
   const copy = page.getByRole('link', { name: /archived copy/i }).filter({ visible: true })
   for (const address of ['company/snowflake/sequoia-capital/funded', 'sea/snowflake/sequoia-capital?type=investment&from=sequoia-capital&filter=funded', 'compare/snowflake/openai?investor=sequoia-capital&group=both']) {
     await page.goto(`./#/${address}`)
-    if (address.startsWith('compare')) { const more = page.getByText(/Snowflake.*evidence/).first(); if (await more.isVisible().catch(() => false)) await more.click().catch(() => {}) }
     await expect(copy.first(), address).toHaveAttribute('href', /^https:\/\/web\.archive\.org\/web\/\d{14}\/https:\/\/www\.zdnet\.com/)
   }
 })
@@ -165,7 +164,7 @@ test('Sinovation and WeRide: the profile shows both records apart, and Compare o
   await expect(proof.getByRole('heading')).toHaveText('Unconfirmed investment by Sinovation Ventures in WeRide'); await expect(proof).toContainText('couldn’t confirm')
   await expect(proof.locator('dl')).not.toContainText('contribution'); await expect(page).toHaveURL(/sinovation-ventures\/other\?type=unconfirmed&from=sinovation-ventures&record=1ou9x10izhf6r$/)
   await page.goto('#/compare/openai/weride?investor=sinovation-ventures')
-  const panel = page.locator('.picked')
+  const panel = page.locator('[data-side="b"]')
   await expect(panel).toContainText('$310M'); await expect(panel).toContainText('Amount unavailable')
   await expect(panel).not.toContainText('2017'); await expect(panel).not.toContainText('$52M')
 })

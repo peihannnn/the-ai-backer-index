@@ -10,7 +10,7 @@ const text = (p) => fs.readFileSync(new URL(p, import.meta.url), 'utf8')
 const json = (p) => JSON.parse(text(p))
 const { companies: found, evidence: raw, sentences } = json('./cache/evidence.json')
 const { facts, labels } = json('./cache/wikidata.json')
-const { rejected, fixed, notInvestors, rounds: sameRound, standings, rewritten, deletedPages, unconfirmed } = json('./corrections.json')
+const { rejected, fixed, repaired, years, notInvestors, rounds: sameRound, standings, rewritten, deletedPages, unconfirmed } = json('./corrections.json')
 const labelOf = (q) => labels[q]?.label ?? facts[q]?.label ?? null
 
 const EUROPE = new Set(['United Kingdom', 'France', 'Germany', 'Netherlands', 'Kingdom of the Netherlands', 'Sweden', 'Norway', 'Denmark', 'Finland', 'Spain', 'Italy', 'Poland', 'Switzerland', 'Belgium', 'Austria', 'Ireland', 'Estonia', 'Czech Republic', 'Ukraine', 'Portugal', 'Luxembourg', 'Romania', 'Greece'])
@@ -34,6 +34,9 @@ const byId = new Map(found.map((c) => {
     wiki: deletedPages[c.title] ? null : `https://en.wikipedia.org/w/index.php?title=${encodeURIComponent(c.title.replace(/ /g, '_'))}&oldid=${c.revid}`,
   }]
 }))
+
+// Companies the first step could only file under "Other AI", sorted by hand.
+for (const { company, group } of csvParse(text('./manual/groups.csv'))) byId.get(company).group = group
 
 // What the company itself said about a round, once per stage. A round can be announced at one size and close at another.
 const host = (url) => new URL(url).hostname.replace(/^www\./, ''), citing = (url, date, gives) => ({ url, title: '', publisher: host(url), date, gives })
@@ -74,7 +77,7 @@ for (const e of raw) {
   const [from, to] = fix.flip ? [e.to, e.from] : [e.from, e.to]
   const cited = e.cited.filter((c) => /^https?:\/\//.test(c.url)).map((c) => ({ url: c.url, title: c.title, publisher: c.publisher, date: c.date }))
   const round = sameRound[e.key]
-  evidence.push({ type: fix.type ?? e.type, from, to, year: e.year, reported: e.reported, quote: e.quote, cited, ...(round && { roundId: round.id }),
+  evidence.push({ type: fix.type ?? e.type, from, to, year: years[e.key] ? years[e.key].year : e.year, reported: e.reported, quote: e.quote, cited, ...(round && { roundId: round.id }),
     page: e.article, pageUrl: `https://en.wikipedia.org/w/index.php?title=${encodeURIComponent(e.article.replace(/ /g, '_'))}&oldid=${e.revid}` })
   const made = evidence.at(-1), { standing, contribution, detail, source, source_date, gives } = standings[e.key] ?? {}
   if (round?.stage) explain(made, round.id, round.stage)
@@ -129,7 +132,7 @@ for (const e of evidence.slice(0, reviewed).filter((e) => e.quote)) for (const c
   const { contribution, detail, latest, ...shared } = e
   evidence.push({ ...shared, from: c.id })
 }
-const quotes = evidence.filter((e) => e.quote).length, extra = quotes + replaced - reviewed
+const extra = evidence.filter((e) => e.quote).length + replaced - reviewed
 
 // 3. Wikidata's own records of funders and parent companies.
 const byQid = new Map(found.map((c) => [c.qid, c.id]))
@@ -146,7 +149,27 @@ for (const n of csvParse(text('./manual/notes.csv'))) {
   if (!byId.has(n.from) || !byId.has(n.to)) throw new Error(`Unknown company in notes.csv: ${n.from} > ${n.to}`)
   evidence.push({ type: 'investment', from: n.from, to: n.to, year: +n.date.slice(0, 4), reported: false, note: n.note, date: n.date, round: { name: n.round, total: n.total }, ...(n.detail && { detail: n.detail }), cited: [{ ...citing(n.source, ''), title: n.title }], ...(n.support && { support: [citing(n.support, n.support_date, n.support_gives)] }) })
 }
-console.log(`${reviewed} reviewed quotes, ${extra} more investors named in them + ${manual} hand-checked rows + ${evidence.length - reviewed - extra - manual} Wikidata records and later notes`)
+// 5. Investors that every step above missed, found by reading all the investment quotes: firms the sentence names in short ("Lightspeed"), and firms with no entry of their own.
+// Each one has to be named in a quote we already hold. A name is given only for a firm that is new here.
+const missed = evidence.length
+for (const { company, investor, name, words } of csvParse(text('./manual/named.csv'))) {
+  if (!byId.has(company) || byId.has(investor) !== !name) { if (!byId.has(company) || !name || byId.get(investor).name !== name) throw new Error(`Unknown or doubled name in named.csv: ${investor} > ${company}`) }
+  if (name && !byId.has(investor)) byId.set(investor, { id: investor, name, group: 'Investors', names: [name], description: null, country: null, region: 'Unknown', city: null, founded: null, founders: [], wiki: null })
+  if (evidence.some((e) => e.type === 'investment' && e.from === investor && e.to === company)) throw new Error(`${investor} is already an investor in ${company}`)
+  const said = [...new Map(evidence.slice(0, missed).filter((e) => e.type === 'investment' && e.to === company && e.quote && wordRegex(words).test(e.quote)).map((e) => [e.quote, e])).values()]
+  if (!said.length) throw new Error(`No quote names ${words} as an investor in ${company}`)
+  // The terms of one investor's money say nothing about another's.
+  for (const { contribution, detail, latest, key, ...shared } of said) evidence.push({ ...shared, from: investor })
+}
+const byHand = evidence.length - missed, quotes = evidence.filter((e) => e.quote).length
+console.log(`${reviewed} reviewed quotes, ${extra} more investors named in them + ${manual} hand-checked rows + ${missed - reviewed - extra - manual} Wikidata records and later notes + ${byHand} investors read out of the quotes`)
+
+// A record's address is made from its words. One whose words were repaired keeps the address people may have shared.
+for (const [now, was] of Object.entries(repaired)) {
+  const list = evidence.filter((e) => e.quote === now)
+  if (!list.length) throw new Error(`No record has the repaired quote: ${now}`)
+  for (const e of list) e.key = recordKey({ ...e, quote: was })
+}
 
 // Citations that no longer open, or no longer show the fact. The citation itself stays as it was: an archived copy goes beside it, or another source after it. One that never showed the fact is dropped.
 const checked = new Map(csvParse(text('./manual/citations.csv')).map((c) => [c.url, c])), met = new Set()
@@ -229,7 +252,7 @@ for (const e of evidence) {
 }
 if (errors.length) { console.error(errors.join('\n')); process.exit(1) }
 const companies = [...byId.values()].map((c) => ({ ...c, degree: c.degree ?? 0 }))
-const stats = { companies: companies.length, linked: nodes.length, pairs: new Set(linked.map((l) => [l.from, l.to].sort().join('|'))).size, evidence: evidence.length, quotes, kept: reviewed, replaced, named: extra, manual: evidence.length - reviewed - extra, sentences, reviewed: raw.length, rejected: Object.keys(rejected).length, relabelled: Object.keys(fixed).length, collected: '2026-12-22' }
+const stats = { companies: companies.length, linked: nodes.length, pairs: new Set(linked.map((l) => [l.from, l.to].sort().join('|'))).size, evidence: evidence.length, quotes, kept: reviewed, replaced, named: extra + byHand, manual: missed - reviewed - extra, sentences, reviewed: raw.length, rejected: Object.keys(rejected).length, relabelled: Object.keys(fixed).length, collected: '2026-12-22' }
 const out = (f, d) => { fs.writeFileSync(new URL(`../public/data/${f}`, import.meta.url), JSON.stringify(d)); return `${f} ${(JSON.stringify(d).length / 1024).toFixed(0)} KB` }
 checkEvidence(linked, evidence)
 console.log(out('atlas.json', { stats, companies, links: linked, series, rounds, fundingRounds, evidenceVersion: fingerprint(JSON.stringify(evidence)) }), '|', out('evidence.json', evidence))

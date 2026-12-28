@@ -1,17 +1,14 @@
 // The same investment says the same thing on Compare, Explore and Company.
-import type { Page } from '@playwright/test'
 import { expect, test } from './base.ts'
 
 const FEBRUARY = '1ej6piwwimdhg', PAIR = './#/compare/openai/anthropic'
-const compact = (page: Page) => (page.viewportSize()?.width ?? 0) < 600
 
 for (const [id, name, amount, terms] of [['nvidia', 'Nvidia', '$30B', 'committed'], ['thrive-capital', 'Thrive Capital', 'Amount unavailable', null]] as const)
   test(`${name} and OpenAI: one date, one round and one amount on every page`, async ({ page }) => {
     await page.goto(`${PAIR}?investor=${id}`)
-    const panel = page.locator('.evidence-panel')
-    for (const text of ['Closed', '$122B', 'committed capital', '$852B', 'post-money', amount, ...(terms ? [terms] : [])]) await expect(panel).toContainText(text)
-    await expect(panel).toContainText(compact(page) ? 'Mar 31, 2026' : 'March 31, 2026')
-    await expect(panel.locator('.main-figures, tbody').first()).not.toContainText('$110B')
+    const panel = page.locator('[data-side="a"]')
+    for (const text of ['Closed', '$122B', 'committed capital', '$852B', 'post-money', amount, 'March 31, 2026', ...(terms ? [terms] : [])]) await expect(panel).toContainText(text)
+    await expect(panel.locator('dl').first()).not.toContainText('$110B')
 
     await page.goto(`./#/sea/openai/${id}?filter=funded`)
     await expect(page.locator('.when')).toHaveText(/March 31, 2026\s*Closed/)
@@ -27,9 +24,9 @@ for (const [id, name, amount, terms] of [['nvidia', 'Nvidia', '$30B', 'committed
 
 test('a shared link to the February record opens the announcement, not the closing', async ({ page }) => {
   await page.goto(`${PAIR}?investor=nvidia&leftRecord=${FEBRUARY}`)
-  const panel = page.locator('.evidence-panel')
+  const panel = page.locator('[data-side="a"]')
   for (const text of ['Announced', '$110B', '$730B', 'pre-money']) await expect(panel).toContainText(text)
-  await expect(panel.locator('.main-figures, tbody').first()).not.toContainText('$122B')
+  await expect(panel.locator('dl').first()).not.toContainText('$122B')
   await page.goto(`./#/sea/openai/nvidia?type=investment&from=nvidia&record=${FEBRUARY}&filter=funded`)
   await expect(page.locator('.when')).toHaveText(/February 2026\s*Announced/)
   await expect(page.locator('dl > div')).toHaveText([/\$30B\s*committed/, /\$110B\s*announced/, /\$730B\s*pre-money/])
@@ -39,8 +36,7 @@ test('a shared link to the February record opens the announcement, not the closi
 test('a later payment is told on every page, apart from the terms, and Nvidia stays committed', async ({ page }) => {
   const STATUS = 'Latest known status, as of September 30, 2026: Amazon had invested all $50B, with $15B in Q1 2026, $13.7B in Q2 2026, and $21.3B in Q3 2026.'
   await page.goto(`${PAIR}?investor=amazon`)
-  const panel = page.locator('.evidence-panel')
-  if (compact(page)) await panel.locator('summary').first().click()
+  const panel = page.locator('[data-side="a"]')
   await expect(panel.getByText(STATUS).first()).toBeVisible()
   await page.goto('./#/sea/openai/amazon?filter=funded')
   await expect(page.locator('dl > div').first()).toHaveText(/\$50B\s*committed, partly conditional; since completed$/)
@@ -69,9 +65,9 @@ test('a promise and a term sheet are named as such', async ({ page }) => {
   await expect(page.locator('.when')).toHaveText(/December 31, 2025\s*Term sheet/)
 })
 
-test('a company with no tie is “No record found” in all three places', async ({ page }) => {
+test('a company with no tie is never given one', async ({ page }) => {
   await page.goto(`${PAIR}?investor=softbank`)
-  await expect(page.locator('.evidence-panel')).toContainText('No record found')
+  await expect(page.locator('[data-side="a"]')).toBeVisible(); await expect(page.locator('[data-side="b"]')).toHaveCount(0)
   for (const address of ['./#/sea/openai/duolingo', './#/company/openai/duolingo']) { await page.goto(address); await expect(page.getByText('No record found between OpenAI and Duolingo')).toBeVisible() }
 })
 

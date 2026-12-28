@@ -40,7 +40,7 @@
 <svelte:window onkeydown={shortcut} onhashchange={() => menu?.hidePopover()} bind:innerWidth={wide} />
 
 {#snippet lens()}<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8" cy="8" r="6" /><path d="m13 13 5 5" /></svg>{/snippet}
-{#snippet links()}{#each PAGES as [to, label] (to)}<a href="#/{to}" aria-current={page === to ? 'page' : undefined} onclick={() => menu?.hidePopover()}>{label}</a>{/each}{/snippet}
+{#snippet links()}{#each PAGES as [to, label] (to)}<a href="#/{to}" aria-current={page === (to || 'home') ? 'page' : undefined} onclick={() => menu?.hidePopover()}>{label}</a>{/each}{/snippet}
 
 <header>
   <a class="brand" href="#/"><Logo /><span>{SITE}</span></a>

@@ -64,6 +64,8 @@
   function land() { if (row) { document.querySelector('.tie-proof')?.scrollIntoView({ block: 'start' }); document.getElementById('claim')?.focus({ preventScroll: true }) } else if (whole) document.getElementById(`tie-${whole}`)?.scrollIntoView(); else return; landed = scrollY }
   const next = (f) => requestAnimationFrame(() => requestAnimationFrame(f))
   onMount(() => { mounted = true; next(land) })
+  // While the site is still loading, a browser that reloads it puts back the old place, even after the page has gone to the evidence.
+  onMount(() => { if (!(row || whole) || document.readyState === 'complete') return; window.history.scrollRestoration = 'manual'; const free = () => (window.history.scrollRestoration = 'auto'); addEventListener('load', free, { once: true }); return () => { removeEventListener('load', free); free() } })
   $effect(() => { if (past) untrack(() => next(() => { if (landed !== null && Math.abs(scrollY - landed) < 4) land(); landed = null })) })
   // svelte-ignore state_referenced_locally
   let more = $state(whole ? { [whole]: 1e3 } : {})

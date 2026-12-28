@@ -1,8 +1,29 @@
 {
- "_help": "Every extracted quote was read by a reviewer. rejected: removed from the site. fixed: right quote, wrong label or direction. rounds: quotes that describe the same funding round share an id, so one investment is not counted twice. stage: what the source supports, if the words of the quote alone would mislead. standings: quotes about money that was promised, proposed or partly conditional when they were written. rewritten: the quoted page is gone, so our own note from another source stands in its place; the record keeps its address. deletedPages: Wikipedia articles we no longer link to. unconfirmed: investments we could not support with a second source; kept under their address, but never counted as investments.",
+ "_help": "Every extracted quote was read by a reviewer. rejected: removed from the site. fixed: right quote, wrong label or direction. rounds: quotes that describe the same funding round share an id, so one investment is not counted twice. repaired: quotes that had lost an amount or a name, each with the words it had before, so its records keep their addresses. years: the year of the investment, where the quote gives none or names two rounds; null if nobody says. stage: what the source supports, if the words of the quote alone would mislead. standings: quotes about money that was promised, proposed or partly conditional when they were written. rewritten: the quoted page is gone, so our own note from another source stands in its place; the record keeps its address. deletedPages: Wikipedia articles we no longer link to. unconfirmed: investments we could not support with a second source; kept under their address, but never counted as investments.",
+ "repaired": {
+  "In January 2018, Perkins announced that the company had raised A$40 million from Sequoia Capital, Blackbird Ventures, and Felicis Ventures, and was valued at A$1 billion.": "In January 2018, Perkins announced that the company had raised from Sequoia Capital, Blackbird Ventures, and Felicis Ventures, and was valued at.",
+  "In a September 2019 funding round, Anduril secured US$120M in funding from various venture capital firms, including Founders Fund, General Catalyst, and Andreessen Horowitz.": "In a September 2019 funding round, Anduril secured 120M in funding from various venture capital firms, including Founders Fund, General Catalyst, and Andreessen Horowitz.",
+  "In June 2025, Anduril raised US$2.5 billion from venture capital firms, including Founders Fund and 1789 Capital.": "In June 2025, Anduril raised from venture capital firms, including Founders Fund and 1789 Capital.",
+  "Investors included Brookfield Asset Management, Intel, Macquarie Capital, Nvidia, Parkway Venture Capital, Qualcomm, Salesforce, and T-Mobile.": "Investors included Brookfield Asset Management, Intel, Macquarie Capital, Nvidia, Parkway Venture Capital, Qualcomm, Salesforce, and",
+  "In January 2026 the company raised about 2 billion yuan (US$280 million) in a round co-led by IDG Capital, and filed confidentially for an initial public offering on the Hong Kong Stock Exchange, working with China International Capital Corporation and UBS.": "In January 2026 the company raised about 2 billion yuan () in a round co-led by IDG Capital, and filed confidentially for an initial public offering on the Hong Kong Stock Exchange, working with China International Capital Corporation and UBS."
+ },
+ "years": {
+  "c5f59fe": { "year": 2020, "why": "The article gives no year and its first source is from 2025, but the Series D it names was raised in April 2020" },
+  "0d4e929": { "year": 2024, "why": "The sentence names two rounds. HongShan came in with the Series A in November 2024, not the 2023 seed round" },
+  "21f8b0f": { "year": 2024, "why": "The sentence names two rounds. Tencent came in with the Series A in November 2024, not the 2023 seed round" },
+  "a1a5d42": { "year": null, "why": "A list of all investors to date, with sources from 2019 to 2025. It does not say who came in when" },
+  "eb284b6": { "year": null, "why": "As above" },
+  "e2027f3": { "year": null, "why": "As above" },
+  "9eb8704": { "year": null, "why": "As above" },
+  "1f53d4d": { "year": null, "why": "As above" },
+  "1e861d4": { "year": null, "why": "Initial investors, with sources from 2019 to 2023. It does not say who came in when" },
+  "542360f": { "year": null, "why": "As above" },
+  "ee798ef": { "year": null, "why": "As above" },
+  "2bcb08f": { "year": null, "why": "Says only that it was when the company first started out, which was before its sources of 2023 and 2024" }
+ },
  "notInvestors": {
   "y-combinator|palantir": "Y Combinator supported other companies in that sentence",
-  "capital-group|x-square-robot": "Shenzhen Capital Group is a different firm"
+  "capital-group|x-square-robot": "Shenzhen Capital Group is a different firm", "endeavor|elevenlabs": "Endeavor Catalyst Fund belongs to a different Endeavor", "bain-capital|contextual-ai": "Bain Capital Ventures is listed apart from Bain Capital"
  },
  "rejected": {
   "2289995": "Names something else (a product, a person's old job, a shared list)",

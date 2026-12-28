@@ -97,7 +97,7 @@ test('Compare gets the evidence in place too, with the same investor open', asyn
   await expect(page.getByText(MISSING)).toBeVisible()
   evidence.down = false
   await again(page).focus(); await page.keyboard.press('Enter')
-  await expect(page.locator('.evidence-panel')).toContainText('$50B')
+  await expect(page.locator('[data-side="a"]')).toContainText('$50B')
   await expect(page.locator('#evidence-title')).toBeFocused()
   await expect(page).toHaveURL(/investor=amazon/)
 })
@@ -196,11 +196,11 @@ test('an old list of companies with new evidence: Try again fetches both, and ke
   await page.route(COMPANIES, (r) => { asked++; return stale ? r.fulfill({ json: old }) : r.continue() })
   await page.goto('./#/compare/openai/anthropic?investor=amazon')
   await expect(page.getByText(MISSING)).toBeVisible()
-  await expect(page.locator('.evidence-panel')).not.toContainText('$30B')
+  await expect(page.locator('main')).not.toContainText('$30B')
   stale = false
   await again(page).focus(); await page.keyboard.press('Enter')
-  await expect(page.locator('.evidence-panel')).toContainText('$50B')
-  await expect(page.locator('main [data-id="amazon"]')).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.locator('[data-side="a"]')).toContainText('$50B')
+  await expect(page).toHaveURL(/investor=amazon/)
   await expect(page.locator('#evidence-title')).toBeFocused()
   expect(asked).toBe(2)
 })
@@ -208,7 +208,7 @@ test('an old list of companies with new evidence: Try again fetches both, and ke
 for (const width of [320, 360]) test(`nothing is wider than a ${width}px screen, even with the longest names`, async ({ page }, info) => {
   test.skip(info.project.name !== 'phone', 'a phone’s width')
   await page.setViewportSize({ width, height: 640 })
-  for (const to of ['', 'compare/openai/anthropic?investor=amazon', 'sea', 'sea/openai/amazon?filter=funded', 'sea/anthropic/google', 'sea/andreessen-horowitz/digitalocean', 'sea/safe-superintelligence/sequoia-capital', 'sea/jpmorganchase/anthropic', 'sea/openai?filter=funded&view=list', 'company/openai/amazon/funded', 'about']) {
+  for (const to of ['', 'compare/openai/anthropic', 'compare/openai/anthropic?investor=amazon', 'compare/safe-superintelligence/physical-intelligence', 'connect', 'connect/shenzhen-capital-group/silicon-valley-bank?step=2', 'time', 'time/2026', 'play', 'sea', 'sea/openai/amazon?filter=funded', 'sea/anthropic/google', 'sea/andreessen-horowitz/digitalocean', 'sea/safe-superintelligence/sequoia-capital', 'sea/jpmorganchase/anthropic', 'sea/openai?filter=funded&view=list', 'company/openai/amazon/funded', 'about']) {
     await page.goto(`./#/${to}`)
     await expect(heading(page)).toBeAttached()
     await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))

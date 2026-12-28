@@ -20,8 +20,8 @@ const ROUND = 'openai/funding-round-closed-march-2026', ANNOUNCED = 'https://ope
 const NAMED = ['altimeter-capital', 'amazon', 'andreessen-horowitz', 'appaloosa', 'ark-invest', 'blackrock', 'blackstone', 'coatue-management', 'd-e-shaw-co', 'd1-capital-partners', 'dragoneer-investment-group', 'fidelity-investments', 'goanna-capital', 'insight-partners', 'mgx', 'microsoft', 'nvidia', 'sands-capital', 'sequoia-capital', 'softbank', 'sound-ventures', 't-rowe-price', 'temasek', 'the-paragon-group', 'thrive-capital', 'tpg', 'uc-investments', 'winslow-capital']
 const AMOUNTS: Record<string, [string, string]> = { amazon: ['$50B', 'committed, partly conditional'], nvidia: ['$30B', 'committed'], softbank: ['$30B', 'committed'] }
 // From the site as it was before the accuracy fixes of December 2026.
-const COUNTS = [[19, 63], [7, 71], [5, 21], [3, 8], [3, 7]]
-const KEYS = 564
+const COUNTS = [[19, 63], [7, 72], [5, 21], [3, 11], [3, 9]]
+const KEYS = 712
 const SHARED = [
   ['nvidia', 'openai', '1vz5sgxknhk8q', 'Mar 2026'],
   ['nvidia', 'openai', '1ej6piwwimdhg', 'Feb 2026'],
@@ -99,7 +99,7 @@ test('Amazon and SoftBank have since paid in full, which is said apart from the 
   }
 })
 test('instalments are not records or rounds, so nothing is counted twice', () => {
-  assert.equal(evidence.length, 866)
+  assert.equal(evidence.length, 1014)
   assert.deepEqual([linkOf('amazon', 'openai').evidence.length, linkOf('softbank', 'openai').evidence.length], [2, 5])
   assert.deepEqual(Object.keys(atlas.fundingRounds).sort(), [ROUND, 'openai/march-2025']); assert.deepEqual(Object.keys(atlas.fundingRounds[ROUND]!).sort(), ['announced', 'closed'])
 })

@@ -1,15 +1,18 @@
-# The AI Backer Index
+# Starbacked
 
-**Who invested in both OpenAI and Anthropic?** Pick two AI companies, see who backed both, and read the source behind every investment.
+**Who is behind the AI companies?** Every investor draws its own constellation. Follow the money between them, and read the source behind every investment.
 
-![Compare: the investors of OpenAI and Anthropic, side by side](docs/compare.png)
+![Compare: the investors of OpenAI and Anthropic, and the 19 they share](docs/compare.png)
 
-As of December 22, 2026 it holds 434 companies and investors, 607 connected pairs and 866 records. Every record has a source.
+As of December 22, 2026 it holds 547 companies and investors, 745 connected pairs and 1,014 records. Every record has a source.
 
 ## What you can do
 
+- **Star chart:** the companies each investor backs, drawn as a constellation.
 - **Compare** two companies: who backed both, who backed only one, and the evidence for each side.
-- **Explore** one company: its strongest documented ties to investors, partners, suppliers and rivals.
+- **Connect** any two names: the shortest documented chain between them, with the evidence for each step.
+- **Time machine:** watch the investments arrive, one ring a year from 2012.
+- **Play:** guess whose constellation it is, who came first and which company is missing. Every answer shows its source.
 - **Company pages:** funding history round by round, with everyone on record.
 - **Share what you see.** The choice, the filter and the record are in the address. If a shared link names a record that is no longer in the data, the page says so and never swaps in another without a word.
 
@@ -47,7 +50,8 @@ Svelte 5 and Vite, with no server: the site is static files and two JSON files o
 | Where | What |
 |---|---|
 | `src/*.svelte` | The pages and their parts |
-| `src/lib/` | The logic, kept apart from the pages so it can be tested without a browser. `explore.js` reads one record, `profile.ts` builds a funding history, `compare.ts` compares two companies |
+| `src/stars/` | The star pages: the chart, Compare, Connect, Time machine and Play. `data.js` is their reading of the data |
+| `src/lib/` | The logic, kept apart from the pages so it can be tested without a browser. `explore.js` reads one record, `profile.ts` builds a funding history |
 | `pipeline/` | Makes the data |
 | `pipeline/manual/`, `pipeline/corrections.json` | Every record and correction made by hand, with its reason or source |
 | `test/`, `e2e/` | Tests of the logic, and of the site in a browser |
@@ -57,7 +61,7 @@ Svelte 5 and Vite, with no server: the site is static files and two JSON files o
 1. `npm run collect` downloads Wikipedia articles, Wikidata records and Epoch AI's company tables into `pipeline/cache/`.
 2. `npm run extract` finds sentences that name two companies, sorts them by wording rules, applies the corrections and writes `public/data/`.
 
-The rules found 696 matches in 27,508 sentences. An AI model then read every one: 52 were rejected and 24 corrected. Another 210 records come from funding, ownership and other sources found by hand or listed by Wikidata.
+The rules found 696 matches in 27,529 sentences. An AI model then read every one: 52 were rejected and 24 corrected. Another 161 are investors those quotes name but the program had missed, and 210 come from funding, ownership and other sources found by hand or listed by Wikidata.
 
 ### Limits
 

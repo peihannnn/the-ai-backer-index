@@ -8,7 +8,7 @@ const investors = (page: Page) => page.locator('[data-group="funded"] li button'
 const settled = (page: Page) => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))
 const wide = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
 
-for (const [id, says, sum] of [['openai', '57 unique companies · 7 appear in multiple groups.', 64], ['weride', '4 unique companies · 1 appears in multiple groups.', 5], ['safe-superintelligence', '4 unique companies', 0], ['duolingo', '2 unique companies', 0]] as const)
+for (const [id, says, sum] of [['openai', '57 unique companies · 7 appear in multiple groups.', 64], ['weride', '4 unique companies · 1 appears in multiple groups.', 5], ['safe-superintelligence', '5 unique companies', 0], ['duolingo', '3 unique companies', 0]] as const)
   test(`${id}: the count is short, and explains itself when asked`, async ({ page }) => {
     await page.goto(`./#/sea/${id}`)
     const counts = page.locator('.counts')

@@ -41,9 +41,10 @@ export function chartData(atlas, evidence) {
   for (const [id, list] of Object.entries(NAMED)) for (const item of list) {
     const [key, words, renamed] = Array.isArray(item) ? item : [item, item], known = Array.isArray(item) && !renamed, to = all.get(id), at = known ? key : `named-${key.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`
     const said = new RegExp(`(^|[^A-Za-z0-9])${words.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}($|[^A-Za-z0-9])`), records = [...new Map(evidence.filter((r) => r.type === 'investment' && r.to === id && r.quote && said.test(r.quote)).map((r) => [r.quote, r])).values()].map(({ contribution, detail, latest, standing, ...r }) => r)
+    // The site's own data has had these since December 28, so there is nothing to add.
+    if (to && [...to.by.keys()].some((c) => c.id === at || c.name === key)) continue
     if (!to || !records.length || (known && !all.has(at))) throw new Error(`No quotation names ${words} as an investor in ${id}`)
     if (!all.has(at)) all.set(at, { id: at, name: key, full: key, g: 'Investors', by: new Map(), backs: new Map() })
-    if (all.get(at).backs.has(to)) throw new Error(`${key} is already linked to ${id}`)
     join(all.get(at), to, records)
   }
   const investors = [...all.values()].filter((c) => c.backs.size).sort((a, b) => b.backs.size - a.backs.size || a.name.localeCompare(b.name)), companies = [...all.values()].filter((c) => c.by.size).sort((a, b) => b.by.size - a.by.size || a.name.localeCompare(b.name)), ties = investors.reduce((n, c) => n + c.backs.size, 0)

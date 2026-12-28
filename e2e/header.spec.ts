@@ -2,9 +2,11 @@
 import type { Page } from '@playwright/test'
 import { expect, tab, test } from './base.ts'
 
-const NAME = 'The AI Backer Index', FIND = 'Find a company or investor'
-const PAGES = [['#/', null, /^The AI Backer Index: who is behind/], ['#/compare', 'Compare', /^Who invested in both OpenAI and Anthropic\? \| The AI Backer Index$/], ['#/sea', 'Explore', /\| The AI Backer Index$/], ['#/about', 'About', /^About \| The AI Backer Index$/], ['#/company/nvidia', null, /^Nvidia \| The AI Backer Index$/], ['#/sea/nobody-here', null, /^Not found \| The AI Backer Index$/]] as const
+const NAME = 'Starbacked', FIND = 'Find a company or investor'
+const LINKS = ['Star chart', 'Compare', 'Connect', 'Time machine', 'Play', 'About']
+const PAGES = [['#/', 'Star chart', /^Starbacked: who is behind/], ['#/compare', 'Compare', /^Who invested in both OpenAI and Anthropic\? \| Starbacked$/], ['#/sea', null, /\| Starbacked$/], ['#/about', 'About', /^About \| Starbacked$/], ['#/company/nvidia', null, /^Nvidia \| Starbacked$/], ['#/sea/nobody-here', null, /^Not found \| Starbacked$/]] as const
 const isPhone = (info: { project: { name: string } }) => info.project.name === 'phone'
+// A star page in a wide window has its links in its own picture; e2e/stars.spec.ts looks at those.
 const header = (page: Page) => page.locator('#app > header')
 const main = (page: Page) => page.getByRole('navigation', { name: 'Main' })
 const menu = (page: Page) => page.getByRole('button', { name: 'Menu' })
@@ -16,6 +18,7 @@ const isNarrow = (page: Page) => page.viewportSize()!.width < 900
 
 for (const [address, current, title] of PAGES)
   test(`${address} has the shared header, its own title and the right current page`, async ({ page }, info) => {
+    test.skip(!isPhone(info) && /^#\/(compare)?$/.test(address), 'a star page')
     await ready(page, `./${address}`)
     await expect(page).toHaveTitle(title)
     const brand = header(page).getByRole('link', { name: NAME })
@@ -23,7 +26,7 @@ for (const [address, current, title] of PAGES)
     await expect(brand).toHaveAttribute('href', '#/')
     await expect(brand.locator('svg.logo')).toBeVisible()
     if (isPhone(info)) await menu(page).click()
-    await expect(main(page).getByRole('link')).toHaveText(['Compare', 'Explore', 'About'])
+    await expect(main(page).getByRole('link')).toHaveText(LINKS)
     await expect(main(page).locator('[aria-current]')).toHaveText(current ? [current] : [])
   })
 
@@ -33,7 +36,7 @@ test('the header fits at every width, and never covers its own parts', async ({ 
     await page.setViewportSize({ width, height: 800 })
     await expect(isNarrow(page) ? menu(page) : field(page)).toBeVisible()
     const parts = await header(page).locator('.brand, nav a, .find, .icon').evaluateAll((all) => all.filter((e) => e.getClientRects().length).map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.right] }).sort((a, b) => a[0]! - b[0]!))
-    expect(parts.length, `${width}: parts`).toBe(width < 900 ? 3 : 5)
+    expect(parts.length, `${width}: parts`).toBe(width < 900 ? 3 : 8)
     parts.forEach(([left, right], i) => { expect(left!, `${width}: part ${i}`).toBeGreaterThanOrEqual(i ? parts[i - 1]![1]! : 0); expect(right!, `${width}: part ${i}`).toBeLessThanOrEqual(width) })
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), String(width)).toBeLessThanOrEqual(0)
   }
@@ -56,8 +59,8 @@ test('Command-K goes to the search, and Escape comes back to where you were', as
   await expect(page).toHaveURL(/#\/about$/)
 })
 
-test('choosing a name opens the map, or a profile when you are on one', async ({ page }) => {
-  for (const [from, to] of [['#/about', /#\/sea\/sequoia-capital$/], ['#/company/nvidia', /#\/company\/sequoia-capital$/]] as const) {
+test('choosing a name opens its profile, or stays on the map', async ({ page }) => {
+  for (const [from, to] of [['#/about', /#\/company\/sequoia-capital$/], ['#/sea/openai', /#\/sea\/sequoia-capital$/]] as const) {
     await ready(page, `./${from}`)
     await page.keyboard.press('ControlOrMeta+k')
     await page.keyboard.type('sequoia')
@@ -65,16 +68,6 @@ test('choosing a name opens the map, or a profile when you are on one', async ({
     await expect(page).toHaveURL(to)
     await expect(page.locator('dialog[open]')).toHaveCount(0)
   }
-})
-
-test('Command-K leaves another open dialog alone', async ({ page }) => {
-  await ready(page, './#/compare')
-  await page.getByRole('button', { name: /OpenAI/ }).first().click()
-  const choosing = page.locator('dialog.choose[open] input')
-  await expect(choosing).toBeFocused()
-  await page.keyboard.press('ControlOrMeta+k')
-  await expect(page.locator('dialog[open]')).toHaveCount(1)
-  await expect(choosing).toBeFocused()
 })
 
 test('the menu opens by keyboard, closes with Escape or a tap outside, and gives focus back', async ({ page }, info) => {
@@ -85,7 +78,7 @@ test('the menu opens by keyboard, closes with Escape or a tap outside, and gives
   await page.keyboard.press('Enter')
   await expect(menu(page)).toHaveAttribute('aria-expanded', 'true')
   await tab(page)
-  await expect(main(page).getByRole('link', { name: 'Compare' })).toBeFocused()
+  await expect(main(page).getByRole('link', { name: 'Star chart' })).toBeFocused()
   await page.keyboard.press('Escape')
   await expect(main(page)).toBeHidden()
   await expect(menu(page)).toHaveAttribute('aria-expanded', 'false')

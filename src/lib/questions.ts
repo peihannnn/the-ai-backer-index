@@ -7,5 +7,5 @@ export const QUESTIONS: (Pair & { ask: string })[] = [
   { left: 'anthropic', right: 'mistral-ai', ask: 'After OpenAI, who shares the most with Anthropic?' },
   { left: 'moonshot-ai-kimi', right: 'minimax', ask: 'Do direct competitors share backers?' },
   { left: 'cohere', right: 'thinking-machines-lab', ask: 'Do the same chip makers back different labs?' },
-  { left: 'nuro', right: 'wayve', ask: 'Which robotics and vehicle companies overlap most?' },
+  { left: 'nuro', right: 'wayve', ask: 'Do self-driving companies share backers?' },
 ]

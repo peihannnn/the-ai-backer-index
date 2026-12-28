@@ -41,8 +41,10 @@ test('Do the same chip makers back different labs?', () => {
   // "Chip makers" is plural, so two of them have to have backed both.
   assert.ok(summarize(atlas, q).shared.filter((x) => group(x.id) === 'Chips & hardware' && ids(q).every((id) => backed(x.id, id))).length >= 2)
 })
-test('Which robotics and vehicle companies overlap most?', () =>
-  assert.deepEqual(clearly(pairs.filter((p) => p.ids.every((id) => group(id) === 'Robotics & vehicles'))), ids(asked('Which robotics and vehicle companies overlap most?'))))
+test('Do self-driving companies share backers?', () => {
+  const q = asked('Do self-driving companies share backers?')
+  assert.ok(ids(q).every((id) => group(id) === 'Robotics & vehicles') && summarize(atlas, q).shared.length > 1)
+})
 
 test('the coverage figures are counts of the data', () => {
   const c = coverage(atlas)

@@ -40,6 +40,8 @@ export function toSentences(wikitext) {
   s = s.replace(/<ref([^>\/]*)>([\s\S]*?)<\/ref>/gi, (_, attrs, body) => note(body, nameOf(attrs)))
   s = s.replace(/<ref([^>]*)\/>/gi, (_, attrs) => (byName.has(nameOf(attrs)) ? `\u27e6${byName.get(nameOf(attrs))}\u27e7` : ''))
   s = dropBalanced(s, '{|', '|}')
+  // {{Currency|120M|USD}} and {{US dollar|2.5 billion}} spell the currency out. {{nowrap|...}} may hold a link, with a bar of its own.
+  s = s.replace(/\{\{\s*nowrap\s*\|((?:\[\[[^\]]*\]\]|[^{}|])*)\}\}/gi, '$1').replace(/\{\{\s*US dollars?\s*\|([^{}|]*)[^{}]*\}\}/gi, 'US$$$1').replace(/\{\{\s*Australian dollars?\s*\|([^{}|]*)[^{}]*\}\}/gi, 'A$$$1').replace(/\{\{\s*currency\s*\|([^{}|]*)\|\s*USD\b[^{}]*\}\}/gi, 'US$$$1')
   s = s.replace(/\{\{\s*(?:nbsp|space|snd|spnd|spaced ndash)\s*\}\}/gi, ' ').replace(/\{\{\s*(?:US\$|USD|\$)\s*\|([^{}|]*)[^{}]*\}\}/gi, 'US$$$1').replace(/\{\{\s*(?:currency|convert|val|nowrap|lang\|[a-z-]+)\s*\|([^{}|]*)[^{}]*\}\}/gi, '$1').replace(/\{\{\s*(?:€|£|¥|Euro|GBP|JPY|CNY|RMB)\s*\|([^{}|]*)[^{}]*\}\}/gi, '$1')
   s = dropBalanced(s, '{{', '}}')
   s = dropBalanced(s, '[[', ']]', (inner) => {

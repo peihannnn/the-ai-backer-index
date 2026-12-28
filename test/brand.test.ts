@@ -40,5 +40,5 @@ test('the picture for shared links is there, at the size the page says', () => {
 test('the numbers in the README are those of the data', () => {
   const { stats: s } = JSON.parse(read('public/data/atlas.json')), readme = read('README.md'), n = (x: number) => x.toLocaleString('en-US')
   const day = new Date(s.collected).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
-  for (const said of [`As of ${day} it holds ${n(s.companies)} companies and investors, ${n(s.pairs)} connected pairs and ${n(s.evidence)} records`, `${n(s.reviewed)} matches in ${n(s.sentences)} sentences`, `${s.rejected} were rejected and ${s.relabelled} corrected. Another ${s.manual} records`]) assert.ok(readme.includes(said), said)
+  for (const said of [`As of ${day} it holds ${n(s.companies)} companies and investors, ${n(s.pairs)} connected pairs and ${n(s.evidence)} records`, `${n(s.reviewed)} matches in ${n(s.sentences)} sentences`, `${s.rejected} were rejected and ${s.relabelled} corrected. Another ${s.named} are investors those quotes name but the program had missed, and ${s.manual} come from`]) assert.ok(readme.includes(said), said)
 })

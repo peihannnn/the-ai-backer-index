@@ -37,8 +37,7 @@ main h1 { scroll-margin-top: calc(var(--bar) + 16px); }
 
 .brand { display: flex; align-items: center; gap: 12px; font: 560 23px/1 Newsreader, 'Newsreader Backup', Georgia, serif; letter-spacing: -0.01em; text-decoration: none; white-space: nowrap; }
 .logo { flex: none; width: 30px; }
-.logo path { fill: none; stroke: currentColor; stroke-width: 2; }
-.logo circle { fill: var(--red); }
+.logo path { fill: #ffe2a8; }
 header { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 28px; height: var(--bar); padding: 0 32px; background: var(--paper); border-bottom: 1px solid var(--edge); }
 header.inset { padding-inline: max(32px, calc((100vw - 1440px) / 2 + 32px)); }
 header nav { display: flex; align-self: stretch; gap: 32px; margin: 0 auto 0 20px; }
@@ -66,6 +65,7 @@ dialog .find { flex: 1; }
 dialog .find .picker input { padding-right: 12px; }
 .cancel { min-height: 44px; padding: 0; border: 0; background: none; color: var(--red); font-weight: 600; }
 @media (max-height: 499px) and (orientation: landscape) { :root { --bar: 56px; } .find .picker input { height: 42px; } .find > svg, .find kbd { top: 11px; } }
+@media (min-width: 900px) and (max-width: 1199px) { header { gap: 12px; padding: 0 16px; } header .brand { font-size: 19px; } header nav { gap: 15px; margin-left: 4px; font-size: 14.5px; } header .find { width: 230px; min-width: 0; } header .find kbd { display: none; } header .find .picker input { padding-right: 12px; } }
 @media (max-width: 899px) { :root { --bar: 56px; } header { gap: 0; padding: 0 9px 0 20px; } .brand { gap: 9px; margin-right: auto; font-size: 19px; } .logo { width: 26px; } }
 @media (max-width: 359px) { header { padding: 0 5px 0 16px; } .brand { gap: 7px; font-size: 17px; } .logo { width: 24px; } }
 

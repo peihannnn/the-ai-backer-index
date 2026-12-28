@@ -11,6 +11,8 @@ export function forward(hash: string, atlas: Atlas | null): string | null {
   if (first === 'who') return id ? `#/company/${id}${other ? `/${other}/funded` : ''}` : '#/'
   // Everything one investor backed.
   if (first === 'backs') return id ? `#/company/${id}/backs` : '#/sea'
+  // The homepage was once about two companies. Compare is now.
+  if (!first && query.left && query.right) return `#/compare/${encodeURIComponent(query.left)}/${encodeURIComponent(query.right)}`
   if (first !== 'sea' || !atlas) return null
   // "Who backs the most AI companies?" opens on the answer.
   if (id === 'most') return `#/sea/${(topBackers(atlas, 1)[0] as { c: Company }).c.id}?filter=backs`

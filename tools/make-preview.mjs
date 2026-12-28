@@ -13,7 +13,7 @@ await page.setContent(`<link rel="stylesheet" href="https://fonts.googleapis.com
   h1 { margin: 0; font: 480 92px/1.04 Newsreader; letter-spacing: -0.02em; }
   p { margin: 0; padding-top: 26px; border-top: 2px solid #55637f; color: #a3b0c9; }
 </style>
-<div class="brand">${mark}The AI Backer Index</div><h1>Who invested in both<br>OpenAI and Anthropic?</h1><p>Compare two AI companies. Check the source behind every investment.</p>`)
+<div class="brand">${mark}Starbacked</div><h1>Who invested in both<br>OpenAI and Anthropic?</h1><p>Compare two AI companies. Check the source behind every investment.</p>`)
 await page.evaluate(() => document.fonts.ready)
 if (!await page.evaluate(() => document.fonts.check('92px Newsreader') && [...document.fonts].some((f) => f.status === 'loaded'))) throw new Error('The fonts did not load')
 await page.screenshot({ path: file('preview.png').pathname })

@@ -1,2 +1,2 @@
-<!-- The Arch: two companies at the top, one shared investor where they meet. public/favicon.svg is the same drawing. -->
-<svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 4C3.5 13 6 18.5 12 18.5S20.5 13 20.5 4" /><circle cx="12" cy="18.5" r="3.4" /></svg>
+<!-- The site's mark: the star an investor is on the chart. public/favicon.svg is the same drawing. -->
+<svg class="logo" viewBox="0 0 30 30" aria-hidden="true"><path d="M15 1Q16.1 13.9 29 15Q16.1 16.1 15 29Q13.9 16.1 1 15Q13.9 13.9 15 1Z" /></svg>

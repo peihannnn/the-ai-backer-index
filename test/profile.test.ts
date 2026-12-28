@@ -38,7 +38,7 @@ test('every round comes from records, says no more than they do, and is listed o
 })
 test('no round, one round and several rounds', () => {
   assert.deepEqual(past('duolingo').map((r) => [r.brief, r.name, r.total?.value, r.valuation]), [['Dec 2019', 'Series F', '$30M', null], ['Jun 2015', 'Series D', '$45M', null], ['Sep 2012', 'Series B', '$15M', null]])
-  assert.deepEqual(past('safe-superintelligence').map((r) => [r.total?.value, r.who?.length]), [['$1B', 3]])
+  assert.deepEqual(past('safe-superintelligence').map((r) => [r.total?.value, r.who?.length]), [['$1B', 4]])
   assert.ok(atlas.companies.some((c: { id: string; group: string }) => c.group !== 'Investors' && !past(c.id).length && !investors(c.id).length))
 })
 test('OpenAI’s closing speaks for the round, the announcement is told beside it, and nothing is added up', () => {
