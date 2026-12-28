@@ -177,7 +177,7 @@
 <style>
   .explore { display: grid; grid-template-columns: minmax(0, 1fr); min-height: calc(100dvh - var(--bar)); }
   .explore.open { grid-template-columns: minmax(0, 1fr) clamp(350px, 28.5vw, 420px); }
-  .explore.open > :global(.inspector) { position: sticky; top: var(--bar); height: calc(100dvh - var(--bar)); border-left: 1px solid var(--ink); }
+  .explore.open > :global(.inspector) { position: sticky; top: var(--bar); height: calc(100dvh - var(--bar)); border-left: 1px solid var(--edge); }
   .main { position: relative; display: flex; flex-direction: column; min-width: 0; padding: 0 40px; }
   .head { padding-top: 22px; }
   .title { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 0 24px; }
@@ -244,7 +244,7 @@
   .empty { max-width: 56ch; font-size: 19px; }
   .empty p + p { margin-top: 20px; }
   .empty .solid { border: 0; min-height: 44px; padding: 10px 18px; font-size: 16px; }
-  .lost { margin-top: 12px; padding: 10px 14px; border-left: 3px solid var(--ink); background: var(--sheet); font-size: 15px; }
+  .lost { margin-top: 12px; padding: 10px 14px; border-left: 3px solid var(--edge); background: var(--sheet); font-size: 15px; }
   .absent { padding: 10px 0; font-size: 14px; color: var(--muted); }
 
   @media (max-width: 899px) {
@@ -263,7 +263,7 @@
     .list li button { grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; }
     .list .claim { grid-column: 1 / -1; grid-row: 2; font-size: 15px; color: var(--muted); }
     /* The two names stay on top. Their evidence scrolls with the page. */
-    .duo { position: sticky; z-index: 2; top: var(--bar); display: flex; align-items: center; gap: 12px; padding: 4px 8px 4px 20px; border-bottom: 1px solid var(--ink); background: var(--paper); }
+    .duo { position: sticky; z-index: 2; top: var(--bar); display: flex; align-items: center; gap: 12px; padding: 4px 8px 4px 20px; border-bottom: 1px solid var(--edge); background: var(--paper); }
     .duo b { min-width: 0; font: 480 19px/1.15 Newsreader, 'Newsreader Backup', Georgia, serif; overflow-wrap: anywhere; }
     .duo .on { color: var(--red); }
     .shut { display: grid; place-items: center; flex: none; width: 44px; height: 48px; margin-left: auto; padding: 0; border: 0; background: none; }

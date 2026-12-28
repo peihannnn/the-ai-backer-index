@@ -11,7 +11,9 @@
   import { SITE, titled } from './lib/brand.ts'
   import { FILTERS, parseHash } from './lib/explore.js'
   import { forward } from './lib/moved.ts'
+  import { look } from './lib/look.svelte.ts'
   import { shortName } from './lib/world.js'
+  $effect(() => { document.documentElement.dataset.sky = look.sky })
   let atlas = $state.raw(null), evidence = $state.raw(null), tried = $state(false)
   // The page draws at once. The companies, then their evidence, arrive behind it. Each can fail and be asked for again on its own.
   // The evidence is read only against the companies it came with. If they don't fit, either file may be the old one.
@@ -89,8 +91,8 @@
     const settle = () => {
       if (document.activeElement !== at) return
       if (at.closest('.picked, .strip')) { if (scrollY !== y) scrollTo(0, y); return }
-      const r = at.getBoundingClientRect(), bar = document.querySelector('main .jumps'), below = bar && bar.compareDocumentPosition(at) & Node.DOCUMENT_POSITION_FOLLOWING && !bar.contains(at)
-      const top = (below ? bar : document.querySelector('header')).getBoundingClientRect().bottom, foot = document.querySelector('.picked, .strip')?.getBoundingClientRect().top ?? innerHeight
+      const r = at.getBoundingClientRect(), bar = document.querySelector('main .jumps, main .ledger > .head'), below = bar && bar.compareDocumentPosition(at) & Node.DOCUMENT_POSITION_FOLLOWING && !bar.contains(at)
+      const top = (below ? bar : document.querySelector('header')).getBoundingClientRect().bottom, foot = document.querySelector('.compact .picked, .strip')?.getBoundingClientRect().top ?? innerHeight
       if (r.top < top) scrollBy(0, r.top - top - 8); else if (r.bottom > foot && r.height < foot - top) scrollBy(0, r.bottom - foot + 8)
     }
     settle()
@@ -106,7 +108,7 @@
 <Header bind:this={header} {atlas} {page} onpick={open} />
 {#if page === 'wait' && stuck}<main class="page"><div role="alert"><h1>{tried ? 'The data still didn’t load' : 'The data didn’t load'}</h1><p class="intro">This page needs the list of companies and investors. Check your connection, then try again.</p></div><button class="solid" aria-disabled={stuck === 'retrying'} onclick={reopen}>{stuck === 'retrying' ? 'Trying again…' : 'Try again'}</button></main>
 {:else if page === 'wait'}<p class="loading" role="status">Loading the company data…</p>
-{:else if page === 'home'}<HomePage {atlas} query={address.query} />
+{:else if page === 'home'}<HomePage {atlas} {evidence} evidenceState={loads.evidence} onretry={retry} query={address.query} />
 {:else if page === 'company'}{#key company.id}<Company {atlas} {company} {evidence} evidenceState={loads.evidence} onretry={retry} chosen={route[2]} part={route[3]} query={address.query} />{/key}
 {:else if page === 'sea'}<Explore {atlas} {evidence} evidenceState={loads.evidence} onretry={retry} id={route[1]} to={route[2]} query={address.query} onsearch={() => header.find()} />
 {:else if page === 'compare'}<Compare {atlas} {evidence} evidenceState={loads.evidence} onretry={retry} left={pair[0]} right={pair[1]} investor={address.query.investor} view={address.query.group} records={[address.query.leftRecord, address.query.rightRecord]} />

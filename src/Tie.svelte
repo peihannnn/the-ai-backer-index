@@ -10,7 +10,7 @@
   {#if tip}<path class="head" d={headPath(tip, angle, level === 'lit' || level === 'near' ? 11 : 9)} />{/if}
 </g>
 <style>
-  g { --line: var(--ink); --thick: 1.3; transition: opacity 0.15s; } .faded { opacity: 0.2; } .lit { --line: var(--red); } .quiet { --line: #7a7263; }
+  g { --line: var(--ink); --thick: 1.3; transition: opacity 0.15s; } .faded { opacity: 0.2; } .lit { --line: var(--red); } .quiet { --line: #7486ab; }
   .wire { fill: none; stroke: var(--line); stroke-width: var(--thick); } .head { fill: var(--line); stroke: var(--line); stroke-width: 1.3; }
   .business { --thick: 4.4; } .other { --thick: 2.2; } .unconfirmed { --thick: 1.5; }
   .other .wire { stroke-linecap: round; stroke-dasharray: 0.1 5.5; } .unconfirmed .wire { stroke-dasharray: 9 6; } .unconfirmed .head { fill: var(--back, var(--paper)); }

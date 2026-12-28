@@ -162,11 +162,11 @@
   dt { font-size: 14px; color: var(--muted); } dd { font: 460 34px/1.15 Newsreader, 'Newsreader Backup', Georgia, serif; font-variant-numeric: lining-nums; letter-spacing: -0.015em; }
   dd a { margin-left: 10px; font: 500 14px/1 'Libre Franklin', 'Franklin Backup', Arial, sans-serif; letter-spacing: 0; color: var(--muted); }
 
-  .jumps { position: sticky; top: var(--bar); z-index: 3; display: flex; justify-content: space-between; gap: 32px; margin: 0 -40px; padding: 0 40px; border-block: 1px solid var(--ink); background: var(--paper); }
+  .jumps { position: sticky; top: var(--bar); z-index: 3; display: flex; justify-content: space-between; gap: 32px; margin: 0 -40px; padding: 0 40px; border-block: 1px solid var(--edge); background: var(--paper); }
   .jumps nav { display: flex; gap: 32px; min-width: 0; overflow-x: auto; scrollbar-width: none; } .jumps nav a { padding: 11px 0; font-size: 15px; font-weight: 600; text-decoration: none; white-space: nowrap; outline-offset: -2px; } .jumps nav a:hover { text-decoration: underline; text-underline-offset: 5px; } .jumps nav b { margin-left: 4px; font-weight: 500; color: var(--muted); }
   .lamp { display: flex; flex: none; align-items: center; gap: 18px; font-size: 15px; white-space: nowrap; } .lamp b { font-weight: 600; color: var(--red); } .lamp button { min-height: 44px; font-weight: 600; color: var(--red); } .lamp button:hover { text-decoration: underline; text-underline-offset: 4px; }
 
-  .told { margin-top: 18px; padding: 10px 14px; border-left: 3px solid var(--ink); background: var(--sheet); font-size: 15px; }
+  .told { margin-top: 18px; padding: 10px 14px; border-left: 3px solid var(--edge); background: var(--sheet); font-size: 15px; }
   .part { display: grid; grid-template-columns: 236px minmax(0, 1fr); gap: 12px 56px; padding: 34px 0 40px; border-bottom: 1px solid var(--rule); scroll-margin-top: calc(var(--bar) + 46px); outline: none; }
   .side { position: sticky; top: calc(var(--bar) + 78px); align-self: start; } .side p { margin-top: 8px; font-size: 14px; line-height: 21px; color: var(--muted); } .side .now { color: var(--ink); }
   h2 { font: 460 28px/1.15 Newsreader, 'Newsreader Backup', Georgia, serif; letter-spacing: -0.015em; } h2 b { margin-right: 4px; font-weight: 460; }
@@ -189,7 +189,7 @@
     .jumps { margin: 0 -20px; padding: 0 20px; } .jumps nav { gap: 24px; }
     .lamp:not(.strip) { position: absolute; }
     /* On a phone the way out of a highlight stays at the thumb. */
-    .strip { position: fixed; z-index: 4; inset: auto 0 0; justify-content: space-between; padding: 2px 20px calc(2px + env(safe-area-inset-bottom)); border-top: 1px solid var(--ink); background: var(--paper); }
+    .strip { position: fixed; z-index: 4; inset: auto 0 0; justify-content: space-between; padding: 2px 20px calc(2px + env(safe-area-inset-bottom)); border-top: 1px solid var(--edge); background: var(--paper); }
     .list > li > button { grid-template-columns: minmax(0, 1fr); min-height: 60px; } .role { grid-column: 1; }
     .onward a { padding: 0; margin: 0; line-height: 44px; }
   }

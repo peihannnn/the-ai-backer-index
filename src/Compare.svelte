@@ -3,21 +3,24 @@
   // The group is what a phone shows. A wide screen shows all three, so it leaves the group out.
   import { tick, untrack } from 'svelte'
   import CompanyPicker from './CompanyPicker.svelte'
-  import CompareNetwork from './CompareNetwork.svelte'
-  import CompareRows from './CompareRows.svelte'
+  import CompareLedger from './CompareLedger.svelte'
   import EvidencePanel from './EvidencePanel.svelte'
   import InvestorFilter from './InvestorFilter.svelte'
-  import { compareInvestors, type ComparedInvestor } from './lib/compare.ts'
+  import { compareInvestors, type ComparedInvestor, type Group } from './lib/compare.ts'
   import { matchingInvestors } from './lib/filter.ts'
   import { CATEGORIES, shortName } from './lib/world.js'
-  import { layoutNetwork, type Group } from './lib/network.ts'
-  import { measure } from './lib/measure.svelte.ts'
   import { proofOf } from './lib/proof.ts'
   import { checkRecord, goneNotice } from './lib/shared.ts'
   import { investorsAddress } from './lib/summary.ts'
   import type { Atlas, EvidenceRecord, EvidenceState } from './lib/types.ts'
   interface Props { atlas: Atlas; evidence: EvidenceRecord[] | null; evidenceState: EvidenceState; onretry: () => Promise<void>; left: string; right: string; investor?: string; view?: string; records: (string | undefined)[] }
   let { atlas, evidence, evidenceState, onretry, left, right, investor, view, records }: Props = $props()
+
+  let room = $state(document.documentElement.clientWidth)
+  // Wide enough for the list and the evidence side by side.
+  const wide = $derived(room >= 1000)
+  // The order the rows are in, which is also the order the arrow keys walk.
+  const ROWS: Group[] = ['shared', 'leftOnly', 'rightOnly']
 
   const name = (id: string): string => shortName(atlas.byId.get(id)!)
   const named = (list: ComparedInvestor[]) => list.map((x) => ({ ...x, name: name(x.id) })).sort((a, b) => a.name.localeCompare(b.name, 'en'))
@@ -37,6 +40,9 @@
     const gone = !!selected && !!evidence && checkRecord(proof?.records ?? [], records[i]) === 'gone'
     return { id, name: name(id), proof, notice: gone ? goneNotice(name(id), !!proof) : null }
   }))
+
+  // The ledger's dates and amounts come from the same reading of the records as the evidence itself, so the two can't disagree.
+  const proofs = $derived(evidence ? new Map(all.map((x) => [x.id, [proofOf(atlas, evidence, x.id, left, x.leftEvidence), proofOf(atlas, evidence, x.id, right, x.rightEvidence)]])) : null)
 
   // What the reader is looking for. Everything below follows from these two and the comparison.
   let words = $state(''), category = $state('')
@@ -60,7 +66,7 @@
     if (replace) location.replace(to); else location.hash = to
     await changed; await tick()
   }
-  const matched = $derived(ORDER.flatMap((g) => groups[g]).filter((x) => matches?.has(x.id)))
+  const matched = $derived((wide ? ROWS : ORDER).flatMap((g) => groups[g]).filter((x) => matches?.has(x.id)))
   function first() { const start = (!wide && matched.find((x) => groups[group].includes(x))) || matched[0]; if (start) reach(start.id, 'center') }
   // While filtering, up and down visit every match, in the order left, both, right. Otherwise they stay in the list they are in.
   function arrows(e: KeyboardEvent) {
@@ -72,22 +78,7 @@
     if (next) reach(next.id, 'nearest')
   }
 
-  let pickLeft = $state<ReturnType<typeof CompanyPicker>>(), pickRight = $state<ReturnType<typeof CompanyPicker>>(), room = $state(document.documentElement.clientWidth)
-  const EDGE = 40, WIDEST = 1360
-  // The backup fonts must match the stylesheet's, or names are measured in one font and drawn in another when the web fonts don't load.
-  const SANS = "'Libre Franklin', 'Franklin Backup', Arial, sans-serif", SERIF = "Newsreader, 'Newsreader Backup', Georgia, serif"
-  // Pixel sizes for names. A narrower window gets the smaller set before it gives up the wide drawing.
-  const SIZES = [{ outer: 15, shared: 20, company: 34 }, { outer: 14, shared: 18, company: 30 }]
-  const heading = $derived({ leftOnly: `only ${name(left)}`, shared: 'both companies', rightOnly: `only ${name(right)}` })
-  const drawings = $derived(SIZES.map((size) => {
-    const sized = (g: Group, font: string) => groups[g].map((x) => ({ id: x.id, name: x.name, width: measure(x.name, font) }))
-    const outer = `500 ${size.outer}px ${SANS}`, big = `480 ${size.company}px ${SERIF}`
-    return { size, ...layoutNetwork(Math.min(WIDEST, room) - 2 * EDGE, { leftOnly: sized('leftOnly', outer), shared: sized('shared', `450 ${size.shared}px ${SERIF}`), rightOnly: sized('rightOnly', outer) },
-      { left: measure(name(left), big), right: measure(name(right), big) }, Math.max(...ORDER.map((g) => measure(heading[g], `500 14px ${SANS}`))) + 4) }
-  }))
-  const drawing = $derived(drawings.find((d) => d.readable))
-  // The names decide the layout as much as the window does: long ones need the compact drawing sooner.
-  const wide = $derived(!!drawing)
+  let pickLeft = $state<ReturnType<typeof CompanyPicker>>(), pickRight = $state<ReturnType<typeof CompanyPicker>>()
   function address(a: string, b: string, who?: string, show?: Group, keys: (string | undefined)[] = []) {
     const query = new URLSearchParams()
     if (show && !wide) query.set('group', VIEWS[show])
@@ -109,12 +100,9 @@
   function reveal(id: string) {
     const box = nameButton(id)?.getBoundingClientRect()
     if (!box) return
-    const from = moved && Math.abs(scrollY - moved.to) < 2 ? moved.from : scrollY, top = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--bar')), edge = innerHeight - (foot?.offsetHeight ?? 0)
-    // Best is to show the name and the companies its line runs to. With too little room, the name stays, at the end nearer to them.
-    const ends = [...document.querySelectorAll('main .company, main .ends')].map((e) => e.getBoundingClientRect())
-    const high = Math.min(box.top, ...ends.map((r) => r.top)), low = Math.max(box.bottom, ...ends.map((r) => r.bottom)), GAP = 20
-    if (low - high + 2 * GAP <= edge - top) { if (high < top + 8 || low > edge - 8) scrollBy(0, (high + low) / 2 - (top + edge) / 2) }
-    else if (box.top < top + GAP || box.bottom > edge - GAP) scrollBy(0, high < box.top ? box.bottom - edge + GAP : box.top - top - GAP)
+    const from = moved && Math.abs(scrollY - moved.to) < 2 ? moved.from : scrollY, top = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--bar')) + (document.querySelector<HTMLElement>('main .head')?.offsetHeight ?? 0), edge = innerHeight - (wide ? 0 : (foot?.offsetHeight ?? 0))
+    const GAP = 20
+    if (box.top < top + GAP || box.bottom > edge - GAP) scrollBy(0, wide ? (box.top + box.bottom) / 2 - (top + edge) / 2 : box.top < top + GAP ? box.top - top - GAP : box.bottom - edge + GAP)
     moved = { from, to: scrollY }
   }
   // Runs for a click, a shared link, Back and a change of layout alike, and again when the sources arrive and the panel grows.
@@ -160,6 +148,7 @@
   function escape(e: KeyboardEvent) { if (e.key === 'Escape' && !e.defaultPrevented && !(e.target as Element).closest?.('header') && !document.querySelector('dialog[open], :popover-open')) clear() }
 </script>
 
+{#snippet proof()}{#if selected}<div class="picked" bind:this={foot}>{#key selected.id}<EvidencePanel investor={selected.name} {sides} sources={evidenceState} {onretry} compact={!wide} {room} {expanded} onexpand={() => (expanded = !expanded)} onrecord={record} onclose={clear} />{/key}</div>{/if}{/snippet}
 <svelte:window onkeydown={escape} onresize={() => (room = document.documentElement.clientWidth)} />
 <main class={['comparing', !wide && 'compact']}>
   <div class="question">
@@ -173,14 +162,16 @@
   {:else}
     <p class="answer" role="status">{#if groups.shared.length}<b>{groups.shared.length}</b> of {all.length} recorded investors backed both.{:else}No shared investors found in our sources.{/if}</p>
     <InvestorFilter bind:words bind:category={() => chosenCategory, (c) => (category = c)} {categories} total={all.length} found={matches?.size ?? null} compact={!wide} onfirst={first} onreset={reset} />
-    <div class="drawing" role="presentation" onkeydown={arrows}>
-    <a class="skip" href={location.hash} onclick={skip}>Skip the network</a>
-    {#if drawing}<CompareNetwork left={name(left)} right={name(right)} {groups} {drawing} {heading} {matches} selected={selected?.id ?? null} onselect={select} />
-    {:else}<CompareRows left={name(left)} right={name(right)} {groups} {matches} {group} onshow={show} selected={selected?.id ?? null} onselect={select} />{/if}
+    <div class={['reading', wide && selected && 'split']}>
+      <div class="drawing" role="presentation" onkeydown={arrows}>
+        <a class="skip" href={location.hash} onclick={skip}>Skip the list</a>
+        <CompareLedger left={name(left)} right={name(right)} {groups} {proofs} {matches} {group} compact={!wide} beside={wide && !!selected} onshow={show} selected={selected?.id ?? null} onselect={select} />
+        <p class="caveat" tabindex="-1" bind:this={after}>Each mark is one record, placed at its date. A bar is a record dated only by its year. “Only” means we found no record for the other company, not that there is none.</p>
+      </div>
+      {#if wide}{@render proof()}{/if}
     </div>
-    <p class="caveat" tabindex="-1" bind:this={after}>“Only” means we found no record for the other company, not that there is none.</p>
   {/if}
-  {#if selected}<div class="picked" bind:this={foot}>{#key selected.id}<EvidencePanel investor={selected.name} {sides} sources={evidenceState} {onretry} compact={!wide} {room} {expanded} onexpand={() => (expanded = !expanded)} onrecord={record} onclose={clear} />{/key}</div>{/if}
+  {#if !wide}{@render proof()}{/if}
 </main>
 <CompanyPicker bind:this={pickLeft} {atlas} other={right} onpick={(id) => change(id, right)} />
 <CompanyPicker bind:this={pickRight} {atlas} other={left} onpick={(id) => change(left, id)} />
@@ -188,18 +179,21 @@
 <style>
   main { max-width: 1360px; margin: 0 auto; padding: 40px 40px 0; }
   .question { display: flex; align-items: flex-end; justify-content: space-between; gap: 32px; }
-  h1 { font: 430 44px/1.14 Newsreader, 'Newsreader Backup', Georgia, serif; letter-spacing: -0.018em; }
+  h1 { font: 440 46px/1.12 Newsreader, 'Newsreader Backup', Georgia, serif; letter-spacing: -0.018em; }
   h1 button { position: relative; padding: 0; text-align: left; border: 0; background: none; font: inherit; letter-spacing: inherit; text-decoration: underline; text-decoration-color: var(--red); text-decoration-thickness: 2px; text-underline-offset: 7px; }
   h1 button:hover { color: var(--red); }
   h1 button::after { content: ''; display: inline-block; width: 0.2em; height: 0.2em; margin: 0 0.1em 0.18em 0.22em; border: solid var(--red); border-width: 0 2px 2px 0; transform: rotate(45deg); }
   /* The question mark never starts a line of its own. */
   .last { white-space: nowrap; } .last button { white-space: normal; }
   .swap { flex: none; min-height: 44px; padding: 0; border: 0; background: none; font-weight: 600; color: var(--red); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; } .swap:hover { text-decoration-thickness: 2px; }
-  .drawing { position: relative; }
+  .drawing { position: relative; min-width: 0; }
+  /* The evidence stands beside the list and stays there while the list scrolls. */
+  .split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(500px, 46%); gap: 44px; align-items: start; }
+  .split .picked { top: calc(var(--bar) + 16px); bottom: auto; }
   .skip { position: absolute; z-index: 1; top: 0; left: 0; padding: 10px 16px; background: var(--ink); color: var(--sheet); font-weight: 600; text-decoration: none; } .skip:not(:focus) { clip-path: inset(50%); pointer-events: none; }
   /* What the browser scrolls to must clear the bar above and the panel below. Controls inside the panel are left out, or using them would move the network. */
-  main.comparing { --cover: 0px; } main:has(:global(.evidence-panel)) { --cover: 64dvh; } main:has(:global(.evidence-panel.expanded)) { --cover: calc(100dvh - var(--bar) - 104px); }
-  main > :global(:not(.picked)) :global(:is(a, button, input, select)), .caveat { scroll-margin-block: calc(var(--bar) + 16px) calc(var(--cover) + 16px); }
+  main.comparing { --cover: 0px; } main.compact:has(:global(.evidence-panel)) { --cover: 64dvh; } main.compact:has(:global(.evidence-panel.expanded)) { --cover: calc(100dvh - var(--bar) - 104px); }
+  main > :global(:not(.picked)) :global(:is(a, button, input, select)), .caveat { scroll-margin-block: calc(var(--bar) + 60px) calc(var(--cover) + 16px); }
   .answer { margin: 10px 0 18px; font: 21px/30px Newsreader, 'Newsreader Backup', Georgia, serif; } .answer b { font-weight: 650; }
   .caveat { max-width: 62ch; margin: 30px 0 48px; font-size: 14px; line-height: 21px; color: var(--muted); } .answer + .caveat { margin-top: -26px; }
   .notice { max-width: 72ch; margin-top: 14px; padding: 10px 14px; border-left: 3px solid var(--red); background: var(--sheet); font-size: 15px; line-height: 22px; }

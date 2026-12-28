@@ -51,7 +51,7 @@
 </section>
 
 <style>
-  .tie-proof { --wait: 220px; scroll-margin: calc(var(--bar) + 56px) 0 64px; margin: 0 -20px; padding: 12px 20px 8px; border-block: 1px solid var(--ink); background: var(--sheet); font-size: 15px; line-height: 22px; }
+  .tie-proof { --wait: 220px; scroll-margin: calc(var(--bar) + 56px) 0 64px; margin: 0 -20px; padding: 12px 20px 8px; border-block: 1px solid var(--edge); background: var(--sheet); font-size: 15px; line-height: 22px; }
   .lid { display: flex; align-items: center; gap: 12px; }
   h3 { flex: 1; min-width: 0; font: 460 23px/1.2 Newsreader, 'Newsreader Backup', Georgia, serif; letter-spacing: -0.01em; outline: none; overflow-wrap: anywhere; }
   button { flex: none; min-height: 44px; padding: 0; border: 0; background: none; font-weight: 600; text-align: left; }
@@ -65,7 +65,7 @@
   .noted { grid-template-columns: minmax(0, 1fr) minmax(0, 250px); }
   blockquote { font: 420 21px/1.42 Newsreader, 'Newsreader Backup', Georgia, serif; text-wrap: pretty; }
   .ours { font-size: 17px; line-height: 25px; }
-  .notes { align-self: start; padding-left: 14px; border-left: 2px solid var(--ink); } .notes p + p { margin-top: 8px; }
+  .notes { align-self: start; padding-left: 14px; border-left: 2px solid var(--edge); } .notes p + p { margin-top: 8px; }
   .noted .notes { grid-area: 1 / 2 / 3; } .noted { grid-template-rows: auto 1fr; }
   .sources li { display: flex; flex-wrap: wrap; gap: 0 14px; line-height: 30px; } .sources span { line-height: 30px; } .sources a { font-weight: 600; } .sources .copy { font-weight: 400; }
   .others { display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px; border-top: 1px solid var(--rule); }

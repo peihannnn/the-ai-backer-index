@@ -13,9 +13,8 @@ test('shows the three groups and their counts', async ({ page }, info) => {
   await expect(h1(page)).toHaveText('Who invested in both OpenAI and Anthropic?')
   await expect(page.locator('.answer')).toHaveText('19 of 63 recorded investors backed both.')
   if (info.project.name === 'desktop') {
-    await expect(page.locator('h2')).toHaveText(['9 only OpenAI', '19 both companies', '35 only Anthropic'])
+    await expect(page.locator('h2')).toHaveText(['19 backed both companies', '9 backed only OpenAI', '35 backed only Anthropic'])
     await expect(page.locator('main [data-id]')).toHaveCount(63)
-    await expect(page.locator('path.line')).toHaveCount(9 + 19 * 2 + 35)
   } else {
     await expect(page.locator('main [data-id]')).toHaveCount(19)
     await page.getByRole('button', { name: '35 only Anthropic' }).click()
@@ -29,7 +28,7 @@ test('choosing an investor lights its connections, and the address remembers it'
   await page.goto(PAIR)
   await investor(page, 'amazon').click()
   await expect(page).toHaveURL(/investor=amazon/)
-  await expect(page.locator('path.lit')).toHaveCount(2)
+  await expect(page.locator('.ledger li.lit')).toHaveCount(1)
   await expect(panel(page).getByRole('heading', { name: 'Amazon' })).toBeVisible()
   const fresh = await context.newPage()
   await fresh.goto(page.url())
@@ -54,15 +53,13 @@ test('a company can be chosen with the keyboard, knowing the count first', async
   await expect(h1(page)).toHaveText('Who invested in both OpenAI and Anthropic?')
 })
 
-test('on a phone, a shared link brings its investor into view and every line meets its name', async ({ page }, info) => {
+test('on a phone, a shared link brings its investor into view and every row holds its dates', async ({ page }, info) => {
   test.skip(info.project.name !== 'phone', 'the narrow drawing only')
   await page.goto(`${PAIR}?investor=google`)
   await expect(investor(page, 'google')).toBeInViewport()
-  const drift = await page.evaluate(() => {
-    const top = document.querySelector('.spines')!.getBoundingClientRect().top
-    return [...document.querySelectorAll('.spines li')].map((li, i) => { const r = li.getBoundingClientRect(); return Math.abs(r.top + r.height / 2 - top - (i * 46 + 23)) }).filter((d) => d > 1).length
-  })
-  expect(drift).toBe(0)
+  // Every investor's dates are on its own row, and inside it.
+  const astray = await page.locator('.ledger li').evaluateAll((all) => all.filter((li) => { const r = li.getBoundingClientRect(), marks = [...li.querySelectorAll('.track i')].map((i) => i.getBoundingClientRect()); return !marks.length || marks.some((m) => m.top < r.top || m.bottom > r.bottom || m.left < r.left - 6 || m.right > r.right) }).length)
+  expect(astray).toBe(0)
 })
 
 const PHONE_ONLY = 'only the narrow drawing has groups to switch'
@@ -176,7 +173,7 @@ test('names never overlap or leave the page, at any width', async ({ page }, inf
       await page.goto(`./#/compare/${pair}`)
       await expect(page.locator('main [data-id]').first()).toBeVisible()
       const faults = await page.evaluate(() => {
-        const boxes = [...document.querySelectorAll('.web button, .web .company, .web h2, .spines li span')].map((e) => ({ t: e.textContent, r: e.getBoundingClientRect() })), out: string[] = []
+        const boxes = [...document.querySelectorAll('.ledger li button > span, .ledger h2, .ledger li .cell')].map((e) => ({ t: e.textContent, r: e.getBoundingClientRect() })), out: string[] = []
         if (document.documentElement.scrollWidth > innerWidth) out.push('scrolls sideways')
         boxes.forEach((a, i) => { if (a.r.left < 0 || a.r.right > innerWidth) out.push(`${a.t} is off the page`); for (const b of boxes.slice(i + 1)) if (Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left) > 1 && Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top) > 2) out.push(`${a.t} touches ${b.t}`) })
         return out
@@ -188,16 +185,15 @@ test('names never overlap or leave the page, at any width', async ({ page }, inf
 
 const field = (page: Page) => page.getByRole('textbox', { name: 'Find an investor in this comparison' })
 const found = (page: Page) => page.locator('search [role=status]')
-const places = (page: Page) => page.locator('main [data-id]').evaluateAll((all) => all.map((e) => [e.getAttribute('data-id'), Math.round(e.getBoundingClientRect().left), Math.round(e.getBoundingClientRect().top - e.closest('.web, .spines')!.getBoundingClientRect().top)]))
+const places = (page: Page) => page.locator('main [data-id]').evaluateAll((all) => all.map((e) => [e.getAttribute('data-id'), Math.round(e.getBoundingClientRect().left), Math.round(e.getBoundingClientRect().top - e.closest('.ledger')!.getBoundingClientRect().top)]))
 
-test('searching lights the matches, dims the rest and moves nothing', async ({ page }) => {
+test('searching marks the matches, dims the rest and moves nothing', async ({ page }) => {
   await page.goto(PAIR)
   await expect(investor(page, 'blackrock')).toBeVisible()
   const before = await places(page)
   await field(page).fill('black')
   await expect(found(page)).toHaveText('2 of 63 match')
   await expect(page.locator('main [data-id].match')).toHaveText(['BlackRock', 'Blackstone'])
-  await expect(page.locator('path.match')).toHaveCount(4)
   await expect(page.locator('main [data-id].unmatched')).toHaveCount(before.length - 2)
   expect(await places(page)).toEqual(before)
   await page.getByRole('button', { name: 'Reset' }).click()
@@ -225,14 +221,14 @@ test('Enter goes to the first match, even in another group on a phone', async ({
   await page.goto(PAIR)
   await field(page).fill('whale')
   if (info.project.name === 'phone') await expect(page.locator('.groups button')).toHaveText(['0 of 9 only OpenAI', '0 of 19 both', '1 of 35 only Anthropic'])
-  else await expect(page.locator('h2')).toHaveText(['0 of 9 only OpenAI', '0 of 19 both companies', '1 of 35 only Anthropic'])
+  else await expect(page.locator('h2')).toHaveText(['0 of 19 backed both companies', '0 of 9 backed only OpenAI', '1 of 35 backed only Anthropic'])
   await page.keyboard.press('Enter')
   await expect(investor(page, 'whale-rock-capital')).toBeFocused()
   await expect(investor(page, 'whale-rock-capital')).toBeInViewport()
   await expect(investor(page, 'whale-rock-capital')).toHaveClass(/match/)
 })
 
-test('while filtering, up and down visit every match across the groups', async ({ page }) => {
+test('while filtering, up and down visit every match across the groups', async ({ page }, info) => {
   await page.goto(PAIR)
   await field(page).fill('capital')
   await expect(found(page)).toHaveText('13 of 63 match')
@@ -241,11 +237,13 @@ test('while filtering, up and down visit every match across the groups', async (
   // Back to the very first, then down through all of them. A press past either end stays put.
   const walk = async (key: string) => { const seen = [await at()]; for (let i = 0; i < 14; i++) { await page.keyboard.press(key); await page.waitForTimeout(60); const now = await at(); if (now !== seen.at(-1)) seen.push(now) } return seen }
   await walk('ArrowUp')
-  await expect(investor(page, 'goanna-capital')).toBeFocused()
+  // In the order they are shown: a phone's three buttons, or the wide window's three lists.
+  const order = isPhone(info) ? ['goanna-capital', 'thrive-capital', 'winslow-capital', 'altimeter-capital'] : ['altimeter-capital', 'd1-capital-partners', 'sands-capital', 'sequoia-capital']
+  await expect(investor(page, order[0]!)).toBeFocused()
   const seen = await walk('ArrowDown')
   expect(seen).toHaveLength(13)
   expect(new Set(seen).size).toBe(13)
-  expect(seen.slice(0, 4)).toEqual(['goanna-capital', 'thrive-capital', 'winslow-capital', 'altimeter-capital'])
+  expect(seen.slice(0, 4)).toEqual(order)
   await expect(investor(page, 'whale-rock-capital')).toBeFocused()
   await expect(investor(page, 'whale-rock-capital')).toBeInViewport()
   // Without a filter, they stay in their own list.
@@ -267,31 +265,17 @@ test('Escape empties the field before it clears the investor', async ({ page }) 
   await expect(page).not.toHaveURL(/investor=/)
 })
 
-test('curves never cross a name, and a tight window gets the compact drawing', async ({ page }, info) => {
+test('the timeline puts every record at its date, and a tight window gets the compact list', async ({ page }, info) => {
   test.skip(info.project.name === 'phone', 'wide windows only')
-  for (const width of [1100, 1200, 1280, 1440]) {
-    await page.setViewportSize({ width, height: 900 })
-    for (const pair of ['openai/anthropic', 'anthropic/openai', 'openai/databricks', 'deepseek/duolingo']) {
-      await page.goto('about:blank'); await page.goto(`./#/compare/${pair}`)
-      await expect(page.locator('main [data-id]').first()).toBeVisible()
-      const crossed = await page.evaluate(() => {
-        const svg = document.querySelector('.web svg')?.getBoundingClientRect(), out = new Set<string>()
-        if (!svg) return []
-        const names = [...document.querySelectorAll('.web button, .web .company, .web h2')].map((e) => ({ text: e.textContent!, r: e.getBoundingClientRect() }))
-        for (const line of document.querySelectorAll<SVGPathElement>('.web path.line')) for (let d = 0; d <= line.getTotalLength(); d += 3) {
-          const p = line.getPointAtLength(d), x = p.x + svg.left, y = p.y + svg.top
-          for (const { text, r } of names) if (x > r.left && x < r.right && y > r.top + 2 && y < r.bottom - 2) out.add(text)
-        }
-        return [...out]
-      })
-      expect(crossed, `${pair} at ${width}`).toEqual([])
-    }
-  }
   await page.goto(PAIR)
-  await expect(page.locator('.web')).toBeVisible()
-  await page.setViewportSize({ width: 1100, height: 900 })
-  await expect(page.locator('.spines')).toBeVisible()
-  await expect(page.locator('.web')).toHaveCount(0)
+  const row = page.locator('.ledger li:has([data-id="microsoft"])')
+  await expect(row.locator('.track i.first')).not.toHaveCount(0)
+  const place = await row.evaluate((li) => { const x = (e: Element) => e.getBoundingClientRect().left + e.getBoundingClientRect().width / 2, year = (n: string) => [...document.querySelectorAll('.ledger .years span')].find((e) => e.textContent === n)!.getBoundingClientRect().left; return { first: Math.min(...[...li.querySelectorAll('.track i.first')].map(x)), from: year('2019'), to: year('2020') } })
+  // Microsoft first invested in OpenAI in July 2019.
+  expect((place.first - place.from) / (place.to - place.from)).toBeCloseTo(6.5 / 12, 1)
+  await page.setViewportSize({ width: 960, height: 900 })
+  await expect(page.locator('.groups')).toBeVisible()
+  await expect(page.locator('main [data-id]')).toHaveCount(19)
 })
 
 test('a filter outlasts choosing an investor and swapping, but not a new company', async ({ page }) => {
@@ -397,7 +381,7 @@ test('opening shows the name above the panel; Escape restores place, focus and f
   const before = await page.evaluate(() => scrollY)
   await page.keyboard.press('Enter')
   await expect(page.locator('#evidence-title')).toBeFocused()
-  await expect.poll(async () => { const n = (await investor(page, 'microsoft').boundingBox())!, p = (await panel(page).boundingBox())!; return n.y > 60 && n.y + n.height <= p.y }).toBe(true)
+  await expect.poll(async () => { const n = (await investor(page, 'microsoft').boundingBox())!, p = (await panel(page).boundingBox())!; return n.y > 60 && (n.y + n.height <= p.y || (n.x + n.width <= p.x && n.y + n.height <= 900)) }).toBe(true)
   await page.keyboard.press('Escape')
   await expect(panel(page)).toHaveCount(0)
   await expect(investor(page, 'microsoft')).toBeFocused()
@@ -426,7 +410,7 @@ test('tabbing to a control never leaves it under the panel', async ({ page }) =>
   await page.getByLabel('Category').focus()
   for (let i = 0; i < 8; i++) {
     await tab(page)
-    const clear = await page.evaluate(() => { const r = document.activeElement!.getBoundingClientRect(), p = document.querySelector('.evidence-panel')!.getBoundingClientRect(), h = document.querySelector('header')!.getBoundingClientRect(); return r.top >= h.bottom && r.bottom <= p.top })
+    const clear = await page.evaluate(() => { const r = document.activeElement!.getBoundingClientRect(), p = document.querySelector('.evidence-panel')!.getBoundingClientRect(), h = document.querySelector('header')!.getBoundingClientRect(); return r.top >= h.bottom && (r.bottom <= p.top || r.right <= p.left) })
     expect(clear, `stop ${i + 1}`).toBe(true)
   }
 })
@@ -439,7 +423,8 @@ test('when the sources fail to load, the panel says so and the network stays', a
   await expect(investor(page, 'amazon')).toHaveAttribute('aria-pressed', 'true')
 })
 
-test('the panel takes half the window, expands on request, and never hides the chosen connection', async ({ page }, info) => {
+test('on a phone the panel expands on request and never hides the chosen investor', async ({ page }, info) => {
+  test.skip(!isPhone(info), 'a wide window shows the two side by side')
   await page.goto(PAIR)
   const seen = () => page.evaluate(() => {
     const n = document.querySelector('main [aria-pressed="true"][data-id]')!.getBoundingClientRect(), p = document.querySelector('.evidence-panel')!.getBoundingClientRect(), h = document.querySelector('header')!.getBoundingClientRect()
@@ -449,11 +434,6 @@ test('the panel takes half the window, expands on request, and never hides the c
   for (const id of ['altimeter-capital', 'amazon', 'nvidia']) {
     await investor(page, id).evaluate((e: HTMLElement) => e.click())
     await expect(panel(page).getByRole('button', { name: 'Expand' })).toHaveAttribute('aria-expanded', 'false')
-    if (!isPhone(info)) {
-      expect(await share(), id).toBeCloseTo(0.5, 1)
-      // Both companies are in view too, so the whole relationship is.
-      await expect.poll(() => page.evaluate(() => { const p = document.querySelector('.evidence-panel')!.getBoundingClientRect().top; return [...document.querySelectorAll('.company')].every((c) => { const r = c.getBoundingClientRect(); return r.top > 72 && r.bottom < p }) }), id).toBe(true)
-    }
     await expect.poll(seen, id).toBe(true)
     const before = await share()
     await panel(page).getByRole('button', { name: 'Expand' }).click()
@@ -462,6 +442,15 @@ test('the panel takes half the window, expands on request, and never hides the c
     await panel(page).getByRole('button', { name: 'Collapse' }).click()
     await expect.poll(share, id).toBeCloseTo(before, 1)
     await expect.poll(seen, `${id}, collapsed`).toBe(true)
+  }
+})
+
+test('on a wide window the evidence stands beside the list and stays there', async ({ page }, info) => {
+  test.skip(isPhone(info), 'the wide window only')
+  await page.goto(PAIR)
+  for (const id of ['altimeter-capital', 'nvidia', 'whale-rock-capital']) {
+    await investor(page, id).evaluate((e: HTMLElement) => e.click())
+    await expect.poll(() => page.evaluate(() => { const n = document.querySelector('main [aria-pressed="true"][data-id]')!.getBoundingClientRect(), p = document.querySelector('.evidence-panel')!.getBoundingClientRect(), h = document.querySelector('.ledger .head')!.getBoundingClientRect(); return n.top >= h.bottom && n.bottom <= innerHeight && n.right <= p.left && p.top >= 60 && p.top < innerHeight / 3 }), id).toBe(true)
   }
 })
 
@@ -517,7 +506,7 @@ test('the heading makes no claim about the companies until the evidence is here'
   await page.goto(`${PAIR}?investor=softbank`)
   const title = panel(page).locator('.title')
   await expect(panel(page)).toContainText('Opening the sources…')
-  await expect(title).toHaveText(/^SoftBank\s*Expand\s*Close$/)
+  await expect(title).toHaveText(isPhone(info) ? /^SoftBank\s*Expand\s*Close$/ : /^SoftBank\s*Close$/)
   release()
   await expect(panel(page)).toContainText('No record found')
   if (!isPhone(info)) await expect(title).toContainText('recorded only for OpenAI')
@@ -526,12 +515,12 @@ test('the heading makes no claim about the companies until the evidence is here'
   await page.route('**/evidence.json*', (r) => r.abort())
   await page.reload()
   await expect(panel(page)).toContainText('The sources didn’t load.')
-  await expect(title).toHaveText(/^SoftBank\s*Expand\s*Close$/)
+  await expect(title).toHaveText(isPhone(info) ? /^SoftBank\s*Expand\s*Close$/ : /^SoftBank\s*Close$/)
 })
 
 // ---- Phase 3B.3: keyboard, feedback, screen readers, small screens
 const color = (page: Page, id: string) => investor(page, id).evaluate((e) => getComputedStyle(e).color)
-const RUST = 'rgb(170, 57, 30)', INK = 'rgb(33, 29, 22)'
+const GOLD = 'rgb(240, 198, 124)'
 
 test('Back and Forward put the focus where Close and a click would have', async ({ page }) => {
   await page.goto(PAIR)
@@ -568,21 +557,21 @@ test('Shift+Tab through the page never lands behind the bar or the panel', async
     const at = await page.evaluate(async () => {
       await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r))))
       const e = document.activeElement!, r = e.getBoundingClientRect(), bar = document.querySelector('header')!.getBoundingClientRect(), p = document.querySelector('.evidence-panel')!.getBoundingClientRect()
-      return { out: !e.closest('main'), inside: !!e.closest('.evidence-panel'), clear: r.top >= bar.bottom && r.bottom <= p.top + 1, who: e.textContent!.slice(0, 30), ring: `${getComputedStyle(e).outlineStyle} ${getComputedStyle(e).outlineWidth} ${getComputedStyle(e).outlineColor}` }
+      return { out: !e.closest('main'), inside: !!e.closest('.evidence-panel'), clear: r.top >= bar.bottom && (r.bottom <= p.top + 1 || r.right <= p.left || r.bottom <= innerHeight && innerWidth >= 1000), who: e.textContent!.slice(0, 30), ring: `${getComputedStyle(e).outlineStyle} ${getComputedStyle(e).outlineWidth} ${getComputedStyle(e).outlineColor}` }
     })
     if (at.out) break
     // Firefox also stops at a box that scrolls, which the panel is.
     if (at.inside) continue
     expect(at.clear, at.who).toBe(true)
     // One focus style everywhere.
-    expect(at.ring, at.who).toBe(`solid 2px ${INK}`)
+    expect(at.ring, at.who).toBe(`solid 2px ${GOLD}`)
   }
   expect(stops).toBeGreaterThan(20)
 })
 
 test('the skip link passes the network without touching the address', async ({ page }) => {
   await page.goto(PAIR)
-  const link = page.getByRole('link', { name: 'Skip the network' }), url = page.url()
+  const link = page.getByRole('link', { name: 'Skip the list' }), url = page.url()
   await page.getByLabel('Category').focus()
   await tab(page)
   await expect(link).toBeFocused()
@@ -598,23 +587,16 @@ test('the skip link passes the network without touching the address', async ({ p
   expect(page.url()).toMatch(/investor=amazon$/)
 })
 
-test('the chosen investor stays rust while another is explored in ink', async ({ page }, info) => {
+test('the chosen investor stays gold while another is explored', async ({ page }, info) => {
   await page.goto(PAIR)
   await investor(page, 'amazon').click()
-  await expect(page.locator('path.lit')).toHaveCount(2)
-  const both = async (id: string) => {
-    await expect(page.locator('path.active')).toHaveCount(2)
-    await expect(page.locator('path.lit')).toHaveCount(2)
-    await expect(page.locator('path.lit').first()).toHaveCSS('stroke', RUST)
-    await expect(page.locator('path.active').first()).toHaveCSS('stroke', INK)
-    await expect.poll(() => color(page, id)).toBe(INK)
-    await expect.poll(() => color(page, 'amazon')).toBe(RUST)
-  }
-  if (!isPhone(info)) { await investor(page, 'blackrock').hover(); await both('blackrock'); await page.mouse.move(2, 2); await expect(page.locator('path.active')).toHaveCount(0) }
+  await expect.poll(() => color(page, 'amazon')).toBe(GOLD)
+  if (!isPhone(info)) { await investor(page, 'appaloosa').hover(); await expect.poll(() => color(page, 'appaloosa')).toBe(GOLD); await page.mouse.move(2, 2); await expect.poll(() => color(page, 'appaloosa')).not.toBe(GOLD) }
   await investor(page, 'amazon').focus()
   await page.keyboard.press('ArrowDown')
   await expect(investor(page, 'appaloosa')).toBeFocused()
-  await both('appaloosa')
+  await expect(page.locator('.ledger li.lit')).toHaveCount(1)
+  await expect(investor(page, 'amazon')).toHaveAttribute('aria-pressed', 'true')
 })
 
 test('names that don’t match are quieter but still readable', async ({ page }) => {
@@ -623,16 +605,16 @@ test('names that don’t match are quieter but still readable', async ({ page })
   await expect.poll(() => investor(page, 'blackrock').evaluate((e) => {
     const c = getComputedStyle(e), light = (rgb: number[]) => rgb.map((x) => x / 255).map((x) => (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)).reduce((s, x, i) => s + x * [0.2126, 0.7152, 0.0722][i]!, 0)
     const read = (s: string) => light(s.match(/[\d.]+/g)!.slice(0, 3).map(Number)), a = read(c.color), b = read(getComputedStyle(document.body).backgroundColor)
-    return Number(c.opacity) === 1 && c.color !== 'rgb(33, 29, 22)' && (b + 0.05) / (a + 0.05) >= 4.5
+    return Number(c.opacity) === 1 && c.color !== getComputedStyle(document.body).color && (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05) >= 4.5
   })).toBe(true)
 })
 
-test('names are easy to hit: 24px or more tall, and clickable beside the word', async ({ page }, info) => {
+test('names are easy to hit: 24px or more tall, and clickable anywhere on the row', async ({ page }, info) => {
   await page.goto(PAIR)
   const least = await page.locator('main [data-id]').evaluateAll((all) => Math.min(...all.map((e) => e.getBoundingClientRect().height)))
   expect(least).toBeGreaterThanOrEqual(isPhone(info) ? 44 : 24)
   const box = (await investor(page, 'amazon').boundingBox())!
-  await page.mouse.click(isPhone(info) ? box.x + 12 : box.x - 9, box.y + box.height / 2)
+  await page.mouse.click(isPhone(info) ? box.x + 12 : box.x + 420, box.y + box.height / 2)
   await expect(page).toHaveURL(/investor=amazon/)
 })
 
@@ -656,19 +638,19 @@ test('an amount only the press reports is announced as that', async ({ page }, i
 
 test('each list says which investors it holds', async ({ page }, info) => {
   await page.goto(PAIR)
-  if (!isPhone(info)) { for (const name of ['9 only OpenAI', '19 both companies', '35 only Anthropic']) expect(await page.getByRole('list', { name }).count(), name).toBe(1); return }
+  if (!isPhone(info)) { for (const name of ['Backed both OpenAI and Anthropic', 'Backed only OpenAI', 'Backed only Anthropic']) expect(await page.getByRole('list', { name }).count(), name).toBe(1); return }
   await expect(page.getByRole('list', { name: 'Backed both OpenAI and Anthropic' })).toBeVisible()
   await groupButton(page, LEFT).click()
   await expect(page.getByRole('list', { name: 'Backed only OpenAI' })).toBeVisible()
 })
 
-test('filtering never moves the network', async ({ page }) => {
+test('filtering never moves the list', async ({ page }) => {
   for (const width of [320, 375, 1440]) {
     // A fresh load for each size, so nothing is measured while one layout gives way to the other.
     await page.goto('about:blank')
     await page.setViewportSize({ width, height: 800 })
     await page.goto(PAIR)
-    const top = () => page.locator('.web, .groups').first().evaluate((e) => e.getBoundingClientRect().top + scrollY)
+    const top = () => page.locator('.ledger, .groups').first().evaluate((e) => e.getBoundingClientRect().top + scrollY)
     await expect(page.locator('main [data-id]').first()).toBeVisible()
     await page.evaluate(() => document.fonts.ready)
     const before = await top()
@@ -719,7 +701,7 @@ test('a source can be followed the moment the panel opens, and the network stays
   await investor(page, 'amazon').click()
   await panel(page).getByRole('button', { name: 'Source 1: openai.com' }).first().click()
   await expect(panel(page).locator('[data-ref="1"]')).toBeFocused()
-  await expect.poll(async () => { const n = (await investor(page, 'amazon').boundingBox())!, p = (await panel(page).boundingBox())!; return n.y > 60 && n.y + n.height <= p.y }).toBe(true)
+  await expect.poll(async () => { const n = (await investor(page, 'amazon').boundingBox())!, p = (await panel(page).boundingBox())!; return n.y > 60 && (n.y + n.height <= p.y || (n.x + n.width <= p.x && n.y + n.height <= 900)) }).toBe(true)
 })
 
 test('a record that is gone is said to be gone, on its own side, until another is chosen', async ({ page }) => {

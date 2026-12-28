@@ -47,7 +47,7 @@
   <div class="title">
     <h2 id="evidence-title" tabindex="-1">{investor}</h2>
     {#if !compact && known.length}<p>{known.length === 2 ? 'invested in both' : `recorded only for ${known[0]?.name}`}</p>{/if}
-    <button class="size" aria-expanded={expanded} onclick={onexpand}>{expanded ? 'Collapse' : 'Expand'}</button><button onclick={onclose}>Close</button>
+    {#if compact}<button class="size" aria-expanded={expanded} onclick={onexpand}>{expanded ? 'Collapse' : 'Expand'}</button>{/if}<button class={[!compact && 'size']} onclick={onclose}>Close</button>
   </div>
   <p class="sr" role="status">{said}</p>
   {#if sources !== 'ready'}<EvidenceWait evidenceState={sources} home="#evidence-title" {onretry} />
@@ -81,28 +81,28 @@
 </section>
 
 <style>
-  /* Half the window, or most of it when expanded. The strip left above always has room for the chosen name and its line. */
-  .evidence-panel { height: 50dvh; overflow-y: auto; overscroll-behavior: contain; margin: 0 calc((100% - var(--room)) / 2); padding: 0 calc((var(--room) - 100%) / 2) 28px; background: var(--sheet); border-top: 2px solid var(--ink); }
-  .evidence-panel.expanded { height: max(50dvh, calc(100dvh - var(--bar) - 132px)); }
+  /* Beside the list on a wide window. On a narrow one it covers the foot of the page: half the window, or most of it when expanded. The strip left above always has room for the chosen name and its line. */
+  .evidence-panel { height: calc(100dvh - var(--bar) - 32px); overflow-y: auto; overscroll-behavior: contain; padding: 0 28px 28px; background: var(--sheet); border: 1px solid var(--rule); border-top: 3px solid var(--red); border-radius: 4px 4px 14px 14px; box-shadow: 0 20px 60px rgb(0 0 0 / 0.35); }
   .title { position: sticky; z-index: 1; top: 0; display: flex; align-items: baseline; gap: 14px; padding: 12px 0 8px; background: var(--sheet); }
   h2 { font: 460 30px/36px Newsreader, 'Newsreader Backup', Georgia, serif; letter-spacing: -0.01em; } .title p { color: var(--muted); }
   .title .size { margin-left: auto; } .title .size + button { margin-left: 12px; }
   .title button { min-height: 44px; padding: 0; border: 0; background: none; font-weight: 600; color: var(--red); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; } .title button:hover { text-decoration-thickness: 2px; }
   /* Both companies share one set of rows, so a figure always sits level with the same figure opposite. */
-  .sides { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(4, auto); column-gap: 72px; }
+  .sides { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(4, auto); column-gap: 32px; }
   .sides section { display: grid; grid-template-rows: subgrid; grid-row: span 4; align-content: start; min-width: 0; }
-  h3 { padding: 4px 0 8px; border-bottom: 1px solid var(--ink); font: 480 21px/26px Newsreader, 'Newsreader Backup', Georgia, serif; letter-spacing: 0; }
+  h3 { padding: 4px 0 8px; border-bottom: 1px solid var(--edge); font: 480 21px/26px Newsreader, 'Newsreader Backup', Georgia, serif; letter-spacing: 0; }
   .no-record { padding: 10px 0; } dt { margin-bottom: 2px; font-size: 14px; line-height: 20px; color: var(--muted); }
   .amount + .ref { top: -1em; }
   .amount { font: 460 38px/42px Newsreader, 'Newsreader Backup', Georgia, serif; font-variant-numeric: lining-nums; letter-spacing: -0.02em; }
   small, .terms { font-size: 14px; line-height: 20px; color: var(--muted); } small { display: block; } .figure { margin-right: 10px; white-space: nowrap; } .terms { display: inline-block; }
   .ref { position: relative; top: -0.4em; margin-left: 5px; padding: 0 1px; border: 0; background: none; font: 600 14px/1 'Libre Franklin', 'Franklin Backup', Arial, sans-serif; color: var(--red); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; } .ref:hover { text-decoration-thickness: 2px; } .ref::after { content: ''; position: absolute; inset: -9px -12px; }
-  dl { display: grid; grid-template-columns: 1.25fr 1fr; gap: 20px; padding: 12px 0 13px; border-bottom: 1px solid var(--rule); } .date b { font: 460 24px/42px Newsreader, 'Newsreader Backup', Georgia, serif; font-variant-numeric: lining-nums; } dd b, td b { font-weight: 600; } td b.amount { font-weight: 460; }
-  .missing { font: italic 19px/26px Newsreader, 'Newsreader Backup', Georgia, serif; color: var(--muted); } .no-record > .missing, .main-figures .missing { display: block; font-size: 25px; line-height: 42px; } dl:not(.main-figures) .missing { font-size: 17px; line-height: 24px; }
+  dl { display: grid; grid-template-columns: 1fr; gap: 12px; padding: 12px 0 13px; border-bottom: 1px solid var(--rule); } .date b { font: 460 22px/28px Newsreader, 'Newsreader Backup', Georgia, serif; font-variant-numeric: lining-nums; } dd b, td b { font-weight: 600; } td b.amount { font-weight: 460; }
+  .missing { font: italic 19px/26px Newsreader, 'Newsreader Backup', Georgia, serif; color: var(--muted); } .no-record > .missing, .main-figures .missing { display: block; font-size: 25px; line-height: 32px; } dl:not(.main-figures) .missing { font-size: 17px; line-height: 24px; }
   .why { max-width: 46ch; font-size: 15px; line-height: 22px; color: var(--muted); }
   .notice { max-width: 110ch; margin: 2px 0 10px; padding: 8px 14px; border-left: 3px solid var(--red); background: var(--paper); font-size: 15px; line-height: 22px; }
   .records { padding-top: 10px; min-width: 0; }
   :global(.compact) {
+    .evidence-panel { margin: 0 calc((100% - var(--room)) / 2); padding: 0 calc((var(--room) - 100%) / 2) 28px; border-width: 2px 0 0; border-radius: 14px 14px 0 0; }
     .evidence-panel { height: auto; max-height: 64dvh; padding-bottom: calc(20px + env(safe-area-inset-bottom)); }
     .evidence-panel.waiting { height: min(64dvh, 440px); } .evidence-panel.expanded { height: max(64dvh, calc(100dvh - var(--bar) - 104px)); max-height: none; } .title button { min-width: 44px; } .title { gap: 10px; padding: 8px 0 6px; } .ref::after { inset: -15px -18px; } .terms { display: block; margin-left: 0; } h2 { font-size: 24px; line-height: 30px; }
   }

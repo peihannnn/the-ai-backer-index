@@ -20,7 +20,7 @@
 </search>
 
 <style>
-  search { display: flex; align-items: center; gap: 6px 30px; min-height: 46px; margin-bottom: 26px; border-top: 1px solid var(--ink); font-size: 15px; }
+  search { display: flex; align-items: center; gap: 6px 30px; min-height: 46px; margin-bottom: 26px; border-top: 1px solid var(--edge); font-size: 15px; }
   input { width: 250px; height: 45px; padding: 0; border: 0; border-bottom: 1px solid transparent; background: none; }
   input::placeholder { color: var(--muted); opacity: 1; }
   input:hover { border-color: var(--rule); } input:focus { border-color: transparent; }

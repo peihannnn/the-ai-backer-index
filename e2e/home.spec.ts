@@ -4,7 +4,6 @@ import { expect, tab, test } from './base.ts'
 
 const heading = (page: Page) => page.getByRole('heading', { level: 1 }).first()
 const action = (page: Page) => opening(page).getByRole('link', { name: /^View / })
-/** The visitor's own pair, above the guided questions. */
 const opening = (page: Page) => page.locator('.opening')
 const names = (page: Page) => opening(page).getByRole('list', { name: /^Investors on record for both/ }).getByRole('button')
 const said = (page: Page) => opening(page).locator('.said')
@@ -15,8 +14,8 @@ test('it opens with the question, real counts and one main button', async ({ pag
   await home(page)
   await expect(heading(page)).toHaveAccessibleName('Who invested in both OpenAI and Anthropic?')
   await expect(opening(page).locator('.count b')).toHaveText('19')
-  await expect(opening(page).locator('.count')).toContainText('of 63 on record backed both')
-  await expect(names(page).first()).toHaveText('Nvidia')
+  await expect(opening(page).locator('.count')).toContainText('of 63 on record')
+  await expect(names(page).filter({ hasText: /^Nvidia$/ })).toBeVisible()
   await action(page).click()
   await expect(page).toHaveURL(/#\/compare\/openai\/anthropic$/)
   await expect(page.getByText('of 63 recorded investors backed both')).toBeVisible()
@@ -30,7 +29,7 @@ test('the homepage downloads no pictures and draws on no canvas', async ({ page 
 for (const [width, height] of [[1440, 900], [1280, 720], [390, 844], [320, 568], [1366, 650], [390, 664]] as const)
   test(`the main button is on the first screen at ${width} by ${height}, whatever the pair`, async ({ page }) => {
     await page.setViewportSize({ width, height })
-    for (const [query, count] of [['', /of 63/], ['?left=deepseek&right=openai', /None of the/], ['?left=nvidia&right=openai', /no investors on record for Nvidia/], ['?left=safe-superintelligence&right=thinking-machines-lab', /Named below/]] as const) {
+    for (const [query, count] of [['', /of 63 on record/], ['?left=deepseek&right=openai', /None of the/], ['?left=nvidia&right=openai', /no investors on record for Nvidia/], ['?left=safe-superintelligence&right=thinking-machines-lab', /shared investor\s*of 6 on record/]] as const) {
       await home(page, query)
       await expect(opening(page).locator('.count')).toContainText(count)
       await expect(action(page)).toBeInViewport({ ratio: 1 })
@@ -38,19 +37,19 @@ for (const [width, height] of [[1440, 900], [1280, 720], [390, 844], [320, 568],
       // No two names or labels touch, and nothing leaves the page.
       const clash = await page.evaluate(() => {
         const box = (e: Element) => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect() }
-        const all = [...document.querySelectorAll('main .word, main .and, main .count b, main .count span, main .name, main .only p, main .all')].map((e) => ({ is: e.textContent, r: box(e) })).filter((x) => x.r.width)
-        return all.flatMap((a, i) => [...(a.r.left < 0 || a.r.right > innerWidth ? [`${a.is} leaves the page`] : []), ...all.slice(i + 1).filter((b) => a.r.left < b.r.right - 1 && b.r.left < a.r.right - 1 && a.r.top < b.r.bottom - 14 && b.r.top < a.r.bottom - 14).map((b) => `${a.is} / ${b.is}`)])
+        const all = [...document.querySelectorAll('main h1, main .word, main .count b, main .count span, main .all, main dt, .sky .backer, .sky .rival, .sky .ends, .sky:not(.phone) .said')].map((e) => ({ is: e.textContent, rival: e.matches('.rival'), r: box(e) })).filter((x) => x.r.width && x.r.right > 0 && x.r.left < innerWidth && x.r.top < innerHeight)
+        return all.flatMap((a, i) => [...(!a.rival && (a.r.left < 0 || a.r.right > innerWidth) ? [`${a.is} leaves the page`] : []), ...all.slice(i + 1).filter((b) => a.r.left < b.r.right - 1 && b.r.left < a.r.right - 1 && a.r.top < b.r.bottom - 14 && b.r.top < a.r.bottom - 14).map((b) => `${a.is} / ${b.is}`)])
       })
       expect(clash, query).toEqual([])
     }
   })
 
 test('fewer names on a small screen, and the page says so', async ({ page }) => {
-  for (const [width, height, shown] of [[1440, 900, 8], [1280, 720, 6], [390, 844, 6], [320, 568, 3]] as const) {
+  for (const [width, height, shown] of [[1440, 900, 19], [1280, 720, 19], [390, 844, 8], [320, 568, 8]] as const) {
     await page.setViewportSize({ width, height })
     await home(page)
     await expect(names(page)).toHaveCount(shown)
-    await expect(opening(page).locator('.count')).toContainText(`${shown} of the 19 are named below`)
+    if (shown < 19) await expect(said(page)).toContainText(`${shown} of the 19 shared investors are named here`)
   }
 })
 
@@ -138,18 +137,83 @@ test('pointing shows an investor, choosing keeps it, and its evidence opens on C
   if (!isPhone(info)) {
     const at = (await nvidia.boundingBox())!
     await page.mouse.move(at.x + 5, at.y + at.height / 2, { steps: 5 })
-    await expect(said(page)).toContainText(/Nvidia: \d+ records? for OpenAI, \d+ for Anthropic/)
-    await page.mouse.move(2, 300)
-    await expect(said(page)).toHaveText('Choose a name or a line to see its records.')
+    await expect(said(page)).toContainText(/Nvidia\s+\d+ records? for OpenAI, \d+ for Anthropic/)
+    await page.mouse.move(600, 20)
+    await expect(said(page)).toContainText('drag or scroll to reach')
   }
   await nvidia.click()
-  await page.mouse.move(2, 300)
+  await page.mouse.move(600, 20)
   await expect(nvidia).toHaveAttribute('aria-pressed', 'true')
   await expect(opening(page).getByRole('status')).toContainText('Nvidia')
   await opening(page).getByRole('link', { name: 'Read the evidence' }).click()
   await expect(page).toHaveURL(/#\/compare\/openai\/anthropic\?investor=nvidia$/)
   await expect(page.locator('#evidence-title')).toBeFocused()
   await expect(page.locator('main [data-id="nvidia"]')).toBeInViewport()
+})
+
+test('the card says what is on record, reaches the other companies, and closes', async ({ page }) => {
+  await home(page)
+  const nvidia = names(page).filter({ hasText: 'Nvidia' }), card = opening(page).getByRole('region', { name: 'Nvidia, summary' })
+  await nvidia.focus()
+  await page.keyboard.press('Enter')
+  await expect(card).toContainText('$30B')
+  await expect(card).toContainText('committed')
+  await expect(card).toContainText('Amount unavailable')
+  await expect(card.getByRole('link', { name: /Read the evidence/ })).toBeVisible()
+  await card.getByRole('button', { name: 'Close Nvidia' }).focus()
+  await page.keyboard.press('Escape')
+  await expect(card).toHaveCount(0)
+  await expect(nvidia).toBeFocused()
+})
+
+test.describe('the rest of the universe', () => {
+  test.beforeEach(({}, info) => { test.skip(isPhone(info), 'a phone shows the two companies only') })
+  /** How far the sky has been moved. */
+  const moved = (page: Page) => page.locator('.sky .world').evaluate((e) => { const m = new DOMMatrix(getComputedStyle(e).transform); return [Math.round(m.e), Math.round(m.f)] as const })
+  const back = (page: Page) => page.getByRole('button', { name: 'Back to OpenAI and Anthropic' })
+
+  test('the page is one window high, with nothing below the map', async ({ page }) => {
+    await home(page)
+    expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeLessThanOrEqual(0)
+  })
+  test('the mouse travels by an edge, by dragging and by scrolling, and one button leads back', async ({ page }) => {
+    await home(page)
+    await page.mouse.move(1000, 640)
+    expect(await moved(page)).toEqual([0, 0])
+    await page.mouse.move(1430, 300, { steps: 4 })
+    await expect.poll(async () => (await moved(page))[0]).toBeLessThan(-200)
+    await page.mouse.move(600, 20)
+    await back(page).click()
+    await expect.poll(() => moved(page)).toEqual([0, 0])
+    await page.mouse.move(480, 860); await page.mouse.down(); await page.mouse.move(780, 760, { steps: 6 }); await page.mouse.up()
+    await expect.poll(async () => (await moved(page))[0]).toBeGreaterThan(290)
+    await page.mouse.wheel(0, 200)
+    await expect.poll(async () => (await moved(page))[1]).toBeLessThan(-60)
+  })
+  test('a company far away opens a card, and can be compared from there', async ({ page }) => {
+    await home(page)
+    await page.mouse.move(1000, 640)
+    await page.mouse.wheel(700, 0)
+    await expect.poll(async () => (await moved(page))[0]).toBeLessThan(-600)
+    const mistral = page.getByRole('button', { name: 'About Mistral AI' })
+    await mistral.evaluate((e) => (e as HTMLElement).click())
+    const card = page.getByRole('region', { name: 'Mistral AI, summary' })
+    await expect(card).toContainText('investors on record')
+    const shared = (await card.getByRole('button', { name: /Compare with OpenAI/ }).innerText()).match(/(\d+) shared/)![1]!
+    await card.getByRole('button', { name: /Compare with OpenAI/ }).click()
+    await expect(heading(page)).toHaveAccessibleName('Who invested in both OpenAI and Mistral AI?')
+    await expect(opening(page).locator('.count b')).toHaveText(shared)
+    await expect.poll(() => moved(page)).toEqual([0, 0])
+  })
+  test('reaching a name by keyboard brings it back into view', async ({ page }) => {
+    await home(page)
+    await page.mouse.move(1000, 640)
+    await page.mouse.wheel(1000, 0)
+    await expect.poll(async () => (await moved(page))[0]).toBeLessThan(-800)
+    await page.keyboard.press('Shift')
+    await names(page).first().focus()
+    await expect.poll(() => moved(page)).toEqual([0, 0])
+  })
 })
 
 test('the outer lines are sliders, walked with the arrow keys', async ({ page }) => {

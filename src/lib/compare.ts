@@ -32,3 +32,5 @@ export function compareInvestors(leftId: string, rightId: string, links: Link[])
     rightOnly: [...right].filter((id) => !left.has(id)).map(withEvidence),
   }
 }
+
+export type Group = 'leftOnly' | 'shared' | 'rightOnly'
