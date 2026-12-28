@@ -7,7 +7,8 @@
   $effect(() => { query = value ? atlas.byId.get(value).name : '' })
   // The list ends where the window does, or where the phone's keyboard starts.
   function show() { const view = visualViewport; room = Math.max(130, (view ? view.offsetTop + view.height : innerHeight) - input.getBoundingClientRect().bottom - 18); open = true }
-  function pick(c) { open = false; query = c.name; onpick(c.id) }
+  // A box that holds a choice shows its name. One that only searches is empty again, or the next search would follow the last name.
+  function pick(c) { open = false; query = value === null ? '' : c.name; onpick(c.id) }
   function key(e) {
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault()

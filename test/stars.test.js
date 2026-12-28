@@ -51,3 +51,8 @@ test('every pair Connect suggests is joined by a chain', () => {
   assert.equal(pairs.length, 6)
   for (const [a, b] of pairs) assert.ok(routes(near, a, b).length, `${a} > ${b}`)
 })
+test('an investment dated from another source shows that source', () => {
+  const first = (a, b) => { const t = data.ties.find((t) => t.a.id === a && t.b.id === b); return [t.first?.say, evidence.some((e) => e.from === a && e.to === b && e.support?.some((c) => c.gives))] }
+  for (const [a, b, year] of [['8vc', 'anduril-industries', '2021'], ['paradigm', 'harmonic', '2025'], ['silicon-valley-bank', 'shield-ai', '2019'], ['institutional-venture-partners', 'perplexity', '2024']]) assert.deepEqual(first(a, b), [year, true], `${a} > ${b}`)
+  assert.equal(first('accel', 'perplexity')[0], undefined)
+})

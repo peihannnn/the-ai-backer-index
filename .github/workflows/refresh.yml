@@ -1,0 +1,26 @@
+name: Look for new records
+# Once a month, and by hand from the Actions tab. It only writes a list to review: it never changes the data or the site.
+on:
+  schedule:
+    - cron: '17 6 1 * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run refresh
+      # A summary on GitHub has a size limit, so the whole list is a file.
+      - run: head -c 900000 pipeline/cache/refresh/report.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: records-to-review
+          path: pipeline/cache/refresh/report.md

@@ -1,0 +1,23 @@
+investor,company,says,year,source,source_date,gives,why
+,anduril-industries,"In June, Anduril announced",2021,https://techcrunch.com/2021/06/17/anduril-funding-series-d-valuation/,2021-06-17,the year,The sentence says June and its article says which year only in its source
+,elevenlabs,The funding round was led by Andreessen Horowitz,2024,https://elevenlabs.io/blog/series-b,2024-01-22,the date,The sentence before it in the article dates the Series B to January 22 2024
+,heygen,The funding was led by Benchmark,2024,https://www.bloomberg.com/news/articles/2024-06-20/ai-video-startup-heygen-valued-at-500-million-in-funding-round,2024-06-20,the date,The sentence before it in the article dates the round to June 2024
+,harmonic,In that same month,2025,https://www.bloomberg.com/news/articles/2025-07-10/robinhood-ceo-s-ai-math-startup-valued-at-nearly-900-million,2025-07-10,the date,The month meant is July 2025
+,lightricks,The round was co-led by New York-based,2021,https://techcrunch.com/2021/09/20/facetune-maker-lightricks-raises-130-million-ahead-of-ma-plans/,2021-09-20,the date,The sentence before it in the article dates the Series D to September 2021
+,agility-robotics,Agility raised $150 million,2022,https://techcrunch.com/2022/04/22/as-it-brings-its-bipedal-robots-to-market-agility-announces-a-150m-round/,2022-04-22,the date,The article gives no year
+spark-capital,cruise,Series A,2015,https://techcrunch.com/2015/09/18/cruise-2/,2015-09-18,the date,The article gives no year
+eurazeo,ami-labs,Eurazeo,2026,https://www.lemagit.fr/actualites/366639885/Modeles-monde-AMI-Labs-la-startup-de-Yann-Le-Cun-leve-plus-dun-milliard-de-dollars,2026-03-10,the date,The cited report is about the seed round of March 2026 and names Eurazeo
+,llamaindex,Investors have included Databricks and KPMG,2025,https://www.llamaindex.ai/blog/llamaindex-welcomes-investments-from-databricks-and-kpmg,2025-05-01,the date,The article gives no year
+in-q-tel,mongodb,In-Q-Tel,2012,https://www.globenewswire.com/news-release/2012/09/17/920467/0/en/10gen-Announces-Strategic-Investment-From-IQT.html,2012-09-17,the date,The article only says it had happened by 2013
+index-ventures,scale-ai,Initial investors,2018,https://scale.com/blog/series-b,2018-08-08,the first round it is known to have joined,The article gives no year. Scale names Index as the lead of its Series B
+tiger-global-management,scale-ai,Initial investors,2020,https://scale.com/blog/series-d,2020-12-01,the first round it is known to have joined,The article gives no year. Scale names Tiger Global as the lead of its Series D
+dragoneer-investment-group,scale-ai,Initial investors,2021,https://scale.com/blog/series-e,2021-04-13,the first round it is known to have joined,The article gives no year. Scale names Dragoneer as a co-lead of its Series E
+meituan,x-square-robot,Earlier funding rounds,2025,https://technode.com/2025/05/12/x-square-robot-raises-several-hundred-million-yuan-in-series-a-funding-led-by-meituan/,2025-05-12,the date,The article gives no year for the round Meituan led
+hongshan,moonshot-ai-kimi,Earlier rounds,2023,https://finance.yahoo.com/news/chinese-start-moonshot-ai-raises-093000128.html,2024-02-20,the date,It puts the seed round in June 2023 and names both investors
+zhenfund,moonshot-ai-kimi,Earlier rounds,2023,https://finance.yahoo.com/news/chinese-start-moonshot-ai-raises-093000128.html,2024-02-20,the date,As above
+institutional-venture-partners,perplexity,Earlier rounds,2024,https://www.perplexity.ai/hub/blog/perplexity-raises-series-b-funding-round,2024-01-04,the date,Perplexity names IVP as the lead of its Series B
+jeff-bezos,perplexity,Earlier rounds,2024,https://www.perplexity.ai/hub/blog/perplexity-raises-series-b-funding-round,2024-01-04,"the date, and that Bezos invested through Bezos Expeditions",Perplexity names him among the new investors of its Series B
+high-flyer,deepseek,It is the founder and backer,2023,https://en.wikipedia.org/w/index.php?title=High-Flyer&oldid=1390992902,,the year DeepSeek was set up,High-Flyer announced the research body in April 2023 and DeepSeek was founded that July
+andreessen-horowitz,shield-ai,Over the years,2017,https://dronelife.com/2017/04/04/andresson-horowitz-invests-10-5-million-ai-drone-firm/,2017-04-04,the date of its first round,The article only says over the years. This is the Series A it led
+silicon-valley-bank,shield-ai,Over the years,2019,https://shield.ai/on-reaching-new-milestones/,2019-08-13,the date,The article only says over the years. Shield AI calls it one of its newest investors
+breyer-capital,shield-ai,Over the years,2019,https://shield.ai/on-welcoming-investors-shield-ai-family/,2019-01-04,the date,The article only says over the years. Shield AI announced it as a new investor

@@ -164,6 +164,13 @@ for (const { company, investor, name, words } of csvParse(text('./manual/named.c
 const byHand = evidence.length - missed, quotes = evidence.filter((e) => e.quote).length
 console.log(`${reviewed} reviewed quotes, ${extra} more investors named in them + ${manual} hand-checked rows + ${missed - reviewed - extra - manual} Wikidata records and later notes + ${byHand} investors read out of the quotes`)
 
+// Investments whose own words give no year, dated from another source. Only the records that say these words are dated: a list of all investors to date stays undated.
+for (const d of csvParse(text('./manual/dates.csv'))) {
+  const list = evidence.filter((e) => e.type === 'investment' && e.to === d.company && (!d.investor || e.from === d.investor) && (e.quote ?? e.note).includes(d.says))
+  if (!list.length || list.some((e) => e.year)) throw new Error(`Nothing to date, or dated already: ${d.investor} > ${d.company}`)
+  for (const e of list) { e.year = +d.year; addSupport(e, [citing(d.source, d.source_date, d.gives)]) }
+}
+
 // A record's address is made from its words. One whose words were repaired keeps the address people may have shared.
 for (const [now, was] of Object.entries(repaired)) {
   const list = evidence.filter((e) => e.quote === now)

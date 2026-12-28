@@ -2,7 +2,6 @@
   // Time machine: a ring for every year, a star for every investment, in the year it is first on record. The address holds the year: #/time/2024
   import Stage from './Stage.svelte'
   import Mark from './Mark.svelte'
-  import Nav from './Nav.svelte'
   import Records from './Records.svelte'
   import { say, tone } from './chart.js'
   import { starData, years } from './data.js'
@@ -50,7 +49,6 @@
     <text class="t-year" x={X} y={Y + 14} style:font-size={flow ? '84px' : '78px'}>{g.y}</text><text class="t-so" x={X} y={Y + 48} style:font-size={flow ? '30px' : '18px'}>{so} so far</text>
     {#if tip && !flow}{@const text = `${short(tip.t.a.name)} → ${tip.t.b.name}, ${tip.t.first.say}`}{@const w = wide(text, 17) + 28}{@const x = Math.max(w / 2 + 10, Math.min(1590 - w / 2, tip.x))}<g class="t-tip"><rect x={x - w / 2} y={tip.y - 52} width={w} height="34" rx="17" fill="#0a1220" stroke={tip.c} /><text {x} y={tip.y - 29.500}>{text}</text></g>{/if}
   </svg>
-  {#if !flow}<Nav page="time" />{/if}
 
   <h1>Watch the money arrive.</h1><p class="t-lead">Every ring is a year. Every star is one investment in an AI company, in the first year it is on record.</p>
   <div class="t-bar"><button class="k-pill k-main" onclick={play}>{playing ? 'Pause' : at === last ? 'Play again' : 'Play'}</button><div class="t-years" role="group" aria-label="Year">{#each list as q, i (q.y)}<button aria-pressed={i === at} aria-label="{q.y}, {count(q.ties.length, 'investment', 'investments')}" class={[i <= at && 't-past']} onclick={() => go(i)}><i style:height="{q.ties.length ? 4 + (q.ties.length / top) * 40 : 1}px"></i><span>{flow ? `’${String(q.y).slice(2)}` : q.y}</span></button>{/each}</div></div>

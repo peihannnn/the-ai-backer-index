@@ -1,9 +1,10 @@
 @import './fonts.css';
 /* Shared by the star pages: Home, Compare, Connect, Time machine and Play. Everything sits under .k, which also undoes the site rules these pages do not want. */
 .k { --cream: #f8eede; --dim: #a9b4c8; --rose: #ff94ae; --blue: #93c8ff; --gold: #ffd587; --hair: #e9c98a55; max-width: none; margin: 0; padding: 0; color: var(--cream); font: 440 17px/1.4 'Atlas Serif', Georgia, serif; -webkit-font-smoothing: antialiased; }
-.k-stage { position: fixed; left: 50%; top: 50%; width: 1600px; height: 900px; }
+.k-stage { position: fixed; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 0 0; }
 /* A page that scrolls: everything in one column, in the order it is written. */
 .k-flow { position: relative; box-sizing: border-box; width: 100%; max-width: 620px !important; min-height: calc(100svh - var(--bar)); margin: 0 auto !important; padding: 22px 18px 56px !important; font-size: 17px; }
+@media (min-width: 900px) { .k-flow { max-width: 720px !important; } }
 .k.k-flow h1 { font-size: clamp(30px, 8.6vw, 42px); line-height: 1.08; }
 .k-stage > svg { position: absolute; inset: 0; user-select: none; -webkit-user-select: none; } .k > svg text { pointer-events: none; }
 .k h1, .k h2, .k h3 { margin: 0; padding: 0; font-weight: 430; letter-spacing: -.02em; text-wrap: initial; } .k p { margin: 0; } .k ul { margin: 0; padding: 0; list-style: none; } .k em { font-style: italic; }
@@ -11,15 +12,13 @@
 .k :is(button, a, input, [tabindex]):focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; border-radius: 4px; }
 /* A drawn star or line takes the focus when it is clicked. Only the keyboard should show it: the browser would draw its own blue box. */
 .k svg :focus:not(:focus-visible) { outline: none; }
-.k-caps { font: 500 13px/1.45 'Atlas Sans', Arial, sans-serif; letter-spacing: .2em; text-transform: uppercase; }
-.k h3.k-caps { font: 500 13px/1.45 'Atlas Sans', Arial, sans-serif; letter-spacing: .2em; }
-.k .k-head { display: block; position: static; height: 0; padding: 0; border: 0; background: none; } .k-brand { position: absolute; z-index: 2; left: 36px; top: 12px; display: flex; align-items: center; gap: 16px; height: 44px; font-size: 28px; letter-spacing: -.01em; white-space: nowrap; text-decoration: none; } .k-brand:hover { color: inherit !important; }
-.k .k-nav { position: absolute; z-index: 2; top: 18px; display: flex; gap: 26px; margin: 0; font-size: 19px; white-space: nowrap; } .k .k-nav a { position: relative; display: block; padding: 4px 6px; font-weight: 440; color: var(--cream); text-decoration: none; } .k .k-nav a:hover { color: var(--gold); } .k .k-nav a[aria-current]::after { content: ''; position: absolute; inset: auto 0 -5px; height: 2px; border-radius: 2px; background: var(--gold); box-shadow: 0 0 12px var(--gold); }
+.k-caps { font: 500 15px/1.45 'Atlas Sans', Arial, sans-serif; letter-spacing: .15em; text-transform: uppercase; }
+.k h3.k-caps { font: 500 15px/1.45 'Atlas Sans', Arial, sans-serif; letter-spacing: .15em; }
 .k-scroll { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #ffffff2b transparent; mask-image: linear-gradient(#000 calc(100% - 32px), transparent); -webkit-mask-image: linear-gradient(#000 calc(100% - 32px), transparent); padding-bottom: 30px !important; }
 .k-flow .k-scroll { overflow: visible; mask-image: none; -webkit-mask-image: none; padding-bottom: 0 !important; }
 .k .k-pill { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 44px; padding: 0 24px; border: 1px solid #e9c98a88; border-radius: 24px; background: #060b14cc; font-size: 18px; text-align: center; text-decoration: none; white-space: nowrap; transition: border-color .2s, box-shadow .2s; } .k .k-pill:hover:enabled, .k a.k-pill:hover { border-color: var(--gold); box-shadow: 0 0 22px -6px var(--gold); color: #fff; } .k .k-pill:disabled { opacity: .35; cursor: default; }
 .k .k-pill.k-main { border-color: var(--gold); background: linear-gradient(#ffe3ab, #f0bd66); color: #171006; font-weight: 560; } .k .k-pill.k-main:hover:enabled, .k a.k-pill.k-main:hover { color: #171006; box-shadow: 0 0 30px -4px var(--gold); }
-.k-proof blockquote { margin: 0; padding: 0; border: 0; font: 420 17px/1.45 'Atlas Serif', Georgia, serif; color: var(--cream); } .k-src { margin: 4px 0 12px !important; font-size: 14.5px; line-height: 1.4; color: var(--dim); } .k-src a { color: #bcd6ff; text-underline-offset: 3px; } .k-caveat { display: inline-block; margin-bottom: 6px !important; padding: 1px 10px; border: 1px dashed #ffd58788; border-radius: 10px; font-size: 14.5px; color: var(--gold); }
+.k-proof blockquote { margin: 0; padding: 0; border: 0; font: 420 17px/1.45 'Atlas Serif', Georgia, serif; color: var(--cream); } .k-src { margin: 4px 0 12px !important; font-size: 16px; line-height: 1.4; color: var(--dim); } .k-src a { color: #bcd6ff; text-underline-offset: 3px; } .k-caveat { display: inline-block; margin-bottom: 6px !important; padding: 1px 10px; border: 1px dashed #ffd58788; border-radius: 10px; font-size: 16px; color: var(--gold); }
 .k-wait { display: grid; justify-items: center; align-content: center; gap: 18px; min-height: 60svh; text-align: center; font-size: 22px; font-style: italic; } .k-stage .k-wait { min-height: 0; height: 900px; } .k-wait p { max-width: 30em; }
 .k-x { flex: none; width: 32px; height: 32px; border-radius: 50%; } .k-x svg { margin: auto; } .k-x:hover { background: #ffffff1c; }
 .k-link { color: var(--gold) !important; text-decoration: underline; text-decoration-color: #ffd58755; text-underline-offset: 4px; } .k-link:hover { text-decoration-color: currentColor; }

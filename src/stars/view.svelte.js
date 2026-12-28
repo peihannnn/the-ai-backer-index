@@ -1,7 +1,7 @@
-// How big the window is. A star page is one 1600 x 900 picture where that fits, and an ordinary page that scrolls where it doesn't.
+// How big the window is. A star page is one 1600 x 900 picture where that can still be read, and an ordinary page that scrolls where it can't.
 export const view = $state({ w: innerWidth, h: innerHeight })
 addEventListener('resize', () => { view.w = document.documentElement.clientWidth || innerWidth; view.h = innerHeight })
-export const flows = () => view.w < 1000 || view.h < 540
+export const flows = () => view.w < 1200 || view.h < 620
 
 // A page or a list can appear under a mouse that is resting. The browser calls that entering, but nobody pointed at anything.
 let last = null

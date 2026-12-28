@@ -76,9 +76,9 @@ test('Connect: names can be searched and swapped', async ({ page }) => {
 test('Time machine: it plays by itself, stops on a year, and the counts are those of the records', async ({ page }) => {
   await page.goto('./#/time')
   await expect(page.locator('.t-year')).toHaveText('2014', { timeout: 8000 })
-  await page.getByRole('button', { name: /^2026, 156 investments/ }).click()
-  await expect(page).toHaveURL(/time\/2026$/); await expect(page.locator('.t-so')).toHaveText('505 so far'); await expect(page.locator('.t-left li').first()).toHaveText(/Anthropic\s*45/); await expect(page.locator('.t-star')).toHaveCount(505)
-  await expect(page.locator('.t-note')).toContainText('47 more investments have no date')
+  await page.getByRole('button', { name: /^2026, 157 investments/ }).click()
+  await expect(page).toHaveURL(/time\/2026$/); await expect(page.locator('.t-so')).toHaveText('544 so far'); await expect(page.locator('.t-left li').first()).toHaveText(/Anthropic\s*45/); await expect(page.locator('.t-star')).toHaveCount(544)
+  await expect(page.locator('.t-note')).toContainText('8 more investments have no date')
   await page.keyboard.press('ArrowLeft'); await expect(page.locator('.t-year')).toHaveText('2025')
 })
 test('Time machine: a star opens its evidence', async ({ page }) => {
@@ -131,4 +131,33 @@ test('a resting mouse previews nothing, however the page changes under it', asyn
   await page.goto('./#/compare/openai/weride?investor=sinovation-ventures')
   await expect(page.locator('#evidence-title')).toHaveText('Sinovation Ventures'); await page.waitForTimeout(700); await expect(page.locator('#evidence-title')).toHaveText('Sinovation Ventures')
   await page.mouse.move(x + 200, y + 260); await page.mouse.move(x, y); await expect(page.locator('#evidence-title')).toHaveText('Sequoia Capital')
+})
+test('Home: the search in the header lights an investor or a star on the chart, and typing there leaves the tour alone', async ({ page }, info) => {
+  test.skip(isPhone(info), 'a narrow window opens the profile instead')
+  await page.goto('./#/?investor=nvidia')
+  const field = page.getByRole('combobox', { name: 'Find a company or investor' }), title = page.locator('.h-panel h2')
+  await expect(title).toHaveText('Nvidia'); await expect(field).toBeEnabled()
+  await page.keyboard.press('/'); await expect(field).toBeFocused()
+  await page.keyboard.type('sequoia'); await page.keyboard.press('ArrowLeft'); await expect(title).toHaveText('Nvidia')
+  await page.keyboard.press('Enter'); await expect(page).toHaveURL(/investor=sequoia-capital$/); await expect(title).toHaveText('Sequoia Capital')
+  await expect(field).toHaveValue('')
+  await field.click(); await page.keyboard.type('mistral'); await page.keyboard.press('Enter'); await expect(title).toHaveText('Mistral AI')
+})
+test('Connect: the sources are in sight as soon as the evidence opens', async ({ page }, info) => {
+  test.skip(isPhone(info), 'on a phone the evidence is part of the page')
+  for (const at of ['canva/openai?step=1', 'canva/openai?step=2', 'perplexity/shield-ai?step=2']) {
+    await page.goto(`./#/connect/${at}`)
+    const links = page.locator('.c-box section').first().locator('article').first().getByRole('link'); await expect(links.first()).toBeVisible()
+    const foot = (await page.locator('.c-box').boundingBox())!, clear = foot.y + foot.height - 28
+    for (const link of await links.all()) { const r = (await link.boundingBox())!; expect(r.y + r.height, at).toBeLessThanOrEqual(clear) }
+  }
+})
+test('nothing on a star page is under the header, and a window too small for the picture gets a page that scrolls', async ({ page }, info) => {
+  test.skip(isPhone(info), 'sizes of its own')
+  for (const [width, height, picture] of [[1920, 1080, true], [1280, 720, true], [1200, 800, true], [1024, 768, false], [1280, 600, false]] as const) for (const to of ['', 'compare', 'connect', 'time', 'play']) {
+    await page.setViewportSize({ width, height }); await page.goto(`./#/${to}`); await expect(heading(page)).toBeVisible()
+    await expect(page.locator('main.k')).toHaveClass(picture ? /k-stage/ : /k-flow/)
+    const bar = (await page.locator('#app > header').boundingBox())!, covered = await page.locator('main :is(h1, button, a, input)').evaluateAll((all, y) => all.filter((e) => { const r = e.getBoundingClientRect(); return r.height && r.top < y }).map((e) => e.outerHTML.slice(0, 80)), bar.height)
+    expect(covered, `${width} ${to}`).toEqual([])
+  }
 })

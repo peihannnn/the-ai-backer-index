@@ -8,9 +8,8 @@
   import { CX, CY, R, chartOf, polar, say, tone } from './chart.js'
   import { RELATED, starData } from './data.js'
   import { GOLD, ROSE, BLUE, count, short, spark, wide } from './draw.svelte.js'
-  import { PAGES, SITE } from '../lib/brand.ts'
   import { flows, pointed } from './view.svelte.js'
-  let { atlas, evidence, query } = $props()
+  let { atlas, evidence, query, onsearch } = $props()
   const ICE = '#8fdcff', calm = matchMedia('(prefers-reduced-motion: reduce)').matches
   // svelte-ignore state_referenced_locally
   const data = starData(atlas, evidence), { investors } = data, { stars, slices, ORDER, figure, sign } = chartOf(data)
@@ -22,7 +21,7 @@
   // svelte-ignore state_referenced_locally
   const asked = investors.find((c) => c.id === query.investor), PER = 10, pages = Math.ceil(investors.length / PER)
   let main = $state.raw(figure(asked ?? investors[0])), mate = $state.raw(null), peek = $state.raw(null), open = $state.raw(null), star = $state.raw(null), kind = $state(null), kindPeek = $state(null)
-  let playing = $state(!calm && !asked), tick = $state(0), page = $state(asked ? Math.floor(investors.indexOf(asked) / 10) : 0), read = $state(null), typed = $state(''), at = $state(0), finding = $state(false), inside = $state(false), input = $state(), panel = $state()
+  let playing = $state(!calm && !asked), tick = $state(0), page = $state(asked ? Math.floor(investors.indexOf(asked) / 10) : 0), read = $state(null), inside = $state(false), panel = $state()
   function show(me, keep = false) { const f = figure(me); if (!keep) { playing = false; page = Math.floor(investors.indexOf(me) / PER) } open = star = kind = kindPeek = peek = null; if (mate === f || keep) mate = null; if (f !== main) { main = f; tick++ } }
   // What a visitor chooses goes into the address, so that Back returns to the one before. The tour leaves the address alone.
   function choose(me) { show(me); const to = `#/?investor=${me.id}`; if (location.hash !== to) location.hash = to }
@@ -42,13 +41,14 @@
   const plates = $derived(investors.slice(page * PER, page * PER + PER).map(figure)), get = (id) => stars.find((s) => s.id === id), pairN = [...get('openai').by.keys()].filter((i) => get('anthropic').by.has(i)).length
   $effect(() => { void told; void toldArea; panel?.scrollTo(0, 0) })
 
-  // --- Search ---
-  const plain = (t) => t.toLowerCase().normalize('NFD').replace(/[^a-z0-9 ]/g, '')
-  const found = $derived.by(() => { const q = plain(typed).trim(); if (!q) return []; const rank = (c) => { const n = plain(c.full); return n.startsWith(q) ? 0 : n.includes(` ${q}`) ? 1 : n.includes(q) ? 2 : 9 }
-    return [...investors.map((c) => ({ c, role: 'investor', n: c.backs.size })), ...stars.map((c) => ({ c, role: 'company', n: c.by.size }))].map((x) => ({ ...x, k: rank(x.c) })).filter((x) => x.k < 9).sort((a, b) => a.k - b.k || b.n - a.n).slice(0, 8) })
-  function take(x) { if (!x) return; typed = ''; finding = false; input?.blur(); if (x.role === 'investor') choose(x.c); else { kind = null; look(x.c) } }
-  function typing(e) { if (e.key === 'ArrowDown') { at = Math.min(at + 1, found.length - 1); e.preventDefault() } else if (e.key === 'ArrowUp') { at = Math.max(at - 1, 0); e.preventDefault() } else if (e.key === 'Enter') take(found[at]); else if (e.key === 'Escape') { typed = ''; input.blur() } e.stopPropagation() }
-  function keys(e) { if (e.metaKey || e.ctrlKey || e.altKey) return; if (e.key === 'ArrowRight') step(1); else if (e.key === 'ArrowLeft') step(-1); else if (e.key === 'Escape') back(); else if (e.key === '/') { e.preventDefault(); input?.focus() } }
+  // The search in the header: an investor's figure, or a company's star. False sends the reader to the profile instead.
+  export function seek(id) {
+    const me = investors.find((c) => c.id === id), it = stars.find((s) => s.id === id)
+    if (flow || !(me || it)) return false
+    if (me) choose(me); else { kind = null; look(it) }
+    return true
+  }
+  function keys(e) { if (e.metaKey || e.ctrlKey || e.altKey || e.target.closest?.('input, dialog')) return; if (e.key === 'ArrowRight') step(1); else if (e.key === 'ArrowLeft') step(-1); else if (e.key === 'Escape') back(); else if (e.key === '/') { e.preventDefault(); onsearch() } }
 
   // --- Names beside the stars, off the lines, the other stars and each other ---
   const names = $derived.by(() => {
@@ -99,8 +99,8 @@
       <linearGradient id="h-rule"><stop stop-color="#f1cd8a" stop-opacity="0" /><stop offset=".5" stop-color="#f1cd8a" /><stop offset="1" stop-color="#f1cd8a" stop-opacity="0" /></linearGradient><linearGradient id="h-side" x2="0" y2="1"><stop stop-color="#e9c98a" stop-opacity=".5" /><stop offset=".8" stop-color="#e9c98a" stop-opacity=".35" /><stop offset="1" stop-color="#e9c98a" stop-opacity="0" /></linearGradient><radialGradient id="h-disc" gradientUnits="userSpaceOnUse" cx={CX} cy={CY} r={R}><stop stop-color="#0a1526" stop-opacity=".55" /><stop offset="1" stop-color="#03060c" stop-opacity=".5" /></radialGradient></defs>
 
 {#if !flow}
-    <g class="h-frame"><path d="M42 48H1558" /><path d="M12 30V870Q12 888 30 888H1570Q1588 888 1588 870V30Q1588 12 1570 12H30Q12 12 12 30Z" opacity=".45" />{#each [[12, 12, 1, 1], [1588, 12, -1, 1], [12, 888, 1, -1], [1588, 888, -1, -1]] as [x, y, u, v]}<path d="M{x} {y + 26 * v}Q{x + 26 * u} {y + 26 * v} {x + 26 * u} {y}" opacity=".7" /><circle cx={x + 9 * u} cy={y + 9 * v} r="1.6" fill="#f1cd8a" />{/each}</g>
-    {#each [42, 1558] as x}<path d={spark(x, 48, 13, 0.1)} fill="#fff0cf" />{/each}
+    <!-- The header closes the frame at the top, however far above it is. -->
+    <g class="h-frame"><path d="M12 -900V870Q12 888 30 888H1570Q1588 888 1588 870V-900" opacity=".45" />{#each [[12, 1], [1588, -1]] as [x, u]}<path d="M{x} 862Q{x + 26 * u} 862 {x + 26 * u} 888" opacity=".7" /><circle cx={x + 9 * u} cy="879" r="1.6" fill="#f1cd8a" />{/each}</g>
     <rect x="410" y="127" width="752" height="1.2" fill="url(#h-rule)" /><g class="h-frame"><circle cx={CX} cy="127.6" r="6" fill="#060b14" /></g><path d="M{CX} 108l1.3 13h-2.6zM{CX} 148l1.3-14h-2.6zM{CX - 28} 127.6l20-1.3v2.6zM{CX + 28} 127.6l-20-1.3v2.6z" fill="#f1cd8a" />
     <rect x="396" y="176" width="1" height="620" fill="url(#h-side)" /><rect x="1206" y="176" width="1" height="620" fill="url(#h-side)" />{/if}
 
@@ -121,9 +121,6 @@
     {#key main.id + tick}<g class="h-names">{#each names as n (n.s.id)}<text x={n.x} y={n.y + 5 * big} style:font-size="{n.px}px" opacity={now && n.s !== now ? 0.4 : 1}>{n.s.name}</text>{/each}</g>{/key}
   </svg>
 
-  {#if !flow}<header class="k-head h-head"><a class="k-brand" href="#/">{SITE}</a><nav class="k-nav" aria-label="Main">{#each PAGES.slice(1) as [to, label] (to)}<a href="#/{to}">{label}</a>{/each}</nav></header>{/if}
-  {#if !flow}<div class="h-find"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="6.5" cy="6.5" r="5" fill="none" stroke="#f1cd8a" stroke-width="1.3" /><path d="M10.4 10.4L15 15" stroke="#f1cd8a" stroke-width="1.3" /></svg><input bind:this={input} bind:value={typed} oninput={() => (at = 0)} onfocus={() => { finding = true; playing = false }} onblur={() => (finding = false)} onkeydown={typing} placeholder="Find an investor or company" aria-label="Find an investor or company" role="combobox" aria-expanded={finding && !!typed} aria-controls="found" aria-activedescendant={found[at] ? `f${at}` : undefined} />
-    {#if finding && typed}<ul id="found" role="listbox">{#each found as x, i (x.role + x.c.id)}<li id="f{i}" role="option" aria-selected={i === at} onpointerdown={(e) => { e.preventDefault(); take(x) }} onpointerenter={pointed(() => (at = i))}><span>{x.c.name}</span><small>{x.role === 'investor' ? `backs ${x.n}` : count(x.n, 'investor', 'investors')}</small></li>{:else}<li class="h-none">Nobody by that name on record</li>{/each}</ul>{/if}</div>{/if}
   <h1>Every investor draws its own constellation.</h1>
 
   <p class="h-lead">Each star is an AI company. The lines join the companies that one investor backs.</p>
@@ -150,8 +147,7 @@
 </Stage>
 
 <style>
-  .h-head .k-brand { left: 74px; top: 16px; height: 26px; line-height: 0; } :global(.k) .h-head .k-nav { left: 220px; top: 13px; gap: 16px; padding-left: 20px; border-left: 1px solid #ffffff55; line-height: 22px; font-size: 18.5px; }
-  h1 { position: absolute; left: 786px; top: 58px; transform: translateX(-50%); font-size: 52px; line-height: 60px; white-space: nowrap; }
+  h1 { position: absolute; left: 786px; top: 64px; transform: translateX(-50%); font-size: 52px; line-height: 60px; white-space: nowrap; }
   .h-lead { position: absolute; left: 62px; top: 190px; width: 304px; padding-bottom: 20px; border-bottom: 1px solid var(--hair); font-size: 19px; line-height: 26px; font-style: italic; color: #efe6d8; }
   .h-panel { position: absolute; left: 62px; top: 314px; width: 306px; height: 446px; display: flex; flex-direction: column; } .h-title { position: relative; padding-left: 21px; } .h-title::before { content: ''; position: absolute; left: 0; top: 2px; bottom: 2px; width: 3px; border-radius: 2px; background: var(--c); box-shadow: 0 0 12px var(--c); } .h-title p { font-size: 20px; font-style: italic; } .h-logo { display: flex; align-items: center; gap: 12px; min-height: 46px; } .h-logo h2 { flex: 1; font-size: 36px; line-height: 1.08; } .h-logo .h-two { font-size: 25px; } .h-gold { color: var(--gold); }
   .h-share { display: flex; gap: 5px; margin: 20px 0 14px; } .h-share button { height: 10px; border-radius: 5px; background: var(--c); box-shadow: 0 0 12px -3px var(--c); transition: transform .15s; } .h-share button:hover { transform: scaleY(1.5); }
@@ -164,8 +160,6 @@
   .h-pick { position: relative; flex: 1; min-width: 0; display: flex; align-items: center; height: 100%; font-size: 20px !important; } .h-pick span { flex: 1; min-width: 0; margin-left: 20px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .h-pick b { width: 34px; text-align: right; font-weight: 440; font-size: 21px; font-variant-numeric: lining-nums; }
   .h-plus { position: relative; width: 28px; height: 28px; margin-left: 10px; margin-right: -4px; border-radius: 50% !important; font-size: 21px !important; line-height: 26px !important; text-align: center !important; color: #e9c98a99 !important; } .h-plus:hover, .h-plus[aria-pressed='true'] { background: #8fdcff !important; color: #06101c !important; } .h-go { position: relative; margin: 0 6px 0 19px; }
   .h-pager { display: flex; align-items: center; justify-content: space-between; height: 44px; font-size: 16px; font-style: italic; color: var(--dim); } .h-pager button { width: 44px; height: 32px; text-align: center; font-size: 19px; font-style: normal; color: var(--cream); border-radius: 16px; } .h-pager button:hover:enabled { background: #ffffff14; } .h-pager button:disabled { opacity: .3; cursor: default; }
-  .h-find { position: absolute; z-index: 5; right: 74px; top: 9px; width: 282px; height: 32px; } .h-find > svg { position: absolute; left: 2px; top: 8px; } .h-find input { width: 100%; height: 32px; padding: 0 6px 0 30px; box-sizing: border-box; border: 0; border-radius: 6px; background: none; color: var(--cream); font: italic 440 17.5px 'Atlas Serif', Georgia, serif; } .h-find input::placeholder { color: #c9c0b1; } .h-find input:focus { background: #0c1626; }
-  .h-find ul { position: absolute; right: 0; top: 46px; width: 340px; padding: 7px; box-sizing: border-box; border: 1px solid var(--hair); border-radius: 12px; background: #0a1220f7; box-shadow: 0 20px 50px #000c; } .h-find li { display: flex; justify-content: space-between; align-items: center; min-height: 36px; padding: 0 11px; border-radius: 7px; cursor: pointer; } .h-find li[aria-selected='true'] { background: #ffffff17; } .h-none { color: var(--dim); }
   .h-ask { position: absolute; left: 62px; right: 42px; top: 834px; display: flex; align-items: center; justify-content: center; font-size: 29px; line-height: 38px; font-style: italic; } .h-ask a { text-decoration: none; } .h-pair { display: flex; align-items: center; gap: 13px; } .h-door { width: 240px; font-size: 21px; color: #e9dcc4; } .h-door:last-child { text-align: right; } .h-ask .h-door:hover { color: var(--gold); text-shadow: 0 0 18px var(--gold); } .h-ask i { flex: 1; width: auto; height: 1px; margin: 0 24px; border-radius: 0; box-shadow: none; background: linear-gradient(90deg, #e9c98a00, #e9c98a99); } .h-pair + i { transform: scaleX(-1); } .h-ask u { text-decoration: none; font-style: normal; color: #e6dccb; } .h-ask em { color: var(--gold); font-size: 25px; } .h-ask b { font-weight: 440; font-size: 30px; } .h-pair:hover em { text-shadow: 0 0 18px var(--gold); }
   .h-frame :global(*) { fill: none; stroke: #f1cd8a; stroke-width: 1.1; } .h-kind { cursor: pointer; transition: opacity .25s; } .h-kind text { font-size: 23px; font-style: italic; font-weight: 460; text-anchor: middle; } .h-kind:focus-visible { outline: none !important; } .h-kind:focus-visible text { text-decoration: underline; } .h-grip { fill: none; stroke: transparent; stroke-width: 40; }
   .h-names text { font-weight: 470; fill: #fffaf0; text-anchor: middle; paint-order: stroke; stroke: #050a13e0; stroke-width: 4px; stroke-linejoin: round; transition: opacity .2s; } .h-hub { pointer-events: none; animation: h-in .6s backwards; } .h-hub text { font-size: 21px; font-weight: 500; text-anchor: middle; paint-order: stroke; stroke: #050a13d0; stroke-width: 4px; stroke-linejoin: round; }

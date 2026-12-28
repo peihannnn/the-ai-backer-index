@@ -1,7 +1,6 @@
 <script>
   // Play: eight questions drawn from the records. Every right answer lights a star, and shows the words that prove it.
   import Stage from './Stage.svelte'
-  import Nav from './Nav.svelte'
   import Mark from './Mark.svelte'
   import Records from './Records.svelte'
   import { CX, CY, R, chartOf, tone } from './chart.js'
@@ -52,7 +51,6 @@
     {:else}{#each q.options as o, i (o.id)}{@const [x, y] = seat(i)}{@const win = chosen && o === q.right}<path class="g-line" style:--at="{i * 120}ms" d="M{CX} {CY + 10}L{x} {y}" pathLength="1" stroke={win ? GREEN : GOLD} stroke-width={win ? 2.6 : 1.4} opacity={chosen && !win ? 0.3 : 0.8} /><circle cx={x} cy={y} r={win ? 58 : 40} fill="url(#g-{win ? 'r' : 'g'})" opacity={chosen && !win ? 0.4 : 0.9} /><path d={spark(x, y, win ? 26 : 19)} fill="#fffaf0" /><text class="g-name" {x} y={y + (i < 2 ? -46 : 60)} style:font-size="{19 * (flow ? 1.45 : 1.1)}px" fill={win ? GREEN : '#fffaf0'}>{short(o.name)}</text>{#if chosen}<text class="g-when" {x} y={y + (i < 2 ? -46 - 26 * (flow ? 1.45 : 1.1) : 60 + 24 * (flow ? 1.45 : 1.1))} style:font-size="{17 * (flow ? 1.6 : 1.1)}px">{since(o)}</text>{/if}{/each}
       <circle cx={CX} cy={CY + 10} r="62" fill="#0a1120" stroke={tone(q.about.g)} stroke-width="1.5" /><g transform="translate({CX - 30} {CY - 20})"><Mark id={q.about.id} size={60} color={tone(q.about.g)} /></g>{/if}
   </svg>{/key}
-  {#if !flow}<Nav page="play" />{/if}
 
   <div class="g-count">{#each list as _, i}<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">{#if marks[i]}<path d={spark(12, 12, 11)} fill={GOLD} />{:else}<circle cx="12" cy="12" r={i === at && !done ? 6 : 3.5} fill={marks[i] === false ? ROSE : 'none'} stroke={marks[i] === false ? ROSE : i === at ? GOLD : '#a9b4c8'} stroke-width="1.4" />{/if}</svg>{/each}<span>{done ? 'Finished' : `Question ${at + 1} of ${list.length}`}</span></div>
 

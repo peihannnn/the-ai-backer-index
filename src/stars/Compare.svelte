@@ -5,7 +5,6 @@
   import Mark from './Mark.svelte'
   import Picker from './Picker.svelte'
   import Proof from './Proof.svelte'
-  import Nav from './Nav.svelte'
   import { flows, pointed } from './view.svelte.js'
   import { Pair } from './pair.svelte.js'
   import { ROSE, BLUE, GOLD, TONE, count, spark, random, wide, wrap } from './draw.svelte.js'
@@ -86,7 +85,6 @@
     {#if tip}{@const at = spot(tip)}<text class="d-own d-tip" x={at.x} y={at.y}>{tip.name}</text>{/if}
   </svg>{/if}
 
-  {#if !flow}<Nav page="compare" />{/if}
   <h1 aria-label="Who invested in both {pair.a.name} and {pair.b.name}?">Who invested <br />in both?</h1>
 
   <div class="d-picks"><Picker {pair} side="a" width={flow ? '100%' : '212px'} /><button class="d-swap" onclick={() => pair.swap()} aria-label="Swap the two companies" title="Swap">vs</button><Picker {pair} side="b" width={flow ? '100%' : '212px'} /></div>
@@ -108,7 +106,7 @@
 </Stage>
 
 <style>
-  .d-picks { position: absolute; z-index: 5; right: 24px; top: 10px; display: flex; align-items: center; gap: 20px; font-size: 18px; }
+  .d-picks { position: absolute; z-index: 5; left: 36px; top: 84px; display: flex; align-items: center; gap: 20px; font-size: 18px; }
   h1 { position: absolute; left: 36px; top: 148px; font-size: 58px; line-height: 58px; }
   .d-side { position: absolute; left: 36px; top: 288px; width: 296px; height: 520px; display: flex; flex-direction: column; } .d-lead { font-size: 20px; line-height: 30px; color: #e8e2d8; } .d-grow { flex: 1; min-height: 0; padding-right: 10px !important; }
   .d-swap { min-width: 26px; height: 40px; text-align: center !important; } .d-swap:hover { color: var(--gold); } #evidence-title { outline: none !important; }

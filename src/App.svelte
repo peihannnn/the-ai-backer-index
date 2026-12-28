@@ -11,10 +11,8 @@
   import Connect from './stars/Connect.svelte'
   import Play from './stars/Play.svelte'
   import Stage from './stars/Stage.svelte'
-  import Nav from './stars/Nav.svelte'
   import Time from './stars/Time.svelte'
   import { letters } from './stars/draw.svelte.js'
-  import { flows } from './stars/view.svelte.js'
   import { SITE, titled } from './lib/brand.ts'
   import { FILTERS, parseHash } from './lib/explore.js'
   import { forward } from './lib/moved.ts'
@@ -70,9 +68,9 @@
   // The map shows no evidence until a tie is chosen, so there the names are drawn first.
   // svelte-ignore state_referenced_locally
   { (route[0] === 'sea' && !route[2] && address.query.view !== 'list' ? companies.then(() => tick()) : Promise.resolve()).then(() => load('evidence')) }
-  // Searching from the map stays on the map. From anywhere else it opens a profile.
-  const open = (id) => (location.hash = `#/${page === 'sea' ? 'sea' : 'company'}/${id}`)
-  let header = $state()
+  // Searching from the star chart or the map stays there. From anywhere else it opens a profile.
+  const open = (id) => { if (!chart?.seek(id)) location.hash = `#/${page === 'sea' ? 'sea' : 'company'}/${id}` }
+  let header = $state(), chart = $state()
   const title = $derived(page === 'company' ? titled(company.name) : page === 'home' || !route[0] ? `${SITE}: who is behind the AI companies?` : page === 'wait' ? SITE : page === 'about' ? titled('About') : page === 'connect' ? titled('Connect') : page === 'time' ? titled('Time machine') : page === 'play' ? titled('Play') : page === 'compare' ? titled(`Who invested in both ${pair.map((id) => shortName(atlas.byId.get(id))).join(' and ')}?`) : page === 'missing' ? titled('Not found') : titled((FILTERS.find((f) => f.id === address.query.filter) ?? FILTERS[0]).ask(company ? shortName(company) : 'OpenAI')))
   // Choosing something on a page keeps your place and your focus. A new page or company starts at the top, with the focus on its
   // heading, so a keyboard goes on from there and a screen reader says where you are.
@@ -115,11 +113,11 @@
 <svelte:window onhashchange={moved} onclickcapture={hold} onfocusin={uncover} onkeydowncapture={(e) => (tabbedAt = e.key === 'Tab' ? scrollY : null)} />
 
 <a class="skip-to-main" href={hash || '#/'} onclick={skip}>Skip to main content</a>
-{#if !starry || flows()}<Header bind:this={header} {atlas} {page} onpick={open} />{/if}
+<Header bind:this={header} {atlas} {page} onpick={open} />
 {#if page === 'wait' && stuck}<main class="page"><div role="alert"><h1>{tried ? 'The data still didn’t load' : 'The data didn’t load'}</h1><p class="intro">This page needs the list of companies and investors. Check your connection, then try again.</p></div><button class="solid" aria-disabled={stuck === 'retrying'} onclick={reopen}>{stuck === 'retrying' ? 'Trying again…' : 'Try again'}</button></main>
 {:else if page === 'wait'}<p class="loading" role="status">Loading the company data…</p>
-{:else if starry && !(evidence && lettered)}<Stage page={page}>{#if !flows()}<Nav {page} />{/if}<div class="k-wait">{#if ['failed', 'retrying'].includes(loads.evidence)}<div role="alert"><h1>The sources didn’t load.</h1><p>This page draws every tie from its source. Check your connection, then try again.</p></div><button class="k-pill k-main" aria-disabled={loads.evidence === 'retrying'} onclick={relight}>{loads.evidence === 'retrying' ? 'Trying again…' : 'Try again'}</button>{:else}<p role="status">Lighting the stars…</p>{/if}</div></Stage>
-{:else if page === 'home'}<StarHome {atlas} {evidence} query={address.query} />
+{:else if starry && !(evidence && lettered)}<Stage page={page}><div class="k-wait">{#if ['failed', 'retrying'].includes(loads.evidence)}<div role="alert"><h1>The sources didn’t load.</h1><p>This page draws every tie from its source. Check your connection, then try again.</p></div><button class="k-pill k-main" aria-disabled={loads.evidence === 'retrying'} onclick={relight}>{loads.evidence === 'retrying' ? 'Trying again…' : 'Try again'}</button>{:else}<p role="status">Lighting the stars…</p>{/if}</div></Stage>
+{:else if page === 'home'}<StarHome bind:this={chart} {atlas} {evidence} query={address.query} onsearch={() => header.find()} />
 {:else if page === 'connect'}<Connect {atlas} {evidence} from={pair[0]} to={pair[1]} query={address.query} />
 {:else if page === 'time'}<Time {atlas} {evidence} year={route[1]} />
 {:else if page === 'play'}<Play {atlas} {evidence} />

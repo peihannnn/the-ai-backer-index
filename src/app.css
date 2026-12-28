@@ -38,12 +38,12 @@ main h1 { scroll-margin-top: calc(var(--bar) + 16px); }
 .brand { display: flex; align-items: center; gap: 12px; font: 560 23px/1 Newsreader, 'Newsreader Backup', Georgia, serif; letter-spacing: -0.01em; text-decoration: none; white-space: nowrap; }
 .logo { flex: none; width: 30px; }
 .logo path { fill: #ffe2a8; }
-header { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 28px; height: var(--bar); padding: 0 32px; background: var(--paper); border-bottom: 1px solid var(--edge); }
+header { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 28px; height: var(--bar); padding: 0 32px; background: var(--paper); border-bottom: 1px solid var(--edge); -webkit-font-smoothing: antialiased; }
 header.inset { padding-inline: max(32px, calc((100vw - 1440px) / 2 + 32px)); }
-header nav { display: flex; align-self: stretch; gap: 32px; margin: 0 auto 0 20px; }
-header nav a { position: relative; display: grid; place-items: center; font-weight: 600; color: var(--muted); text-decoration: none; }
-header nav a:hover, header nav a[aria-current] { color: var(--ink); }
-header nav a[aria-current]::after { content: ''; position: absolute; inset: auto 0 -1px; height: 4px; background: var(--red); }
+header nav { display: flex; align-self: stretch; gap: 28px; margin: 0 auto 0 20px; }
+header nav a { position: relative; display: grid; place-items: center; font: 440 18px/1.2 var(--serif); color: var(--ink); white-space: nowrap; text-decoration: none; }
+header nav a:hover { color: #ffd587; }
+header nav a[aria-current]::after { content: ''; position: absolute; inset: auto -3px -1px; height: 2px; border-radius: 2px; background: #ffd587; box-shadow: 0 0 12px #ffd587; }
 .find { position: relative; flex: 0 1 330px; }
 .find > svg { position: absolute; z-index: 1; left: 15px; top: 12px; width: 19px; pointer-events: none; }
 .find > svg, .icon svg { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; }
@@ -65,7 +65,7 @@ dialog .find { flex: 1; }
 dialog .find .picker input { padding-right: 12px; }
 .cancel { min-height: 44px; padding: 0; border: 0; background: none; color: var(--red); font-weight: 600; }
 @media (max-height: 499px) and (orientation: landscape) { :root { --bar: 56px; } .find .picker input { height: 42px; } .find > svg, .find kbd { top: 11px; } }
-@media (min-width: 900px) and (max-width: 1199px) { header { gap: 12px; padding: 0 16px; } header .brand { font-size: 19px; } header nav { gap: 15px; margin-left: 4px; font-size: 14.5px; } header .find { width: 230px; min-width: 0; } header .find kbd { display: none; } header .find .picker input { padding-right: 12px; } }
+@media (min-width: 900px) and (max-width: 1199px) { header { gap: 12px; padding: 0 16px; } header .brand { font-size: 19px; } header nav { gap: 13px; margin-left: 2px; } header nav a { font-size: 16px; } header .find { flex-basis: 236px; min-width: 0; } header .find kbd { display: none; } header .find .picker input { padding-right: 12px; } }
 @media (max-width: 899px) { :root { --bar: 56px; } header { gap: 0; padding: 0 9px 0 20px; } .brand { gap: 9px; margin-right: auto; font-size: 19px; } .logo { width: 26px; } }
 @media (max-width: 359px) { header { padding: 0 5px 0 16px; } .brand { gap: 7px; font-size: 17px; } .logo { width: 24px; } }
 

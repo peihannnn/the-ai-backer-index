@@ -8,6 +8,7 @@
     "dev": "vite",
     "collect": "node pipeline/1-collect.mjs",
     "extract": "node pipeline/2-extract.mjs && node pipeline/3-build.mjs",
+    "refresh": "node pipeline/refresh.mjs",
     "test": "node --test",
     "test:watch": "node --test --watch",
     "check": "svelte-check --compiler-warnings const_tag_deprecated:ignore,class_directive_deprecated:ignore",

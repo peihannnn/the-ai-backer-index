@@ -3,10 +3,9 @@ import type { Page } from '@playwright/test'
 import { expect, tab, test } from './base.ts'
 
 const NAME = 'Starbacked', FIND = 'Find a company or investor'
-const LINKS = ['Star chart', 'Compare', 'Connect', 'Time machine', 'Play', 'About']
-const PAGES = [['#/', 'Star chart', /^Starbacked: who is behind/], ['#/compare', 'Compare', /^Who invested in both OpenAI and Anthropic\? \| Starbacked$/], ['#/sea', null, /\| Starbacked$/], ['#/about', 'About', /^About \| Starbacked$/], ['#/company/nvidia', null, /^Nvidia \| Starbacked$/], ['#/sea/nobody-here', null, /^Not found \| Starbacked$/]] as const
+const LINKS = ['Star chart', 'Explore', 'Compare', 'Connect', 'Time machine', 'Play', 'About']
+const PAGES = [['#/', 'Star chart', /^Starbacked: who is behind/], ['#/compare', 'Compare', /^Who invested in both OpenAI and Anthropic\? \| Starbacked$/], ['#/sea', 'Explore', /\| Starbacked$/], ['#/about', 'About', /^About \| Starbacked$/], ['#/company/nvidia', null, /^Nvidia \| Starbacked$/], ['#/sea/nobody-here', null, /^Not found \| Starbacked$/]] as const
 const isPhone = (info: { project: { name: string } }) => info.project.name === 'phone'
-// A star page in a wide window has its links in its own picture; e2e/stars.spec.ts looks at those.
 const header = (page: Page) => page.locator('#app > header')
 const main = (page: Page) => page.getByRole('navigation', { name: 'Main' })
 const menu = (page: Page) => page.getByRole('button', { name: 'Menu' })
@@ -18,7 +17,6 @@ const isNarrow = (page: Page) => page.viewportSize()!.width < 900
 
 for (const [address, current, title] of PAGES)
   test(`${address} has the shared header, its own title and the right current page`, async ({ page }, info) => {
-    test.skip(!isPhone(info) && /^#\/(compare)?$/.test(address), 'a star page')
     await ready(page, `./${address}`)
     await expect(page).toHaveTitle(title)
     const brand = header(page).getByRole('link', { name: NAME })
@@ -36,7 +34,7 @@ test('the header fits at every width, and never covers its own parts', async ({ 
     await page.setViewportSize({ width, height: 800 })
     await expect(isNarrow(page) ? menu(page) : field(page)).toBeVisible()
     const parts = await header(page).locator('.brand, nav a, .find, .icon').evaluateAll((all) => all.filter((e) => e.getClientRects().length).map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.right] }).sort((a, b) => a[0]! - b[0]!))
-    expect(parts.length, `${width}: parts`).toBe(width < 900 ? 3 : 8)
+    expect(parts.length, `${width}: parts`).toBe(width < 900 ? 3 : 9)
     parts.forEach(([left, right], i) => { expect(left!, `${width}: part ${i}`).toBeGreaterThanOrEqual(i ? parts[i - 1]![1]! : 0); expect(right!, `${width}: part ${i}`).toBeLessThanOrEqual(width) })
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), String(width)).toBeLessThanOrEqual(0)
   }

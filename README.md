@@ -13,6 +13,7 @@ As of December 22, 2026 it holds 547 companies and investors, 745 connected pair
 - **Connect** any two names: the shortest documented chain between them, with the evidence for each step.
 - **Time machine:** watch the investments arrive, one ring a year from 2012.
 - **Play:** guess whose constellation it is, who came first and which company is missing. Every answer shows its source.
+- **Explore** one company's map: who funds it, whom it funds, and its other ties.
 - **Company pages:** funding history round by round, with everyone on record.
 - **Share what you see.** The choice, the filter and the record are in the address. If a shared link names a record that is no longer in the data, the page says so and never swaps in another without a word.
 
@@ -61,6 +62,8 @@ Svelte 5 and Vite, with no server: the site is static files and two JSON files o
 1. `npm run collect` downloads Wikipedia articles, Wikidata records and Epoch AI's company tables into `pipeline/cache/`.
 2. `npm run extract` finds sentences that name two companies, sorts them by wording rules, applies the corrections and writes `public/data/`.
 
+`npm run refresh` shows what has changed since. It collects into a folder of its own and lists the new, reworded and vanished sentences in `pipeline/cache/refresh/report.md`, without touching the site's data. GitHub runs it on the 1st of each month once `.github/workflows/refresh.yml` is on the default branch. To take changes in, read the list, note in `pipeline/corrections.json` what to reject or fix, then run the two steps above.
+
 The rules found 696 matches in 27,529 sentences. An AI model then read every one: 52 were rejected and 24 corrected. Another 161 are investors those quotes name but the program had missed, and 210 come from funding, ownership and other sources found by hand or listed by Wikidata.
 
 ### Limits
@@ -68,7 +71,8 @@ The rules found 696 matches in 27,529 sentences. An AI model then read every one
 - The matches were checked by an AI model, so follow the source before relying on a record.
 - Coverage follows Wikipedia, so well-known and US companies have more records.
 - The downloads are not in this repository. Collecting again fetches newer articles, so it won't give exactly the same data, and new matches need a new review.
-- Not yet tried with a screen reader or on a real phone.
+- 8 of the 552 investments have no date, because no source we could check gives one. The Time machine leaves them out and says so.
+- Not yet tried with a screen reader or on a real phone. The tests cover names, focus, keyboard use and phone sizes, which is not the same.
 
 ## License and credits
 
