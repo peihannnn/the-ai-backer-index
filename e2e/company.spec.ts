@@ -179,12 +179,11 @@ test('the lists open step by step, and keep the chosen company', async ({ page }
   await page.reload(); await expect(claim(page)).toBeInViewport(); await expect(investors(page)).toHaveCount(n + 1)
 })
 
-test('Explore and the profile open the same record in each other', async ({ page }) => {
-  await page.goto(`./#/sea/openai/nvidia?type=investment&from=nvidia&record=${FEBRUARY}&filter=funded`)
-  await page.getByRole('link', { name: 'View in profile' }).click()
+test('the profile opens the same record on Explore', async ({ page }) => {
+  await page.goto(`./#/company/openai/nvidia/funded?type=investment&from=nvidia&record=${FEBRUARY}`)
   await expect(page.locator('.tie-proof dl')).toContainText('$110B')
   await page.getByRole('link', { name: 'See this on Explore' }).click()
-  await expect(page.locator('.inspector .when')).toHaveText(/February 2026\s*Announced/)
+  await expect(page.locator('.e-panel .k-when').first()).toHaveText('February 2026 · Announced')
   await page.goBack(); await expect(page.locator('.tie-proof dl')).toContainText('$110B'); await expect(claim(page)).toBeInViewport()
 })
 

@@ -1,5 +1,7 @@
 // Small drawing helpers every page here shares.
-export const ROSE = '#ff94ae', BLUE = '#93c8ff', GOLD = '#ffd587', TONE = { a: ROSE, both: GOLD, b: BLUE }
+import { BLUE, GOLD, ROSE } from './tones.js'
+export { BLUE, GOLD, ROSE }
+export const TONE = { a: ROSE, both: GOLD, b: BLUE }
 export const count = (n, one, many) => `${n} ${n === 1 ? one : many}`
 /** A four-pointed star. */
 export const spark = (x, y, r, k = 0.13) => { const q = r * k; return `M${x} ${y - r}Q${x + q * 0.6} ${y - q * 0.6} ${x + r} ${y}Q${x + q * 0.6} ${y + q * 0.6} ${x} ${y + r}Q${x - q * 0.6} ${y + q * 0.6} ${x - r} ${y}Q${x - q * 0.6} ${y - q * 0.6} ${x} ${y - r}Z` }

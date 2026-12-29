@@ -15,8 +15,5 @@ export const test = base.extend({
 })
 /** Moves to the next control. On a Mac, Safari's Tab passes links by unless Option is held or a setting is changed. */
 export const tab = (page: Page, back = false) => page.keyboard.press(`${page.context().browser()?.browserType().name() === 'webkit' ? 'Alt+' : ''}${back ? 'Shift+' : ''}Tab`)
-/** Opens the evidence for a company on Explore's map. On a phone a tap says a little about it first. */
-export async function openTie(page: Page, id: string) {
-  await page.locator(`.field [data-id="${id}"]`).first().click()
-  if ((page.viewportSize()?.width ?? 0) < 900) await page.getByRole('button', { name: 'Read the evidence' }).click()
-}
+/** Opens the evidence for a company on Explore: its star, or on a phone its line in the list. */
+export const openTie = (page: Page, id: string) => page.locator(`main [data-key$="/${id}"]`).first().click()

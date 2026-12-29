@@ -57,8 +57,6 @@ export function pairsOf(atlas, focus, filter = 'all') {
     return { id: n.company.id, company: n.company, links, link: links[0], group, groups, weight: links.filter((l) => tieOf(l, focus) === group).reduce((s, l) => s + l.evidence.length, 0) }
   }).filter((p) => p.groups.includes(p.group)).sort((a, b) => b.weight - a.weight || b.company.degree - a.company.degree || a.company.name.localeCompare(b.company.name))
 }
-// Investors that also have a recorded partnership or supply deal with the same company.
-export const alsoWork = (pairs) => pairs.filter((p) => p.links.some((l) => l.type === 'partnership' || l.type === 'supply'))
 export const countsOf = (atlas, focus) => Object.fromEntries(FILTERS.map((f) => [f.id, pairsOf(atlas, focus, f.id).length]))
 
 // ---- What one piece of evidence says

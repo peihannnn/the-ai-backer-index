@@ -1,9 +1,10 @@
 import test from 'node:test'
+import { R, orbit } from '../src/stars/orbit.js'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { buildAtlas, neighbours, tieOf } from '../src/lib/atlas.js'
 import { recordsOf } from '../src/lib/journey.js'
-import { FILTERS, ONE_WAY, VERB, alsoWork, briefDate, firstOf, readLink, readRecord, sameAs, claimOf, countsOf, exploreHash, partOf, figuresOf, pairsOf, parseHash, recordKey, sourcesOf, whenOf } from '../src/lib/explore.js'
+import { FILTERS, ONE_WAY, VERB, briefDate, firstOf, readLink, readRecord, sameAs, claimOf, countsOf, exploreHash, partOf, figuresOf, pairsOf, parseHash, recordKey, sourcesOf, whenOf } from '../src/lib/explore.js'
 
 const load = (f) => JSON.parse(readFileSync(new URL(`../public/data/${f}`, import.meta.url)))
 const atlas = buildAtlas(load('atlas.json')), evidence = load('evidence.json')
@@ -122,9 +123,16 @@ test('a record opens on the latest confirmed round, and a press report only if t
   }
   assert.equal(briefDate('October 2, 2024'), 'Oct 2024'); assert.equal(briefDate('2018'), '2018'); assert.equal(briefDate(null), null)
 })
-test('investors that also work with a company are in both groups', () => {
-  for (const c of atlas.companies.filter((c) => c.degree)) for (const p of alsoWork(pairsOf(atlas, c.id, 'funded'))) assert.ok(p.groups.includes('funded') && p.groups.includes('business'), `${c.id} ${p.id}`)
-  assert.ok(alsoWork(pairsOf(atlas, 'openai', 'funded')).some((p) => p.id === 'nvidia'))
+test('an address keeps a question only where it belongs', () => {
   assert.equal(exploreHash({ focus: 'openai', filter: 'funded', also: 'works' }), '#/sea/openai?filter=funded&also=works')
   assert.equal(exploreHash({ focus: 'openai', filter: 'backs', also: 'works' }), '#/sea/openai?filter=backs')
+})
+test('Explore gives every tie one star, inside the circle and in its own place, whatever the company', () => {
+  for (const c of atlas.companies.filter((c) => c.degree)) for (const f of FILTERS) {
+    const n = pairsOf(atlas, c.id, f.id).length, { stars, arcs } = orbit(atlas, c.id, f.id)
+    assert.equal(stars.length, f.id === 'all' ? arcs.reduce((s, k) => s + pairsOf(atlas, c.id, k.id).length, 0) : n, `${c.id} ${f.id}`)
+    assert.equal(new Set(stars.map((s) => s.key)).size, stars.length)
+    for (const s of stars) assert.ok(s.r > 60 && s.r < R - 8, `${c.id} ${s.key} at ${s.r}`)
+    for (const [i, s] of stars.entries()) if (i) assert.ok(s.a - stars[i - 1].a > 0.07, `${c.id} ${s.key}`)
+  }
 })

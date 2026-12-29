@@ -12,6 +12,7 @@
     "test": "node --test",
     "test:watch": "node --test --watch",
     "check": "svelte-check --compiler-warnings const_tag_deprecated:ignore,class_directive_deprecated:ignore",
+    "demo": "node tools/demo/record.mjs",
     "e2e": "playwright test",
     "e2e:firefox": "BROWSER=firefox playwright test",
     "e2e:webkit": "BROWSER=webkit playwright test",

@@ -12,7 +12,7 @@
   {#each all ? list : list.slice(0, most) as r (r.key)}<article>
     <div>{#if r.date || r.status}<p class="k-when">{[r.date, r.status].filter(Boolean).join(' · ')}</p>{/if}
     {#if r.e.quote}<blockquote>“{r.e.quote}”</blockquote>{:else}<p>Our note: {r.e.note}</p>{/if}</div>
-    <div>{#if r.e.type === 'investment' && r.figures}<dl><div><dt>Its part</dt><dd title={r.contribution ? null : r.gap.why}>{partOf(r)}</dd></div>{#if r.total}<div><dt>Round size</dt><dd>{sum(r.total)}</dd></div>{/if}{#if r.valuation}<div><dt>Valuation</dt><dd>{sum(r.valuation)}</dd></div>{/if}</dl>{/if}
+    <div>{#if r.e.type === 'investment' && (r.figures || r.contribution)}<dl><div><dt>Its part</dt><dd title={r.contribution ? null : r.gap.why}>{partOf(r)}</dd></div>{#if r.total}<div><dt>Round size</dt><dd>{sum(r.total)}</dd></div>{/if}{#if r.valuation}<div><dt>Valuation</dt><dd>{sum(r.valuation)}</dd></div>{/if}</dl>{/if}
     {#each r.says as s}<p class="k-src">{s}</p>{/each}
     <p class="k-src k-cite">{#each sourcesOf(r.e).slice(0, 4) as q, i}{i ? ' · ' : ''}<a href={q.url} target="_blank" rel="noreferrer">{q.name}</a>{q.date ? `, ${q.date}` : ''}{#if q.archive}{' '}(<a href={q.archive} target="_blank" rel="noreferrer">archived copy</a>){/if}{/each}</p></div></article>{/each}
   {#if list.length > most && !all}<button class="k-link" onclick={() => (all = true)}>Show {list.length - most} more {list.length - most === 1 ? 'record' : 'records'}</button>{/if}</div>

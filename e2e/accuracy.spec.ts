@@ -1,5 +1,9 @@
 // The same investment says the same thing on Compare, Explore and Company.
+import type { Page } from '@playwright/test'
 import { expect, test } from './base.ts'
+
+/** The record that Explore opens first. */
+const record = (page: Page) => page.locator('.e-panel article').first()
 
 const FEBRUARY = '1ej6piwwimdhg', PAIR = './#/compare/openai/anthropic'
 
@@ -11,8 +15,8 @@ for (const [id, name, amount, terms] of [['nvidia', 'Nvidia', '$30B', 'committed
     await expect(panel.locator('dl').first()).not.toContainText('$110B')
 
     await page.goto(`./#/sea/openai/${id}?filter=funded`)
-    await expect(page.locator('.when')).toHaveText(/March 31, 2026\s*Closed/)
-    await expect(page.locator('dl > div')).toHaveText([new RegExp(`contribution\\s*${amount.replace('$', '\\$')}${terms ? `\\s*${terms}` : ''}$`), /Round size\s*\$122B\s*committed capital/, /\$852B\s*post-money/])
+    await expect(record(page).locator('.k-when')).toHaveText('March 31, 2026 · Closed')
+    await expect(record(page).locator('dl > div')).toHaveText([new RegExp(`Its part\\s*${amount.replace('$', '\\$')}${terms ? `\\s*\\(${terms}\\)` : ''}$`), /Round size\s*\$122B\s*committed capital/, /\$852B\s*post-money/])
 
     await page.goto(`./#/company/openai/${id}/funded`)
     const proof = page.locator('.tie-proof', { hasText: `${name} invested in OpenAI` }), facts = proof.locator('dl > div')
@@ -28,9 +32,9 @@ test('a shared link to the February record opens the announcement, not the closi
   for (const text of ['Announced', '$110B', '$730B', 'pre-money']) await expect(panel).toContainText(text)
   await expect(panel.locator('dl').first()).not.toContainText('$122B')
   await page.goto(`./#/sea/openai/nvidia?type=investment&from=nvidia&record=${FEBRUARY}&filter=funded`)
-  await expect(page.locator('.when')).toHaveText(/February 2026\s*Announced/)
-  await expect(page.locator('dl > div')).toHaveText([/\$30B\s*committed/, /\$110B\s*announced/, /\$730B\s*pre-money/])
-  await expect(page.locator('.sources')).toContainText('openai.com')
+  await expect(record(page).locator('.k-when')).toHaveText('February 2026 · Announced')
+  await expect(record(page).locator('dl > div')).toHaveText([/\$30B\s*\(committed\)/, /\$110B\s*announced/, /\$730B\s*pre-money/])
+  await expect(record(page).locator('.k-cite')).toContainText('openai.com')
 })
 
 test('a later payment is told on every page, apart from the terms, and Nvidia stays committed', async ({ page }) => {
@@ -39,30 +43,23 @@ test('a later payment is told on every page, apart from the terms, and Nvidia st
   const panel = page.locator('[data-side="a"]')
   await expect(panel.getByText(STATUS).first()).toBeVisible()
   await page.goto('./#/sea/openai/amazon?filter=funded')
-  await expect(page.locator('dl > div').first()).toHaveText(/\$50B\s*committed, partly conditional; since completed$/)
-  await expect(page.locator('.proof')).toContainText(STATUS)
+  await expect(record(page).locator('dl > div').first()).toHaveText(/\$50B\s*\(committed, partly conditional; since completed\)$/)
+  await expect(record(page)).toContainText(STATUS)
   await page.goto('./#/company/openai/amazon/funded')
   await expect(page.locator('.tie-proof').first()).toContainText(STATUS)
   await page.goto('./#/sea/openai/softbank?filter=funded')
-  await expect(page.locator('.proof')).toContainText('as of October 1, 2026: SoftBank had invested all $30B')
+  await expect(record(page)).toContainText('as of October 1, 2026: SoftBank had invested all $30B')
   await page.goto('./#/sea/openai/nvidia?filter=funded')
-  await expect(page.locator('dl > div').first()).toHaveText(/\$30B\s*committed$/)
-  await expect(page.locator('.proof')).not.toContainText('Latest known status')
-})
-
-test('Explore’s list never calls a silent source undisclosed', async ({ page }) => {
-  await page.goto('./#/sea/openai?filter=funded&view=list')
-  await expect(page.locator('.table .sum').first()).toBeAttached()
-  await expect(page.locator('.table')).toContainText('Amount unavailable')
-  await expect(page.locator('.table')).not.toContainText('Undisclosed')
+  await expect(record(page).locator('dl > div').first()).toHaveText(/\$30B\s*\(committed\)$/)
+  await expect(record(page)).not.toContainText('Latest known status')
 })
 
 test('a promise and a term sheet are named as such', async ({ page }) => {
   await page.goto('./#/sea/anthropic/amd?type=investment&from=amd&record=1970twsxq847a&filter=funded')
-  await expect(page.locator('.when')).toHaveText(/July 22, 2026\s*Commitment/)
-  await expect(page.locator('dl > div').first()).toHaveText(/up to \$5B\s*committed/)
+  await expect(record(page).locator('.k-when')).toHaveText('July 22, 2026 · Commitment')
+  await expect(record(page).locator('dl > div').first()).toHaveText(/up to \$5B\s*\(committed/)
   await page.goto('./#/sea/anthropic/gic?type=investment&from=gic&record=3mu64u9s3y54z&filter=funded')
-  await expect(page.locator('.when')).toHaveText(/December 31, 2025\s*Term sheet/)
+  await expect(record(page).locator('.k-when')).toHaveText('December 31, 2025 · Term sheet')
 })
 
 test('a company with no tie is never given one', async ({ page }) => {

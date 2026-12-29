@@ -18,19 +18,9 @@ async function broken(page: Page, file: string, how: 'offline' | 'error' | 'cut 
   return state
 }
 
-test('Explore and Company open before the evidence, and fill in when it comes', async ({ page }) => {
+test('Company opens before the evidence, and fills in when it comes', async ({ page }) => {
   let send = () => {}
   await page.route(EVIDENCE, async (r) => { await new Promise<void>((go) => (send = go)); await r.continue() })
-  await page.goto('./#/sea/openai?filter=funded')
-  await expect(heading(page)).toContainText(phone(page) ? 'OpenAI’s investors' : 'Who invested in OpenAI?')
-  await openTie(page, 'nvidia')
-  await expect(page.locator('#claim')).toHaveText('Nvidia invested in OpenAI')
-  await expect(page.getByRole('main').getByText('Opening the sources…')).toBeVisible()
-  await expect(page.getByRole('main')).not.toContainText(MISSING)
-  send()
-  await expect(page.locator('dl > div').first()).toHaveText(/\$30B\s*committed$/)
-
-  await page.reload()
   await page.goto('./#/company/openai/nvidia/funded')
   await expect(page.getByRole('heading', { level: 1, name: 'OpenAI' })).toBeVisible()
   await expect(page.getByRole('main').getByText('Opening the sources…')).toBeVisible()
@@ -38,44 +28,15 @@ test('Explore and Company open before the evidence, and fill in when it comes', 
   await expect(page.locator('.tie-proof').first()).toContainText(/contribution\s*\$30B\s*committed/)
 })
 
-test('Explore works without the evidence, and gets it in place on a second try', async ({ page }) => {
+test('Explore waits for its sources, and a second try brings them back at the same address', async ({ page }) => {
   const evidence = await broken(page, EVIDENCE)
-  await page.goto('./#/sea/openai?filter=funded')
-  await expect(page.locator('.field [data-id]').first()).toBeVisible()
-  await openTie(page, 'nvidia')
-  await expect(page.getByText(MISSING)).toBeVisible()
-  // The rest of the panel still works: other ties, the next company, the profile.
-  await expect(page.getByRole('link', { name: 'View in profile' })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Explore Nvidia' })).toBeVisible()
-  const address = page.url()
-
+  await page.goto('./#/sea/openai/nvidia?filter=funded')
+  await expect(page.getByText(MISSING)).toBeVisible(); await expect(page.locator('main')).not.toContainText(/\$\d/)
+  evidence.down = false
   await again(page).focus(); await page.keyboard.press('Enter')
-  await expect(page.getByText('The sources still didn’t load.')).toBeVisible()
-  await expect(again(page)).toBeFocused()
-  evidence.down = false
-  await page.keyboard.press('Enter')
-  await expect(page.locator('dl > div').first()).toHaveText(/\$30B\s*committed$/)
-  await expect(page.locator('#claim')).toBeFocused()
-  expect(page.url()).toBe(address)
-  expect(evidence.asked).toBe(3)
-})
-
-test('the investor list keeps every name without the evidence, and claims no missing amount', async ({ page }) => {
-  const evidence = await broken(page, EVIDENCE, 'error')
-  await page.goto('./#/sea/openai?filter=funded&view=list')
-  await expect(page.getByText(MISSING)).toBeVisible()
-  const rows = page.locator('.table .tr:not(.th)')
-  await expect(rows).toHaveCount(28)
-  await expect(rows.first()).toContainText('Amount not loaded')
-  // "Unavailable" is what we say about the sources, never about our own server.
-  await expect(page.locator('.table')).not.toContainText(/unavailable|undisclosed/i)
-  await page.getByLabel('Sort by').selectOption('date')
-  await page.getByLabel('Find in this list').fill('nvidia')
-  await expect(rows).toHaveCount(1)
-  evidence.down = false
-  await again(page).click()
-  await expect(rows).toContainText('$30B (committed)')
-  await expect(page.getByLabel('Find in this list')).toHaveValue('nvidia')
+  await expect(page.locator('#evidence-title')).toBeFocused()
+  await expect(page.locator('.e-panel dl > div').first()).toHaveText(/\$30B\s*\(committed\)$/)
+  await expect(page).toHaveURL(/sea\/openai\/nvidia\?filter=funded$/)
 })
 
 test('Company works without the evidence, and gets it in place on a second try', async ({ page }) => {
@@ -125,18 +86,16 @@ test('when both files fail, one Try again brings back both', async ({ page }) =>
   await expect(page.getByRole('alert')).toBeVisible()
   companies.down = evidence.down = false
   await again(page).click()
-  await expect(page.locator('dl > div').first()).toHaveText(/\$30B\s*committed$/)
+  await expect(page.locator('.e-panel dl > div').first()).toHaveText(/\$30B\s*\(committed\)$/)
 })
 
 // Firefox also fetches the icon for its tab, which is not on the page.
-test('Explore needs no pictures at all, on the map, in the list or beside the evidence', async ({ page }) => {
+test('Explore needs no pictures at all', async ({ page }) => {
   const asked: string[] = []
   page.on('request', (r) => { if (/\.(webp|png|jpe?g|avif)/.test(r.url()) && !r.url().endsWith('/apple-touch-icon.png')) asked.push(r.url()) })
   await page.goto('./#/sea/openai?filter=funded')
   await openTie(page, 'nvidia')
-  await expect(page.locator('dl > div').first()).toHaveText(/\$30B\s*committed$/)
-  await page.goto('./#/sea/openai?filter=funded&view=list')
-  await expect(page.locator('.table')).toBeVisible()
+  await expect(page.locator('.e-panel dl > div').first()).toContainText('$30B')
   await expect(page.locator('main img')).toHaveCount(0)
   expect(asked).toEqual([])
 })
@@ -170,20 +129,11 @@ for (const [what, make] of WRONG)
     // This page also has a chart of valuations and revenue, which comes with the companies and has its own sources.
     await page.goto('./#/company/openai/amazon/funded')
     await clean('.tie-proof'); await expect(page.locator('[data-round]')).toHaveCount(0)
-    await page.goto('./#/sea/openai?filter=funded&view=list')
-    await clean()
-    await page.goto('./#/sea/openai/nvidia?filter=funded')
-    await clean()
-    // Moving on still works, and the choice is kept through the second try.
-    await page.getByRole('button', { name: 'Close this relationship' }).click()
-    await page.getByRole('button', { name: 'List', exact: true }).click()
-    await page.locator('.table [data-id="amazon"]').click()
-    await expect(page.locator('#claim')).toHaveText('Amazon invested in OpenAI')
+    await page.goto('./#/sea/openai/amazon?filter=funded')
     await clean()
     wrong = false
     await again(page).click()
-    await expect(page.locator('dl > div').first()).toHaveText(/\$50B\s*committed, partly conditional; since completed$/)
-    await expect(page.locator('#claim')).toHaveText('Amazon invested in OpenAI')
+    await expect(page.locator('.e-panel dl > div').first()).toHaveText(/\$50B\s*\(committed, partly conditional; since completed\)$/)
     await expect(page).toHaveURL(/sea\/openai\/amazon/)
   })
 
@@ -213,7 +163,7 @@ for (const width of [320, 360]) test(`nothing is wider than a ${width}px screen,
     await expect(heading(page)).toBeAttached()
     await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), to).toBe(0)
-    if (/^sea\/.*\//.test(to)) await expect(page.getByRole('button', { name: 'Close this relationship' })).toBeInViewport({ ratio: 1 })
+    if (/^sea\/.*\//.test(to)) await expect(page.locator('.e-say b')).toBeInViewport({ ratio: 0.9 })
   }
 })
 

@@ -2,6 +2,10 @@
 
 **Who is behind the AI companies?** Every investor draws its own constellation. Follow the money between them, and read the source behind every investment.
 
+[![Explore: OpenAI in the middle, its ties around it, and the evidence for one of them](docs/demo.gif)](docs/demo.mp4)
+
+**[Watch the demo](docs/demo.mp4)** (80 seconds, no sound) or **[open the site](https://peihannnn.github.io/the-ai-backer-index/)**.
+
 ![Compare: the investors of OpenAI and Anthropic, and the 19 they share](docs/compare.png)
 
 As of December 22, 2026 it holds 547 companies and investors, 745 connected pairs and 1,014 records. Every record has a source.
@@ -13,7 +17,7 @@ As of December 22, 2026 it holds 547 companies and investors, 745 connected pair
 - **Connect** any two names: the shortest documented chain between them, with the evidence for each step.
 - **Time machine:** watch the investments arrive, one ring a year from 2012.
 - **Play:** guess whose constellation it is, who came first and which company is missing. Every answer shows its source.
-- **Explore** one company's map: who funds it, whom it funds, and its other ties.
+- **Explore** one company with every tie around it: who funds it, whom it funds, its business and other ties. Point at a star to see who else it is tied to, read the evidence, then travel there.
 - **Company pages:** funding history round by round, with everyone on record.
 - **Share what you see.** The choice, the filter and the record are in the address. If a shared link names a record that is no longer in the data, the page says so and never swaps in another without a word.
 
@@ -41,6 +45,8 @@ npm run dev
 | `npm run check` | Types and Svelte's warnings. New `.ts` files are strict; older `.js` files are not checked. |
 | `npm run e2e` | The built site in Chrome, at desktop and phone size. Chrome must be installed. |
 | `npm run e2e:firefox`, `npm run e2e:webkit` | The same in Firefox, and in WebKit, Safari's engine. First run `npx playwright install firefox webkit`. |
+
+`npm run demo` films the site again for the top of this page. It needs Chrome and a Mac with Apple's command line tools.
 
 GitHub runs all of them on every push to `trunk`. Publishing is a separate workflow, started by hand, and it runs the checks first.
 
