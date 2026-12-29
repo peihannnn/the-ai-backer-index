@@ -1,5 +1,6 @@
 // Films the site for the README: a real browser, driven by the steps below, with a pointer and captions drawn around it.
-// npm run demo   needs Chrome and a Mac, whose own video encoder writes docs/demo.mp4 and docs/demo.gif.
+// npm run demo   needs Chrome and a Mac, whose own video encoder writes public/demo.mp4 and docs/demo.gif.
+// The film is part of the site because GitHub does not play one from a repository.
 // If the linker says it can't read the newest SDK, name an older one: SDKROOT=/Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk npm run demo
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
@@ -75,9 +76,9 @@ for (const [name, act] of SCENES) if (!only || only === name) { console.log(name
 if (!only) { await page.evaluate(() => { document.querySelector('#card p').textContent = '547 companies. Every tie has its source.'; document.querySelector('#card small').textContent = 'peihannnn.github.io/the-ai-backer-index'; document.getElementById('card').classList.remove('off') }); await wait(3600) }
 await cdp.send('Page.stopScreencast'); await browser.close(); await server.close()
 
-const zero = frames[0].t, out = only ? dir : 'docs'
+const zero = frames[0].t
 writeFileSync(join(dir, 'frames.json'), JSON.stringify({ frames: frames.map((f) => ({ file: f.file, t: f.t - zero })), gif: marks.gif ? [marks.gif / 1000 - zero, marks.end / 1000 - zero] : [0, 1] }))
 console.log(`${frames.length} pictures in ${(frames.at(-1).t - zero).toFixed(1)} s`)
 execFileSync('clang', ['-fobjc-arc', new URL('encode.m', import.meta.url).pathname, ...['Foundation', 'AVFoundation', 'CoreMedia', 'CoreVideo', 'CoreGraphics', 'ImageIO'].flatMap((f) => ['-framework', f]), '-o', join(dir, 'encode')], { stdio: 'inherit' })
-execFileSync(join(dir, 'encode'), [join(dir, 'frames.json'), join(out, 'demo.mp4'), join(out, 'demo.gif')], { stdio: 'inherit' })
-if (only) console.log(out); else rmSync(dir, { recursive: true })
+execFileSync(join(dir, 'encode'), [join(dir, 'frames.json'), join(only ? dir : 'public', 'demo.mp4'), join(only ? dir : 'docs', 'demo.gif')], { stdio: 'inherit' })
+if (only) console.log(dir); else rmSync(dir, { recursive: true })

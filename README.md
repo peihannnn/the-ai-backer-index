@@ -2,9 +2,9 @@
 
 **Who is behind the AI companies?** Every investor draws its own constellation. Follow the money between them, and read the source behind every investment.
 
-[![Explore: OpenAI in the middle, its ties around it, and the evidence for one of them](docs/demo.gif)](docs/demo.mp4)
+[![Explore: OpenAI in the middle, its ties around it, and the evidence for one of them](docs/demo.gif)](https://peihannnn.github.io/the-ai-backer-index/demo.mp4)
 
-**[Watch the demo](docs/demo.mp4)** (80 seconds, no sound) or **[open the site](https://peihannnn.github.io/the-ai-backer-index/)**.
+**[Watch the demo](https://peihannnn.github.io/the-ai-backer-index/demo.mp4)** (80 seconds, no sound) or **[open the site](https://peihannnn.github.io/the-ai-backer-index/)**.
 
 ![Compare: the investors of OpenAI and Anthropic, and the 19 they share](docs/compare.png)
 
