@@ -8,6 +8,8 @@ permissions:
   contents: read
 jobs:
   refresh:
+    # Not in a copy of this repository.
+    if: github.repository == 'starbacked/starbacked.github.io'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
