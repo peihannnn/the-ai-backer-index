@@ -1,0 +1,100 @@
+{
+ "_help": "Sentences taken in from a later refresh, after the collection of December 22, 2026: read, and either new, turned down in corrections.json, or, with `was`, the newer words of a sentence we already had.",
+ "records": [
+  {
+   "key": "98b2553",
+   "type": "partnership",
+   "from": "moore-threads",
+   "to": "jd-com",
+   "year": 2026,
+   "reported": false,
+   "quote": "In September 2026, Moore Threads partnered with JD.com's cloud computing division, JD Cloud, on plans for a 100,000-GPU computing cluster in China, intended for large-scale AI training and inference.",
+   "article": "Moore Threads",
+   "revid": 1393304175,
+   "section": "Products",
+   "cited": [
+    {
+     "url": "https://www.datacenterdynamics.com/en/news/jd-cloud-and-moore-threads-team-up-on-cluster-of-100000-gpus/",
+     "title": "JD Cloud and Moore Threads team up on cluster of 100,000 GPUs",
+     "publisher": "Data Center Dynamics",
+     "date": "9 September 2026"
+    }
+   ]
+  },
+  {
+   "key": "630b6ca",
+   "type": "investment",
+   "from": "github",
+   "to": "cursor",
+   "year": 2023,
+   "reported": false,
+   "quote": "The startup announced an $8 million seed round led by the OpenAI Startup Fund, with angels including former GitHub CEO Nat Friedman and Dropbox co-founder Arash Ferdowsi in October 2023.",
+   "article": "Cursor (company)",
+   "revid": 1393687737,
+   "section": "History",
+   "cited": [
+    {
+     "url": "https://techcrunch.com/2023/10/11/anysphere-raises-8m-from-openai-to-build-an-ai-powered-ide/",
+     "title": "Anysphere raises $8M from OpenAI to build an AI-powered IDE",
+     "publisher": "",
+     "date": "October 11, 2023"
+    }
+   ]
+  },
+  {
+   "key": "743059d",
+   "type": "ownership",
+   "from": "google-deepmind",
+   "to": "google",
+   "year": 2017,
+   "reported": false,
+   "quote": "Google AI is a subsidiary of Google DeepMind dedicated to artificial intelligence (AI).",
+   "article": "Google AI",
+   "revid": 1392965410,
+   "section": "Introduction",
+   "cited": [
+    {
+     "url": "http://realmoney.thestreet.com/articles/05/18/2017/google-has-ai-lead-and-putting-it-good-use",
+     "title": "Google Has an AI Lead and Is Putting It to Good Use",
+     "publisher": "TheStreet.com",
+     "date": "18 May 2017"
+    }
+   ]
+  },
+  {
+   "key": "8f99452",
+   "type": "investment",
+   "from": "high-flyer",
+   "to": "deepseek",
+   "year": null,
+   "reported": false,
+   "quote": "DeepSeek is owned and funded by High-Flyer, a Chinese hedge fund, and is based in Hangzhou, Zhejiang, China.",
+   "article": "DeepSeek",
+   "revid": 1393524677,
+   "section": "Introduction",
+   "cited": [],
+   "was": "9fdd014"
+  },
+  {
+   "key": "9a6fc61",
+   "type": "investment",
+   "from": "openai-startup-fund",
+   "to": "cursor",
+   "year": 2023,
+   "reported": false,
+   "quote": "The startup announced an $8 million seed round led by the OpenAI Startup Fund, with angels including former GitHub CEO Nat Friedman and Dropbox co-founder Arash Ferdowsi in October 2023.",
+   "article": "Cursor (company)",
+   "revid": 1393687737,
+   "section": "History",
+   "cited": [
+    {
+     "url": "https://techcrunch.com/2023/10/11/anysphere-raises-8m-from-openai-to-build-an-ai-powered-ide/",
+     "title": "Anysphere raises $8M from OpenAI to build an AI-powered IDE",
+     "publisher": "",
+     "date": "October 11, 2023"
+    }
+   ],
+   "was": "cf83742"
+  }
+ ]
+}

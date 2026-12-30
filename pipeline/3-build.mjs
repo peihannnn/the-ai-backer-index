@@ -8,7 +8,10 @@ import { wordRegex } from './classify.mjs'
 import { forceCollide, forceLink, forceManyBody, forceSimulation, forceX, forceY } from 'd3-force'
 const text = (p) => fs.readFileSync(new URL(p, import.meta.url), 'utf8')
 const json = (p) => JSON.parse(text(p))
-const { companies: found, evidence: raw, sentences } = json('./cache/evidence.json')
+const { companies: found, evidence: collected, sentences } = json('./cache/evidence.json')
+// Sentences taken in from a later refresh: newer words stand where the old ones stood, and new sentences come after them all.
+const later = json('./later.json').records, newer = new Map(later.map((e) => [e.was, e])), have = new Set(collected.map((e) => e.key))
+const raw = [...collected.map((e) => newer.get(e.key) ?? e), ...later.filter((e) => !have.has(e.was) && !have.has(e.key))]
 const { facts, labels } = json('./cache/wikidata.json')
 const { rejected, fixed, repaired, years, notInvestors, rounds: sameRound, standings, rewritten, deletedPages, unconfirmed } = json('./corrections.json')
 const labelOf = (q) => labels[q]?.label ?? facts[q]?.label ?? null

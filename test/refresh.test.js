@@ -1,4 +1,6 @@
 // The monthly look for new records: what it lists, and what it leaves out.
+import fs from 'node:fs'
+import { recordKey } from '../src/lib/explore.js'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
@@ -16,4 +18,13 @@ test('new, reworded, gone and rejected sentences are told apart', () => {
   const it = changes(now, old, { 3: 'no tie' })
   assert.deepEqual([it.added.map((e) => e.key), it.reworded.map((e) => [e.key, e.was]), it.gone.map((e) => e.from)], [['2'], [['1', old[0].quote]], ['c']])
   assert.match(report(it, '2027-01-01'), /## New: 1[\s\S]*B works with D[\s\S]*## Reworded: 1[\s\S]*was: “In 2024 A invested 10[\s\S]*## Gone: 1/)
+})
+test('what a refresh brought in is on the site, and a record with newer words keeps the address it had', () => {
+  const read = (p) => JSON.parse(fs.readFileSync(new URL(`../${p}`, import.meta.url), 'utf8')), held = read('public/data/evidence.json'), { rejected, repaired, kept } = read('pipeline/corrections.json')
+  for (const e of read('pipeline/later.json').records) {
+    const on = held.filter((h) => h.quote === e.quote && [h.from, h.to].sort().join() === [e.from, e.to].sort().join())
+    assert.equal(on.length, rejected[e.key] ? 0 : 1, `${e.from} ${e.to}`)
+    if (e.was) assert.equal(recordKey(on[0]), recordKey({ ...on[0], key: undefined, quote: repaired[e.quote] }))
+  }
+  for (const quote of Object.keys(kept)) assert.ok(held.some((h) => h.quote === quote), quote)
 })

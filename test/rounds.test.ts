@@ -99,7 +99,7 @@ test('Amazon and SoftBank have since paid in full, which is said apart from the 
   }
 })
 test('instalments are not records or rounds, so nothing is counted twice', () => {
-  assert.equal(evidence.length, 1014)
+  assert.equal(evidence.length, 1015)
   assert.deepEqual([linkOf('amazon', 'openai').evidence.length, linkOf('softbank', 'openai').evidence.length], [2, 5])
   assert.deepEqual(Object.keys(atlas.fundingRounds).sort(), [ROUND, 'openai/march-2025']); assert.deepEqual(Object.keys(atlas.fundingRounds[ROUND]!).sort(), ['announced', 'closed'])
 })

@@ -115,7 +115,7 @@ const WRONG: [string, () => unknown][] = [
   ['an empty list', () => []],
   ['malformed objects', () => file('evidence.json').map(() => ({}))],
   ['missing records', () => file('evidence.json').slice(0, 600)],
-  ['records 643 and 644 swapped', () => { const l = file('evidence.json'); [l[643], l[644]] = [l[644], l[643]]; return l }],
+  ['Amazon’s record swapped with Nvidia’s', () => { const l = file('evidence.json'), i = l.findIndex((e: Loose) => e.from === 'amazon' && e.to === 'openai' && String(e.note).startsWith('Anchor investor')); [l[i], l[i + 1]] = [l[i + 1], l[i]]; return l }],
   ['another build', () => file('evidence.json').map((e: Loose) => (e.from === 'amazon' && e.contribution ? { ...e, note: 'Anchor investor: $30B' } : e))],
 ]
 for (const [what, make] of WRONG)

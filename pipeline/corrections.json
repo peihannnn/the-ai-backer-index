@@ -1,6 +1,8 @@
 {
- "_help": "Every extracted quote was read by a reviewer. rejected: removed from the site. fixed: right quote, wrong label or direction. rounds: quotes that describe the same funding round share an id, so one investment is not counted twice. repaired: quotes that had lost an amount or a name, each with the words it had before, so its records keep their addresses. years: the year of the investment, where the quote gives none or names two rounds; null if nobody says. stage: what the source supports, if the words of the quote alone would mislead. standings: quotes about money that was promised, proposed or partly conditional when they were written. rewritten: the quoted page is gone, so our own note from another source stands in its place; the record keeps its address. deletedPages: Wikipedia articles we no longer link to. unconfirmed: investments we could not support with a second source; kept under their address, but never counted as investments.",
+ "_help": "Every extracted quote was read by a reviewer. rejected: removed from the site. fixed: right quote, wrong label or direction. rounds: quotes that describe the same funding round share an id, so one investment is not counted twice. repaired: quotes that had lost an amount or a name, each with the words it had before, so its records keep their addresses. years: the year of the investment, where the quote gives none or names two rounds; null if nobody says. stage: what the source supports, if the words of the quote alone would mislead. standings: quotes about money that was promised, proposed or partly conditional when they were written. rewritten: the quoted page is gone, so our own note from another source stands in its place; the record keeps its address. deletedPages: Wikipedia articles we no longer link to. unconfirmed: investments we could not support with a second source; kept under their address, but never counted as investments. kept: quotes the article has since dropped, checked and still true, so a refresh does not list them again.",
  "repaired": {
+  "DeepSeek is owned and funded by High-Flyer, a Chinese hedge fund, and is based in Hangzhou, Zhejiang, China.": "Based in Hangzhou, Zhejiang, China, DeepSeek is owned and funded by High-Flyer, a Chinese hedge fund.",
+  "The startup announced an $8 million seed round led by the OpenAI Startup Fund, with angels including former GitHub CEO Nat Friedman and Dropbox co-founder Arash Ferdowsi in October 2023.": "The startup announced an $8 million seed round led by the OpenAI Startup Fund, with angels including former GitHub CEO Nat Friedman and Dropbox co-founder Arash Ferdowsi on October 2023.",
   "In January 2018, Perkins announced that the company had raised A$40 million from Sequoia Capital, Blackbird Ventures, and Felicis Ventures, and was valued at A$1 billion.": "In January 2018, Perkins announced that the company had raised from Sequoia Capital, Blackbird Ventures, and Felicis Ventures, and was valued at.",
   "In a September 2019 funding round, Anduril secured US$120M in funding from various venture capital firms, including Founders Fund, General Catalyst, and Andreessen Horowitz.": "In a September 2019 funding round, Anduril secured 120M in funding from various venture capital firms, including Founders Fund, General Catalyst, and Andreessen Horowitz.",
   "In June 2025, Anduril raised US$2.5 billion from venture capital firms, including Founders Fund and 1789 Capital.": "In June 2025, Anduril raised from venture capital firms, including Founders Fund and 1789 Capital.",
@@ -25,7 +27,13 @@
   "y-combinator|palantir": "Y Combinator supported other companies in that sentence",
   "capital-group|x-square-robot": "Shenzhen Capital Group is a different firm", "endeavor|elevenlabs": "Endeavor Catalyst Fund belongs to a different Endeavor", "bain-capital|contextual-ai": "Bain Capital Ventures is listed apart from Bain Capital"
  },
+ "kept": {
+  "On September 3, 2026, Nvidia announced an agreement to acquire Hugging Face for $12.93 billion.": "Still true when checked on December 28, 2026",
+  "In October 2026, the company held a second funding round, where it raised roughly ¥100 billion, with biggest investors including CATL and Tencent.": "Still true when checked on December 28, 2026"
+ },
  "rejected": {
+  "630b6ca": "The investor is GitHub's former CEO, not GitHub",
+  "743059d": "Google AI is a unit of Google, not Google itself",
   "2289995": "Names something else (a product, a person's old job, a shared list)",
   "6425527": "Names something else (a product, a person's old job, a shared list)",
   "7150602": "Names something else (a product, a person's old job, a shared list)",

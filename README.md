@@ -8,7 +8,7 @@
 
 ![Compare: the investors of OpenAI and Anthropic, and the 19 they share](docs/compare.png)
 
-As of December 22, 2026 it holds 547 companies and investors, 745 connected pairs and 1,014 records. Every record has a source.
+As of December 22, 2026 it holds 547 companies and investors, 746 connected pairs and 1,015 records. Every record has a source.
 
 ## What you can do
 
@@ -68,9 +68,9 @@ Svelte 5 and Vite, with no server: the site is static files and two JSON files o
 1. `npm run collect` downloads Wikipedia articles, Wikidata records and Epoch AI's company tables into `pipeline/cache/`.
 2. `npm run extract` finds sentences that name two companies, sorts them by wording rules, applies the corrections and writes `public/data/`.
 
-`npm run refresh` shows what has changed since. It collects into a folder of its own and lists the new, reworded and vanished sentences in `pipeline/cache/refresh/report.md`, without touching the site's data. GitHub runs it on the 1st of each month once `.github/workflows/refresh.yml` is on the default branch. To take changes in, read the list, note in `pipeline/corrections.json` what to reject or fix, then run the two steps above.
+`npm run refresh` shows what has changed since. It collects into a folder of its own and lists the new, reworded and vanished sentences in `pipeline/cache/refresh/report.md`, without touching the site's data. GitHub runs it on the 1st of each month once `.github/workflows/refresh.yml` is on the default branch. To take changes in, read the list, copy what you have read into `pipeline/later.json`, note in `pipeline/corrections.json` what to reject, fix or keep, then run `node pipeline/3-build.mjs`.
 
-The rules found 696 matches in 27,529 sentences. An AI model then read every one: 52 were rejected and 24 corrected. Another 161 are investors those quotes name but the program had missed, and 210 come from funding, ownership and other sources found by hand or listed by Wikidata.
+The rules found 699 matches in 27,529 sentences. An AI model then read every one: 54 were rejected and 24 corrected. Another 161 are investors those quotes name but the program had missed, and 210 come from funding, ownership and other sources found by hand or listed by Wikidata.
 
 ### Limits
 

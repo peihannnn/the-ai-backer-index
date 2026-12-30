@@ -14,14 +14,16 @@ const refuses = (list: unknown, why: RegExp) => {
   assert.throws(() => readEvidence(atlas, JSON.stringify(list)))
 }
 
+// Two records of one round, side by side: the ones it would be worst to mix up.
+const AMAZON = copy().findIndex((e) => e.from === 'amazon' && e.to === 'openai' && /^Anchor investor/.test(e.note ?? '')), NVIDIA = AMAZON + 1
 test('the two files in public/data belong together', () => {
   assert.equal(fingerprint(sent), atlas.evidenceVersion)
-  assert.equal(readEvidence(atlas, sent).length, 1014)
+  assert.equal(readEvidence(atlas, sent).length, 1015)
 })
 test('an empty list is refused', () => refuses([], /missing/))
 test('anything that is not a list is refused', () => { for (const x of [null, {}, 'evidence', 3, { records: copy() }]) refuses(x, /not a list/) })
 test('a malformed record is refused, whichever part of it is broken', () => {
-  const break_ = (change: (e: Record<string, unknown>) => void, at = 643) => { const list = copy(); change(list[at] as unknown as Record<string, unknown>); return list }
+  const break_ = (change: (e: Record<string, unknown>) => void, at = AMAZON) => { const list = copy(); change(list[at] as unknown as Record<string, unknown>); return list }
   const quoted = copy().findIndex((e) => e.quote), paid = copy().findIndex((e) => e.latest)
   for (const list of [
     [null, ...copy().slice(1)], [[], ...copy().slice(1)], [{}, ...copy().slice(1)],
@@ -32,22 +34,22 @@ test('a malformed record is refused, whichever part of it is broken', () => {
   ]) refuses(list, /is not complete/)
 })
 test('missing and extra records are refused', () => {
-  refuses(copy().slice(0, -1), /record 1013 is missing/)
-  refuses(copy().toSpliced(643, 1), /is about|missing/)
+  refuses(copy().slice(0, -1), /record 1014 is missing/)
+  refuses(copy().toSpliced(AMAZON, 1), /is about|missing/)
   refuses([...copy(), copy()[0]], /belong to no link/)
 })
 test('records that changed places are refused: Amazon must never show Nvidia’s $30B', () => {
-  const list = swapped(643, 644)
-  assert.deepEqual([list[643]!.from, list[644]!.from].sort(), ['amazon', 'nvidia'])
+  const list = swapped(AMAZON, NVIDIA)
+  assert.deepEqual([list[AMAZON]!.from, list[NVIDIA]!.from].sort(), ['amazon', 'nvidia'])
   refuses(list, /is about nvidia > openai .*not amazon > openai|is about amazon > openai .*not nvidia > openai/)
   refuses(copy().reverse(), /is about/)
 })
 test('each of type, from and to has to match on its own', () => {
-  for (const [key, value] of [['type', 'legal'], ['from', 'nvidia'], ['to', 'anthropic']] as const) { const list = copy(); Object.assign(list[643]!, { [key]: value }); refuses(list, /is about/) }
+  for (const [key, value] of [['type', 'legal'], ['from', 'nvidia'], ['to', 'anthropic']] as const) { const list = copy(); Object.assign(list[AMAZON]!, { [key]: value }); refuses(list, /is about/) }
 })
 test('changes that fit every link are still refused, because the file is another one', () => {
   const [a, b] = atlas.links.find((l) => l.from === 'amazon' && l.to === 'openai' && l.type === 'investment')!.evidence as [number, number]
-  const amount = copy(); amount[643]!.year = 2025
+  const amount = copy(); amount[AMAZON]!.year = 2025
   for (const list of [swapped(a, b), amount]) {
     assert.doesNotThrow(() => checkEvidence(atlas.links, list))
     assert.throws(() => readEvidence(atlas, JSON.stringify(list)), /different builds/)
