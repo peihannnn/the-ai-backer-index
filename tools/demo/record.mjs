@@ -45,5 +45,5 @@ if (only) await page.evaluate(() => document.getElementById('card').classList.ad
 await roll()
 if (!only) { await wait(1500); await page.evaluate(() => document.getElementById('card').classList.add('off')); await wait(400) }
 for (const [name, act] of SCENES) if (!only || only === name) { console.log(name); await act() }
-if (!only) { await page.evaluate(() => { document.querySelector('#card p').textContent = '547 companies. Every tie has its source.'; document.querySelector('#card small').textContent = 'peihannnn.github.io/the-ai-backer-index'; document.getElementById('card').classList.remove('off') }); await wait(3400) }
+if (!only) { await page.evaluate(() => { document.querySelector('#card p').textContent = '547 companies. Every tie has its source.'; document.querySelector('#card small').textContent = 'starbacked.github.io'; document.getElementById('card').classList.remove('off') }); await wait(3400) }
 await finish((dir) => (only ? { film: join(dir, 'demo.mp4'), keep: true } : { film: 'public/demo.mp4', loop: 'docs/demo.gif', part: [marks.gif, marks.end] }))

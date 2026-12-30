@@ -17,5 +17,5 @@
   <p>Most records are from the day of the news, so a partnership or a planned purchase may have changed since. When a sentence gives the size of a funding round, that is the whole round, not what one investor paid.</p>
   <h2>Credits</h2>
   <p>Quotes: Wikipedia contributors, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Valuation and revenue: <a href="https://epoch.ai/data/ai-companies">Epoch AI</a>, CC BY. Company facts: Wikidata.</p>
-  <p>The idea of jumping from one company to the next comes from <a href="https://bookjumpr.com/">BookJumpr</a>, which does this for books. This site isn't connected to it. <a href="https://github.com/peihannnn/the-ai-backer-index">Data and code on GitHub</a>.</p>
+  <p>The idea of jumping from one company to the next comes from <a href="https://bookjumpr.com/">BookJumpr</a>, which does this for books. This site isn't connected to it. <a href="https://github.com/starbacked/starbacked.github.io">Data and code on GitHub</a>.</p>
 </main>

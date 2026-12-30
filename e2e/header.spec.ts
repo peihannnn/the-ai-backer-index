@@ -43,7 +43,7 @@ test('the header fits at every width, and never covers its own parts', async ({ 
 test('Command-K goes to the search, and Escape comes back to where you were', async ({ page }, info) => {
   await ready(page, './#/about')
   const link = page.getByRole('link', { name: 'Data and code on GitHub' })
-  await expect(link).toHaveAttribute('href', /\/the-ai-backer-index$/)
+  await expect(link).toHaveAttribute('href', /\/starbacked\.github\.io$/)
   await link.focus()
   await page.keyboard.press('ControlOrMeta+k')
   await expect(field(page)).toBeFocused()
