@@ -121,3 +121,15 @@ test('About accounts for every match that was checked', async ({ page }) => {
   expect(text).toMatch(/1 more was a duplicate of a record we already had, so it was removed too\. That left \d+ quotes/)
   expect(checked - rejected - repeats).toBe(kept)
 })
+test('on a phone nothing slides over the top bar while a page scrolls', async ({ page }, info) => {
+  test.skip(info.project.name !== 'phone', 'the phone layout')
+  for (const at of ['', 'sea/openai/nvidia', 'compare/openai/anthropic', 'connect/tesla/mistral-ai', 'time/2026', 'play', 'company/openai']) {
+    await page.goto(`/#/${at}`); await expect(page.locator('main h1').first()).toBeVisible()
+    const over = await page.evaluate(() => {
+      const bar = document.querySelector('header')!, end = Math.min(700, document.documentElement.scrollHeight - innerHeight), found = new Set<string>()
+      for (let y = 0; y <= end; y += 15) { scrollTo(0, y); for (const x of [30, 120, 200, 280]) for (const v of [10, 28, 46]) { const e = document.elementFromPoint(x, v); if (e && !bar.contains(e) && !e.contains(bar)) found.add(e.outerHTML.slice(0, 80)) } }
+      return [...found]
+    })
+    expect(over, at).toEqual([])
+  }
+})

@@ -1,5 +1,5 @@
 // Turns the pictures of record.mjs and the music into a film, and a short silent loop, with the encoders every Mac has.
-// encode <frames.json> <music.wav> <film.mp4> <loop.gif>          and, to look at the result: encode <film.mp4> <stills.jpg> <second> <second> …
+// encode <frames.json> <music.wav> <film.mp4> [loop.gif]          and, to look at the result: encode <film.mp4> <stills.jpg> <second> <second> …
 #import <AVFoundation/AVFoundation.h>
 #import <ImageIO/ImageIO.h>
 static CGImageRef load(NSString *file) { CGImageSourceRef s = CGImageSourceCreateWithURL((__bridge CFURLRef)[NSURL fileURLWithPath:file], NULL); CGImageRef i = CGImageSourceCreateImageAtIndex(s, 0, NULL); CFRelease(s); return i; }
@@ -8,8 +8,9 @@ static NSArray *frames; static NSUInteger at = 0;
 static CGImageRef shown(double t) { while (at + 1 < frames.count && [frames[at + 1][@"t"] doubleValue] <= t) at++; return load(frames[at][@"file"]); }
 static int stills(NSArray<NSString *> *a) {
   AVAssetImageGenerator *g = [AVAssetImageGenerator assetImageGeneratorWithAsset:[AVURLAsset URLAssetWithURL:[NSURL fileURLWithPath:a[1]] options:nil]]; g.requestedTimeToleranceBefore = g.requestedTimeToleranceAfter = kCMTimeZero;
-  int n = (int)a.count - 3, w = 960, h = 540, rows = (n + 1) / 2; CGColorSpaceRef space = CGColorSpaceCreateWithName(kCGColorSpaceSRGB); CGContextRef c = CGBitmapContextCreate(NULL, w * 2, h * rows, 8, 0, space, (uint32_t)kCGImageAlphaNoneSkipLast);
-  for (int i = 0; i < n; i++) { CGImageRef m = [g copyCGImageAtTime:CMTimeMakeWithSeconds(a[i + 3].doubleValue, 600) actualTime:NULL error:NULL]; if (m) { CGContextDrawImage(c, CGRectMake(i % 2 * w, h * (rows - 1 - i / 2), w, h), m); CGImageRelease(m); } }
+  CGImageRef one = [g copyCGImageAtTime:kCMTimeZero actualTime:NULL error:NULL]; BOOL tall = CGImageGetHeight(one) > CGImageGetWidth(one);
+  int n = (int)a.count - 3, w = tall ? 378 : 960, h = tall ? 672 : 540, cols = tall ? 5 : 2, rows = (n + cols - 1) / cols; CGColorSpaceRef space = CGColorSpaceCreateWithName(kCGColorSpaceSRGB); CGContextRef c = CGBitmapContextCreate(NULL, w * cols, h * rows, 8, 0, space, (uint32_t)kCGImageAlphaNoneSkipLast);
+  for (int i = 0; i < n; i++) { CGImageRef m = [g copyCGImageAtTime:CMTimeMakeWithSeconds(a[i + 3].doubleValue, 600) actualTime:NULL error:NULL]; if (m) { CGContextDrawImage(c, CGRectMake(i % cols * w, h * (rows - 1 - i / cols), w, h), m); CGImageRelease(m); } }
   CGImageDestinationRef d = CGImageDestinationCreateWithURL((__bridge CFURLRef)[NSURL fileURLWithPath:a[2]], CFSTR("public.jpeg"), 1, NULL); CGImageDestinationAddImage(d, CGBitmapContextCreateImage(c), NULL); return !CGImageDestinationFinalize(d);
 }
 int main(void) { @autoreleasepool {
@@ -19,7 +20,7 @@ int main(void) { @autoreleasepool {
   NSURL *sound = [NSURL fileURLWithPath:a[2]], *url = [NSURL fileURLWithPath:a[3]]; [NSFileManager.defaultManager removeItemAtURL:url error:NULL];
   AVAssetWriter *writer = [AVAssetWriter assetWriterWithURL:url fileType:AVFileTypeMPEG4 error:NULL]; writer.shouldOptimizeForNetworkUse = YES;
   AVAssetWriterInput *input = [AVAssetWriterInput assetWriterInputWithMediaType:AVMediaTypeVideo outputSettings:@{ AVVideoCodecKey: AVVideoCodecTypeH264, AVVideoWidthKey: @(w), AVVideoHeightKey: @(h),
-    AVVideoCompressionPropertiesKey: @{ AVVideoAverageBitRateKey: @1500000, AVVideoMaxKeyFrameIntervalKey: @150, AVVideoProfileLevelKey: AVVideoProfileLevelH264HighAutoLevel } }];
+    AVVideoCompressionPropertiesKey: @{ AVVideoAverageBitRateKey: h > w ? @5000000 : @1500000, AVVideoMaxKeyFrameIntervalKey: @150, AVVideoProfileLevelKey: AVVideoProfileLevelH264HighAutoLevel } }];
   AVAssetWriterInputPixelBufferAdaptor *pixels = [AVAssetWriterInputPixelBufferAdaptor assetWriterInputPixelBufferAdaptorWithAssetWriterInput:input sourcePixelBufferAttributes:@{ (id)kCVPixelBufferPixelFormatTypeKey: @(kCVPixelFormatType_32BGRA), (id)kCVPixelBufferWidthKey: @(w), (id)kCVPixelBufferHeightKey: @(h) }];
   AVAssetWriterInput *ear = [AVAssetWriterInput assetWriterInputWithMediaType:AVMediaTypeAudio outputSettings:@{ AVFormatIDKey: @(kAudioFormatMPEG4AAC), AVSampleRateKey: @44100, AVNumberOfChannelsKey: @2, AVEncoderBitRateKey: @160000 }];
   AVAsset *song = [AVURLAsset URLAssetWithURL:sound options:nil]; AVAssetReader *reader = [AVAssetReader assetReaderWithAsset:song error:NULL]; AVAssetReaderTrackOutput *notes = [AVAssetReaderTrackOutput assetReaderTrackOutputWithTrack:[song tracksWithMediaType:AVMediaTypeAudio][0] outputSettings:@{ AVFormatIDKey: @(kAudioFormatLinearPCM) }]; [reader addOutput:notes]; [reader startReading];
@@ -37,6 +38,7 @@ int main(void) { @autoreleasepool {
   [input markAsFinished]; dispatch_semaphore_wait(heard, DISPATCH_TIME_FOREVER); dispatch_semaphore_t done = dispatch_semaphore_create(0); [writer finishWritingWithCompletionHandler:^{ dispatch_semaphore_signal(done); }]; dispatch_semaphore_wait(done, DISPATCH_TIME_FOREVER);
   if (writer.status != AVAssetWriterStatusCompleted) { NSLog(@"The film was not written: %@", writer.error); return 1; }
 
+  if (a.count < 5) return 0;
   double pace = 8, from = [film[@"gif"][0] doubleValue], to = [film[@"gif"][1] doubleValue]; size_t gw = 800, gh = h * gw / w; int steps = MAX(1, (int)((to - from) * pace)); at = 0;
   CGImageDestinationRef gif = CGImageDestinationCreateWithURL((__bridge CFURLRef)[NSURL fileURLWithPath:a[4]], CFSTR("com.compuserve.gif"), steps, NULL);
   CGImageDestinationSetProperties(gif, (__bridge CFDictionaryRef)@{ (id)kCGImagePropertyGIFDictionary: @{ (id)kCGImagePropertyGIFLoopCount: @0 } });
