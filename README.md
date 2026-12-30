@@ -4,7 +4,7 @@
 
 [![Explore: OpenAI in the middle, its ties around it, and the evidence for one of them](docs/demo.gif)](https://peihannnn.github.io/the-ai-backer-index/demo.mp4)
 
-**[Watch the demo](https://peihannnn.github.io/the-ai-backer-index/demo.mp4)** (80 seconds, no sound) or **[open the site](https://peihannnn.github.io/the-ai-backer-index/)**.
+**[Watch the demo](https://peihannnn.github.io/the-ai-backer-index/demo.mp4)** (44 seconds, with music) or **[open the site](https://peihannnn.github.io/the-ai-backer-index/)**.
 
 ![Compare: the investors of OpenAI and Anthropic, and the 19 they share](docs/compare.png)
 

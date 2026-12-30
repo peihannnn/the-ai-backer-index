@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { chromium } from '@playwright/test'
 import { createServer } from 'vite'
+import { music } from './music.mjs'
 
 const W = 1920, H = 1080, BAND = 92, dir = mkdtempSync(join(tmpdir(), 'demo-')), only = process.argv[2]
 const server = await createServer({ server: { host: '127.0.0.1', port: 5291, strictPort: true, hmr: false, watch: null }, logLevel: 'error' }); await server.listen()
@@ -34,35 +35,32 @@ const to = async (what, ms) => move(...(await spot(what)), ms)
 async function click(what, ms) { await to(what, ms); await wait(120); await page.evaluate(() => at.classList.add('down')); await page.mouse.down(); await wait(90); await page.mouse.up(); await page.evaluate(() => at.classList.remove('down')) }
 const say = (text) => page.evaluate(async (t) => { const s = document.querySelector('#say span'); s.style.opacity = 0; await new Promise((r) => setTimeout(r, 280)); s.textContent = t; s.style.opacity = 1 }, text)
 const nav = (name) => click(site.getByRole('navigation', { name: 'Main' }).getByRole('link', { name })), dot = (id) => site.locator(`${id} circle`).nth(1)
-const marks = {}
+const marks = {}, quicker = []
+/** What happens here is shown this many times as fast. */
+async function quick(times, act) { const from = Date.now() / 1000; await act(); quicker.push({ from, to: Date.now() / 1000, times }) }
 
+// Each idea once: evidence is opened on Explore only.
 const SCENES = [
   ['home', async () => {
-    await say('Every investor draws its own constellation across the AI industry.'); await wait(2600)
-    await click(site.getByRole('button', { name: /^Sequoia Capital, backs/ })); await wait(2300)
-    await click(site.getByRole('button', { name: /^Andreessen Horowitz, backs/ }), 600); await wait(2300)
+    await say('Every investor draws its own constellation.'); await wait(900)
+    await click(site.getByRole('button', { name: /^Sequoia Capital, backs/ }), 600); await wait(2100)
   }],
   ['explore', async () => {
-    await nav('Explore'); await dot('[data-key="funded/softbank"]').waitFor(); await wait(300); marks.gif = Date.now(); await say('Explore puts one company in the middle, with every tie around it.'); await wait(2400)
-    await to(dot('[data-key="funded/softbank"]')); await wait(900); await to(dot('[data-key="funded/nvidia"]'), 500); await say('Point at a star to see who else it is tied to.'); await wait(1900)
-    await click(dot('[data-key="funded/nvidia"]'), 200); await say('Choose it to read the evidence, with its sources.'); await wait(3400)
-    await say('Then travel there.'); await click(site.getByRole('button', { name: 'Travel here' })); await wait(3200); marks.end = Date.now()
+    await nav('Explore'); await dot('[data-key="funded/nvidia"]').waitFor(); await wait(300); marks.gif = Date.now(); await say('Explore one company, with every tie around it.'); await wait(1700)
+    await to(dot('[data-key="funded/nvidia"]'), 700); await say('Point at a star to see who else it is tied to.'); await wait(1700)
+    await click(dot('[data-key="funded/nvidia"]'), 100); await say('Choose it to read the evidence and its sources.'); await wait(2300)
+    await say('Then travel there.'); await click(site.getByRole('button', { name: 'Travel here' }), 600); await wait(2300); marks.end = Date.now()
   }],
-  ['compare', async () => {
-    await nav('Compare'); await say('Compare two companies: 19 investors back both OpenAI and Anthropic.'); await wait(3400)
-    await click('.d-both[data-id="nvidia"]'); await say('Each side shows its own round, its own amount and its own source.'); await wait(3600)
-  }],
-  ['connect', async () => {
-    await nav('Connect'); await say('Connect any two names through the people and money between them.'); await wait(3000)
-    await click('[data-step="2"]'); await say('Every link in the chain has a source.'); await wait(3200)
-  }],
+  ['compare', async () => { await nav('Compare'); await say('Compare two companies: 19 investors back both of these.'); await wait(3100) }],
+  ['connect', async () => { await nav('Connect'); await say('Connect any two names, step by step.'); await wait(2900) }],
   ['time', async () => {
-    await nav('Time machine'); await say('Watch the investments arrive, year by year.'); // It plays by itself.
-    await site.locator('.t-years [aria-pressed="true"][aria-label^="2026"]').waitFor({ timeout: 40000 }); await wait(2800)
+    await nav('Time machine'); await say('Watch the investments arrive, year by year.')
+    // It plays by itself. The years are shown three times as fast as on the site.
+    await quick(3, () => site.locator('.t-years [aria-pressed="true"][aria-label^="2026"]').waitFor({ timeout: 40000 })); await wait(1700)
   }],
   ['play', async () => {
-    await nav('Play'); await say('Then see how well you know the sky.'); await wait(2400)
-    await click(site.locator('.g-options button').filter({ hasText: 'General Catalyst' })); await site.locator('.g-yes').waitFor(); if (await site.locator('.g-no').count()) throw new Error('The answer in the film is wrong'); await wait(3400)
+    await nav('Play'); await say('Then test how well you know the sky.'); await wait(1300)
+    await click(site.locator('.g-options button').filter({ hasText: 'General Catalyst' }), 600); await site.locator('.g-yes').waitFor(); if (await site.locator('.g-no').count()) throw new Error('The answer in the film is wrong'); await wait(1500)
   }],
 ]
 
@@ -71,14 +69,15 @@ const frames = [], cdp = await page.context().newCDPSession(page); mkdirSync(joi
 cdp.on('Page.screencastFrame', ({ data, metadata, sessionId }) => { const file = join(dir, 'f', `${frames.length}.jpg`); writeFileSync(file, Buffer.from(data, 'base64')); frames.push({ file, t: metadata.timestamp }); cdp.send('Page.screencastFrameAck', { sessionId }).catch(() => {}) })
 if (only) await page.evaluate(() => document.getElementById('card').classList.add('off'))
 await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 95, maxWidth: W, maxHeight: H })
-if (!only) { await wait(2400); await page.evaluate(() => document.getElementById('card').classList.add('off')); await wait(500) }
+if (!only) { await wait(1500); await page.evaluate(() => document.getElementById('card').classList.add('off')); await wait(400) }
 for (const [name, act] of SCENES) if (!only || only === name) { console.log(name); await act() }
-if (!only) { await page.evaluate(() => { document.querySelector('#card p').textContent = '547 companies. Every tie has its source.'; document.querySelector('#card small').textContent = 'peihannnn.github.io/the-ai-backer-index'; document.getElementById('card').classList.remove('off') }); await wait(3600) }
+if (!only) { await page.evaluate(() => { document.querySelector('#card p').textContent = '547 companies. Every tie has its source.'; document.querySelector('#card small').textContent = 'peihannnn.github.io/the-ai-backer-index'; document.getElementById('card').classList.remove('off') }); await wait(3400) }
 await cdp.send('Page.stopScreencast'); await browser.close(); await server.close()
 
-const zero = frames[0].t
-writeFileSync(join(dir, 'frames.json'), JSON.stringify({ frames: frames.map((f) => ({ file: f.file, t: f.t - zero })), gif: marks.gif ? [marks.gif / 1000 - zero, marks.end / 1000 - zero] : [0, 1] }))
-console.log(`${frames.length} pictures in ${(frames.at(-1).t - zero).toFixed(1)} s`)
+const zero = frames[0].t, film = (t) => t - zero - quicker.reduce((s, q) => s + Math.max(0, Math.min(t, q.to) - q.from) * (1 - 1 / q.times), 0), long = film(frames.at(-1).t)
+writeFileSync(join(dir, 'frames.json'), JSON.stringify({ frames: frames.map((f) => ({ file: f.file, t: film(f.t) })), gif: marks.gif ? [film(marks.gif / 1000), film(marks.end / 1000)] : [0, 1] }))
+console.log(`${frames.length} pictures in ${long.toFixed(1)} s`)
+music(join(dir, 'music.wav'), long)
 execFileSync('clang', ['-fobjc-arc', new URL('encode.m', import.meta.url).pathname, ...['Foundation', 'AVFoundation', 'CoreMedia', 'CoreVideo', 'CoreGraphics', 'ImageIO'].flatMap((f) => ['-framework', f]), '-o', join(dir, 'encode')], { stdio: 'inherit' })
-execFileSync(join(dir, 'encode'), [join(dir, 'frames.json'), join(only ? dir : 'public', 'demo.mp4'), join(only ? dir : 'docs', 'demo.gif')], { stdio: 'inherit' })
+execFileSync(join(dir, 'encode'), [join(dir, 'frames.json'), join(dir, 'music.wav'), join(only ? dir : 'public', 'demo.mp4'), join(only ? dir : 'docs', 'demo.gif')], { stdio: 'inherit' })
 if (only) console.log(dir); else rmSync(dir, { recursive: true })
