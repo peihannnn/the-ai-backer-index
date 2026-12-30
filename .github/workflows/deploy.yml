@@ -1,5 +1,5 @@
 name: Publish to GitHub Pages
-# Only by hand, from the Actions tab. A push never publishes.
+# Publishes starbacked.github.io. Only by hand, from the Actions tab: a push never publishes.
 on: workflow_dispatch
 permissions:
   contents: read
